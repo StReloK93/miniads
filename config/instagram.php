@@ -59,6 +59,9 @@ return [
 
         // Rasm ichidagi matnlar (API orqali chiqqan storyga link stiker qo'yib bo'lmaydi)
         'brand' => "Navoiy E'lonlari",
+        // Sotuvchi bilan aloqa: e'londagi telefon, bo'lmasa Telegram username (story'da havola bosilmaydi — matn)
+        'contact_phone_label' => "Qo'ng'iroq qiling",
+        'contact_telegram_label' => "Sotuvchiga Telegramda yozing",
         'footer_text' => "Bepul e'lon joylang — Telegram: Navoiy E'lonlari",
         'footer_channel' => env('IG_STORY_CHANNEL', '@navoiy_elonlaruz'),
         'footer_link' => env('IG_STORY_LINK', 't.me/NavoiyElonBot'),

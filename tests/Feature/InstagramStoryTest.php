@@ -285,3 +285,19 @@ test('an EAA token from the unified login goes to graph.facebook.com and is not 
     config(['instagram.graph_url' => 'https://graph.facebook.com']);
     expect($client->graphUrl())->toBe('https://graph.facebook.com');
 });
+
+test('the story shows the seller phone, otherwise a telegram username', function () {
+    $ad = ($this->ad)('sotuv', ['phone' => '+998 93 555 12 34']);
+    expect(StoryImage::contact($ad))->toBe(['label' => config('instagram.stories.contact_phone_label'), 'value' => '+998 93 555 12 34']);
+
+    $ad->phone = '@ali_sotuvchi';
+    expect(StoryImage::contact($ad)['value'])->toBe('@ali_sotuvchi')
+        ->and(StoryImage::contact($ad)['label'])->toBe(config('instagram.stories.contact_telegram_label'));
+
+    // Telefon yo'q — e'lon egasining username'i, kanal botining akkaunti emas
+    $ad->phone = null;
+    $ad->setRelation('user', new User(['username' => 'navoiylik']));
+    expect(StoryImage::contact($ad)['value'])->toBe('@navoiylik');
+    $ad->setRelation('user', new User(['username' => 'telegramAssistent']));
+    expect(StoryImage::contact($ad))->toBeNull();
+});

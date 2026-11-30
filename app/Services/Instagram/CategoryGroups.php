@@ -30,7 +30,7 @@ class CategoryGroups
     {
         return Product::query()
             ->setEagerLoads([])
-            ->with(['images', 'district', 'price_type'])
+            ->with(['images', 'district', 'price_type', 'user'])
             ->active()
             ->whereNull('sold_at')
             ->whereDoesntHave('openReports')

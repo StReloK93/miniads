@@ -12,7 +12,8 @@ use Intervention\Image\ImageManager;
 
 /**
  * E'londan 1080×1920 Story rasmi (JPEG — Instagram webp qabul qilmaydi).
- * Tepada kategoriya belgisi, katta sarlavha, narx, shahar, e'lon rasmi (bo'lsa), pastda kanal havolasi matn ko'rinishida.
+ * Tepada kategoriya belgisi, katta sarlavha, narx, shahar, sotuvchi bilan aloqa (telefon yoki Telegram username),
+ * e'lon rasmi (bo'lsa), pastda kanal havolasi matn ko'rinishida.
  * Instagram tepa va pastki ~250px ni o'z tugmalari bilan yopadi — matn shu oraliqdan tashqarida turadi.
  * Yumaloq qirralar piksel qoplanishi bo'yicha silliqlanadi (katta kanvassiz — xotira ~10 MB).
  */
@@ -76,6 +77,36 @@ class StoryImage
         }
 
         return $product->price_type->position === 'left' ? "{$type} {$amount}" : "{$amount} {$type}";
+    }
+
+    /**
+     * Sotuvchi bilan aloqa — mini ilovadagi kabi: e'londagi telefon; "@nick" yozilgan bo'lsa yoki telefon yo'q bo'lsa —
+     * Telegram username (kanal botining akkaunti emas). Hech biri yo'q — null (qator chiqmaydi).
+     *
+     * @return array{label: string, value: string}|null
+     */
+    public static function contact(Product $product): ?array
+    {
+        $phone = trim((string) $product->phone);
+        if ($phone !== '' && ! str_starts_with($phone, '@')) {
+            $digits = preg_replace('/\D/', '', $phone);
+            $value = strlen($digits) === 9
+                ? '+998 ' . substr($digits, 0, 2) . ' ' . substr($digits, 2, 3) . ' ' . substr($digits, 5, 2) . ' ' . substr($digits, 7, 2)
+                : $phone;
+
+            return ['label' => (string) config('instagram.stories.contact_phone_label'), 'value' => $value];
+        }
+
+        $username = ltrim($phone, '@');
+        if ($username === '') {
+            $owner = trim((string) $product->user?->username);
+            $isBot = in_array(mb_strtolower($owner), ['telegramassistent', 'telegram_bot'], true);
+            $username = $isBot ? '' : ltrim($owner, '@');
+        }
+
+        return $username !== ''
+            ? ['label' => (string) config('instagram.stories.contact_telegram_label'), 'value' => "@{$username}"]
+            : null;
     }
 
     /**
@@ -175,11 +206,13 @@ class StoryImage
         $footerTop = $this->footer();
         $price = self::price($product);
         $city = $product->district?->name ?: 'Navoiy viloyati';
+        $contact = self::contact($product);
 
-        // Matn bloki balandligi: sarlavha + narx + shahar
+        // Matn bloki balandligi: sarlavha + narx + shahar + aloqa
         $textHeight = fn (int $titleLines) => $titleLines * self::step(56, 1.14)
             + ($price !== null ? 30 + self::step(50) : 0)
-            + 24 + self::step(32);
+            + 24 + self::step(32)
+            + ($contact ? 36 + self::step(28) + 4 + self::step(46) : 0);
 
         // Rasm bo'lsa — matndan qolgan joyni egallaydi (320..680 px), sarlavha kerak bo'lsa 2 qatorga qisqaradi
         $photo = $this->photoPath($product);
@@ -217,6 +250,14 @@ class StoryImage
         $y += 24;
         $this->circle(self::PAD + 9, $y + 23, 9, self::ACCENT);
         $this->text($city, 'Regular', 32, self::PAD + 34, $y, self::MUTED);
+        $y += self::step(32);
+
+        if ($contact) {
+            $y += 36;
+            $this->text($contact['label'], 'SemiBold', 28, self::PAD, $y, self::MUTED);
+            $y += self::step(28) + 4;
+            $this->paragraph($contact['value'], 'ExtraBold', 46, self::TEXT, $y, 1);
+        }
     }
 
     /** Pastki blok (kanal va havola). @return int blok tepasi */

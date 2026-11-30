@@ -49,6 +49,16 @@ Schedule::command('queue:work --sleep=1 --tries=3 --max-time=55')
     ->withoutOverlapping(2)
     ->runInBackground();
 
+// Instagram Story: har 5 daqiqada tekshiriladi, chiqarish vaqti/limitlarini buyruqning o'zi hal qiladi
+Schedule::command('instagram:story')
+    ->everyFiveMinutes()
+    ->withoutOverlapping(10);
+
+// Long-lived token muddati tugashidan oldin yangilanadi
+Schedule::command('instagram:refresh-token')
+    ->dailyAt('03:30')
+    ->withoutOverlapping();
+
 // Eski arxiv va muddati ancha o'tgan e'lonlar rasmlari bilan o'chiriladi (disk to'lmasin) — tunda
 Schedule::command('products:prune')
     ->dailyAt('04:00')

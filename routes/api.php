@@ -18,6 +18,10 @@ Route::post('/telegram/widget-sign-in', [AuthController::class, 'telegramWidgetA
 // Nom Telegraph paketining "telegraph.webhook" route'idan farq qilishi shart — aks holda `php artisan optimize` (route:cache) xato beradi
 Route::post('/telegram/webhook', [TelegramController::class, 'webhook'])->name('telegram.webhook');
 
+// Instagram direkt bot (Meta webhook): GET — ulashda tekshirish, POST — xabarlar (imzo tekshiriladi)
+Route::get('/instagram/webhook', [App\Http\Controllers\InstagramWebhookController::class, 'verify'])->name('instagram.webhook.verify');
+Route::post('/instagram/webhook', [App\Http\Controllers\InstagramWebhookController::class, 'receive'])->name('instagram.webhook');
+
 if (app()->environment('local')) {
     Route::post('/test-auth', [AuthController::class, 'testAuth']);
 }

@@ -206,6 +206,10 @@ test('an API error is not retried until the next slot and the ad is not reused',
     expect($publisher->run())->toStartWith('Kutilmoqda');
     Http::assertSentCount(2);
 
+    // Qo'lda (--now) — navbatni kutmaydi, xato sababi ham qaytadi
+    expect($publisher->run(now: true))->toContain('access token');
+    InstagramStory::latest('id')->first()->delete();
+
     // Keyingi navbatda — boshqa e'lon
     $this->travel(121)->minutes();
     $publisher->run();

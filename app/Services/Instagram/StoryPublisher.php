@@ -20,7 +20,8 @@ class StoryPublisher
     }
 
     /**
-     * @param bool $now jadvalni chetlab o'tish — faqat DRY_RUN da ishlaydi
+     * @param bool $now jadvalni (vaqt oynasi, oraliq, kunlik son) chetlab o'tish — qo'lda sinash uchun.
+     *                  Instagram chiqarish limiti baribir tekshiriladi
      * @return string natija (komanda chiqaradi)
      */
     public function run(bool $now = false): string
@@ -31,7 +32,7 @@ class StoryPublisher
 
         $this->pruneImages();
 
-        if (! ($now && $dryRun) && ($reason = $scheduler->blockedReason())) {
+        if (! $now && ($reason = $scheduler->blockedReason())) {
             return "Kutilmoqda: {$reason}";
         }
 
@@ -123,7 +124,8 @@ class StoryPublisher
         $details['Keyingi urinish'] = 'navbatdagi vaqtda (qayta-qayta urinilmaydi)';
         ErrorAlert::send("instagram-story:{$signature}", $title, $details);
 
-        return "Xato: {$title}";
+        // Sabab terminalda ham ko'rinsin (qo'lda ishga tushirilganda)
+        return "Xato: {$title}" . (isset($details['Xabar']) ? " — {$details['Xabar']}" : '');
     }
 
     /** Instagram rasmni darhol yuklab oladi — eski fayllar disk to'lmasligi uchun o'chiriladi */

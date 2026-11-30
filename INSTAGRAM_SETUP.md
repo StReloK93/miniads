@@ -83,7 +83,7 @@ Yana quyidagilarni tekshiring:
 
 1. **Sinov rejimi** (`IG_DRY_RUN=true`): `php artisan instagram:story --now`
    Rasm `storage/app/public/instagram/dry-run/` papkasiga saqlanadi, Instagramga hech narsa chiqmaydi. Bir necha marta ishga tushirib, dizayn va kategoriya navbatini tekshiring.
-2. Hammasi yoqsa: `IG_DRY_RUN=false`, keyin `php artisan config:cache`.
+2. Hammasi yoqsa: `IG_DRY_RUN=false`, keyin `php artisan config:cache`. Darhol bitta story chiqarib tekshirish: `php artisan instagram:story --now` (navbat va ish vaqtini kutmaydi, Instagram limiti baribir tekshiriladi).
 3. Shundan keyin story o'zi chiqadi: 08:00–22:00 oralig'ida, kuniga ko'pi bilan `IG_DAILY_STORY_LIMIT` ta, orasida 90–120 daqiqa.
 4. Natijalar bazadagi `instagram_stories` jadvalida yoziladi (status, xato matni). Xatolar sizga Telegramda keladi.
 

@@ -10,7 +10,9 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 
 /**
- * Rasmiy Instagram API (Instagram Login, graph.instagram.com): story chiqarish, chiqarish limiti, token yangilash.
+ * Rasmiy Instagram API: story chiqarish, chiqarish limiti, direkt xabarlar, token yangilash.
+ * Manzil token turiga qarab: IG... (Instagram Login) — graph.instagram.com, EAA... (Meta paneldagi "единый вход"
+ * tokeni) — graph.facebook.com. So'rovlar akkaunt ID'si orqali — ikkalasida ham bir xil ishlaydi.
  * Token: avtomatik yangilangani bazada shifrlangan holda; .env dagi token o'zgartirilsa — o'sha ishlatiladi.
  */
 class InstagramClient
@@ -39,6 +41,22 @@ class InstagramClient
         }
 
         return $env !== '' ? $env : null;
+    }
+
+    public function graphUrl(): string
+    {
+        $url = (string) config('instagram.graph_url');
+        if ($url !== '') {
+            return $url;
+        }
+
+        return $this->facebookToken() ? 'https://graph.facebook.com' : 'https://graph.instagram.com';
+    }
+
+    /** IG... tokenni o'zimiz yangilaymiz (ig_refresh_token); EAA... tokenda bunday yo'l yo'q — Meta panelidan olinadi */
+    public function refreshable(): bool
+    {
+        return ! $this->facebookToken() && str_contains($this->graphUrl(), 'graph.instagram.com');
     }
 
     public function tokenExpiresAt(): ?CarbonImmutable
@@ -121,7 +139,7 @@ class InstagramClient
     /** @param  array<int, array{question: string, payload: string}>  $iceBreakers */
     public function setIceBreakers(array $iceBreakers): void
     {
-        $this->postJson('me/messenger_profile', [
+        $this->postJson(config('instagram.user_id') . '/messenger_profile', [
             'platform' => 'instagram',
             'ice_breakers' => [[
                 'locale' => 'default',
@@ -137,7 +155,7 @@ class InstagramClient
     public function subscribeWebhooks(): void
     {
         $this->send(fn () => Http::timeout(30)->withToken((string) $this->token())
-            ->post($this->url('me/subscribed_apps') . '?subscribed_fields=messages,messaging_postbacks'));
+            ->post($this->url(config('instagram.user_id') . '/subscribed_apps') . '?subscribed_fields=messages,messaging_postbacks'));
     }
 
     /** Foydalanuvchi nomi (adminga xabar uchun) — olinmasa null */
@@ -153,7 +171,7 @@ class InstagramClient
     /** Long-lived tokenni yana 60 kunga uzaytiradi va bazaga saqlaydi */
     public function refreshToken(): CarbonImmutable
     {
-        $response = $this->send(fn () => Http::timeout(30)->get(config('instagram.graph_url') . '/refresh_access_token', [
+        $response = $this->send(fn () => Http::timeout(30)->get($this->graphUrl() . '/refresh_access_token', [
             'grant_type' => 'ig_refresh_token',
             'access_token' => $this->token(),
         ]));
@@ -227,7 +245,12 @@ class InstagramClient
 
     private function url(string $path): string
     {
-        return config('instagram.graph_url') . '/' . config('instagram.api_version') . '/' . ltrim($path, '/');
+        return $this->graphUrl() . '/' . config('instagram.api_version') . '/' . ltrim($path, '/');
+    }
+
+    private function facebookToken(): bool
+    {
+        return str_starts_with((string) $this->token(), 'EAA');
     }
 
     private function fingerprint(string $token): string

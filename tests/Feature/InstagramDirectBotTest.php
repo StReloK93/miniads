@@ -21,6 +21,7 @@ beforeEach(function () {
     config([
         'instagram.user_id' => IG_ACCOUNT,
         'instagram.access_token' => 'token',
+        'instagram.graph_url' => '',
         'instagram.app_secret' => 'app-secret',
         'instagram.webhook_verify_token' => 'verify-me',
     ]);
@@ -206,15 +207,15 @@ test('quick replies are trimmed to meta limits', function () {
 
 test('setup command subscribes the webhook and installs ice breakers', function () {
     Http::fake([
-        '*/me/subscribed_apps*' => Http::response(['success' => true]),
-        '*/me/messenger_profile' => Http::response(['result' => 'success']),
+        '*/' . IG_ACCOUNT . '/subscribed_apps*' => Http::response(['success' => true]),
+        '*/' . IG_ACCOUNT . '/messenger_profile' => Http::response(['result' => 'success']),
     ]);
 
     $this->artisan('instagram:setup-profile')->assertSuccessful();
 
     Http::assertSent(fn (Request $request) => str_contains($request->url(), 'subscribed_fields=messages,messaging_postbacks'));
     Http::assertSent(function (Request $request) {
-        if (! str_ends_with($request->url(), '/me/messenger_profile')) {
+        if (! str_ends_with($request->url(), '/' . IG_ACCOUNT . '/messenger_profile')) {
             return false;
         }
         $actions = $request['ice_breakers'][0]['call_to_actions'];

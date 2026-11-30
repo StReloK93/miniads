@@ -26,6 +26,7 @@ beforeEach(function () {
         'instagram.dry_run' => true,
         'instagram.user_id' => '17841400000000000',
         'instagram.access_token' => 'env-token',
+        'instagram.graph_url' => '',
         'instagram.stories.status_check_delay' => 0,
     ]);
     // Toshkent vaqti bilan kunduzi — ish vaqti oynasi ichida
@@ -260,4 +261,23 @@ test('long-lived token is refreshed and kept in the database', function () {
     // .env da yangi token yozilsa — o'sha ishlatiladi
     config(['instagram.access_token' => 'new-env-token']);
     expect($client->token())->toBe('new-env-token');
+});
+
+test('an EAA token from the unified login goes to graph.facebook.com and is not auto refreshed', function () {
+    config(['instagram.access_token' => 'EAAD-token', 'instagram.graph_url' => '']);
+    Http::fake(['graph.facebook.com/*' => Http::response(['data' => [['quota_usage' => 3, 'config' => ['quota_total' => 100]]]])]);
+    $client = app(InstagramClient::class);
+
+    expect($client->graphUrl())->toBe('https://graph.facebook.com')
+        ->and($client->refreshable())->toBeFalse()
+        ->and($client->publishingLimit())->toBe(['usage' => 3, 'total' => 100]);
+
+    $this->artisan('instagram:refresh-token')->assertSuccessful();
+    Http::assertNotSent(fn (Request $request) => str_contains($request->url(), 'refresh_access_token'));
+
+    // IG... token — graph.instagram.com; IG_GRAPH_URL berilsa — o'sha
+    config(['instagram.access_token' => 'IGAA-token']);
+    expect($client->graphUrl())->toBe('https://graph.instagram.com')->and($client->refreshable())->toBeTrue();
+    config(['instagram.graph_url' => 'https://graph.facebook.com']);
+    expect($client->graphUrl())->toBe('https://graph.facebook.com');
 });

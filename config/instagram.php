@@ -12,7 +12,8 @@ return [
     'access_token' => env('IG_ACCESS_TOKEN'),
     'app_secret' => env('META_APP_SECRET'),
 
-    'graph_url' => rtrim((string) env('IG_GRAPH_URL', 'https://graph.instagram.com'), '/'),
+    // Bo'sh bo'lsa token turiga qarab tanlanadi: IG... — graph.instagram.com, EAA... (Meta "единый вход") — graph.facebook.com
+    'graph_url' => rtrim((string) env('IG_GRAPH_URL', ''), '/'),
     'api_version' => env('IG_API_VERSION', 'v23.0'),
 
     // true — rasm yasaladi va storage/app/public/instagram/dry-run ga saqlanadi, Instagramga chiqmaydi

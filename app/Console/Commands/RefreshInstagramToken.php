@@ -27,6 +27,12 @@ class RefreshInstagramToken extends Command
             return self::SUCCESS;
         }
 
+        if (! $client->refreshable()) {
+            $this->info('Bu token turi (EAA..., Meta panelidagi "единый вход") avtomatik yangilanmaydi: muddati tugasa Meta panelida "Сгенерировать маркер" bilan yangisini oling');
+
+            return self::SUCCESS;
+        }
+
         $expiresAt = $client->tokenExpiresAt();
         if (! $this->option('force') && $expiresAt && $expiresAt->gt(now()->addDays(self::REFRESH_BEFORE_DAYS))) {
             $this->info('Token hali yangi: ' . $expiresAt->format('d.m.Y') . ' gacha');

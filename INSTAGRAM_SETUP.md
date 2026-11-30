@@ -46,8 +46,11 @@ Ilovada quyidagi ruxsatlar yoqilgan bo'lishi kerak. Ular odatda use case tanlang
 2. **Add account** ni bosing va Instagram akkauntingiz bilan kiring. So'ralgan ruxsatlarni bering.
 3. Akkaunt qo'shilgach:
    - akkaunt yonida **Instagram user ID** ko'rinadi (17841... bilan boshlanadigan raqam). Uni `.env` dagi `IG_USER_ID` ga yozing;
-   - **Generate token** ni bosing va chiqqan tokenni `IG_ACCESS_TOKEN` ga yozing. Bu long-lived token, 60 kun amal qiladi.
-4. Tokenni yangilash bilan shug'ullanmang: `instagram:refresh-token` komandasi har kuni tekshiradi va muddat tugashiga 15 kundan kam qolganda yangilaydi. Yangi token bazada shifrlangan holda saqlanadi.
+   - **Generate token** ("Сгенерировать маркер") ni bosing va chiqqan tokenni `IG_ACCESS_TOKEN` ga yozing. Token oynada faqat bir marta ko'rsatiladi, darhol nusxalang.
+4. Token ikki xil ko'rinishda chiqishi mumkin, ikkalasi ham ishlaydi, dastur turini o'zi aniqlaydi:
+   - `EAA...` — Meta panelining yangi "Instagram API (единый вход)" sahifasi shunday beradi. So'rovlar `graph.facebook.com` ga ketadi. Bu token avtomatik yangilanmaydi: muddati tugasa yoki ishlamay qolsa, shu sahifada yangisini olib `.env` ga yozasiz.
+   - `IGAA...` — eski "API setup with Instagram business login" sahifasi. So'rovlar `graph.instagram.com` ga ketadi. Uni `instagram:refresh-token` komandasi har kuni tekshiradi va muddat tugashiga 15 kundan kam qolganda o'zi yangilaydi (yangi token bazada shifrlangan holda saqlanadi).
+   - Graph API Explorer yoki "Facebook Login" bo'limidan olingan token ishlamaydi.
 5. Agar token baribir ishlamay qolsa (parol almashtirilgan yoki ruxsat bekor qilingan bo'lsa), bot sizga Telegramda xabar beradi. Shunda 2–3-qadamlarni takrorlab, yangi tokenni `.env` ga yozasiz. Dastur yangi tokenni o'zi aniqlaydi.
 
 ## 6. Serverni tayyorlash
@@ -56,7 +59,7 @@ Ilovada quyidagi ruxsatlar yoqilgan bo'lishi kerak. Ular odatda use case tanlang
 
 ```
 IG_USER_ID=17841...
-IG_ACCESS_TOKEN=IGAA...
+IG_ACCESS_TOKEN=EAA...            # yoki IGAA...
 META_APP_SECRET=...            # Instagram app secret
 WEBHOOK_VERIFY_TOKEN=...       # o'zingiz o'ylab topgan uzun tasodifiy satr
 IG_DRY_RUN=true                # avval sinov rejimi

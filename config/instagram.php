@@ -6,6 +6,9 @@
  */
 return [
 
+    // false — Instagram butunlay o'chiq: story chiqmaydi, token yangilanmaydi, direkt bot javob bermaydi
+    'enabled' => (bool) env('IG_ENABLED', true),
+
     'user_id' => env('IG_USER_ID'),
     // Boshlang'ich long-lived token. Avtomatik yangilangani bazada (settings, shifrlangan) saqlanadi:
     // .env dagi token o'zgartirilsa — yangisi ishlatiladi

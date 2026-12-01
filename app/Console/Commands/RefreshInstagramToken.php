@@ -21,6 +21,12 @@ class RefreshInstagramToken extends Command
 
     public function handle(InstagramClient $client): int
     {
+        if (! config('instagram.enabled')) {
+            $this->info("Instagram o'chirilgan (IG_ENABLED=false)");
+
+            return self::SUCCESS;
+        }
+
         if (! $client->configured()) {
             $this->warn('Instagram sozlanmagan (IG_USER_ID / IG_ACCESS_TOKEN)');
 

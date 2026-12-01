@@ -18,6 +18,12 @@ class PublishInstagramStory extends Command
 
     public function handle(StoryPublisher $publisher): int
     {
+        if (! config('instagram.enabled')) {
+            $this->info("Instagram o'chirilgan (IG_ENABLED=false)");
+
+            return self::SUCCESS;
+        }
+
         $this->info($publisher->run((bool) $this->option('now')));
 
         return self::SUCCESS;

@@ -224,3 +224,13 @@ test('setup command subscribes the webhook and installs ice breakers', function 
             && collect($actions)->pluck('payload')->all() === ['POST_AD', 'CAT:ish', 'CAT:ijara', 'ADS_PRICE'];
     });
 });
+
+test('IG_ENABLED=false turns off the bot and the stories', function () {
+    config(['instagram.enabled' => false]);
+
+    ($this->text)('Salom')->assertOk();
+    expect(($this->sent)())->toBeEmpty();
+
+    $this->artisan('instagram:story --now')->expectsOutputToContain("o'chirilgan")->assertSuccessful();
+    $this->artisan('instagram:refresh-token')->expectsOutputToContain("o'chirilgan")->assertSuccessful();
+});

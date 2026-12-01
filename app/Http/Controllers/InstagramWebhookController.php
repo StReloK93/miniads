@@ -35,7 +35,8 @@ class InstagramWebhookController extends Controller
         }
 
         $payload = $request->json()->all();
-        if (($payload['object'] ?? null) !== 'instagram') {
+        // O'chirilgan: Meta'ga "qabul qilindi" qaytadi (qayta yubormasin), bot javob bermaydi
+        if (! config('instagram.enabled') || ($payload['object'] ?? null) !== 'instagram') {
             return response('EVENT_RECEIVED', 200);
         }
 

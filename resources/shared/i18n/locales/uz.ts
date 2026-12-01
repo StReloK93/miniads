@@ -72,8 +72,6 @@ const uz = {
       region: "Butun viloyat",
       field: "Shahar / Tuman",
       city: "Shahar",
-      nudge: "Shahringizni tanlang — bosh sahifada o'sha shahar e'lonlari chiqadi",
-      nudgeDismiss: "Yopish",
    },
    categories: {
       title: "Bo'limlar",

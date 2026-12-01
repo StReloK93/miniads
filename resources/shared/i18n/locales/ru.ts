@@ -68,8 +68,6 @@ const ru: MessageSchema = {
       region: "Вся область",
       field: "Город / район",
       city: "Город",
-      nudge: "Выберите свой город — на главной будут объявления этого города",
-      nudgeDismiss: "Закрыть",
    },
    categories: {
       title: "Рубрики",

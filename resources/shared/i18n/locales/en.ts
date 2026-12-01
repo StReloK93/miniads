@@ -68,8 +68,6 @@ const en: MessageSchema = {
       region: "Whole region",
       field: "City / district",
       city: "City",
-      nudge: "Pick your city — the home feed will show ads from that city",
-      nudgeDismiss: "Close",
    },
    categories: {
       title: "Categories",

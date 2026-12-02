@@ -30,24 +30,29 @@ beforeEach(function () {
     Http::fake(['api.telegram.org/*' => Http::response(['ok' => true, 'result' => ['message_id' => 1]])]);
 });
 
-test('/start mentions the channel and offers "post an ad" under the message and at the bottom', function () {
+/** @return \Illuminate\Support\Collection<int, Request> Telegram'ga yuborilgan sendMessage so'rovlari */
+function sentMessages(): \Illuminate\Support\Collection
+{
+    return Http::recorded()->map(fn ($pair) => $pair[0])
+        ->filter(fn (Request $request) => str_ends_with($request->url(), '/sendMessage'))->values();
+}
+
+test('/start mentions the channel, offers "post an ad" under the message and removes the old bottom keyboard', function () {
     $this->postJson('/api/telegram/webhook', webhookMessage('/start'))->assertOk();
 
-    Http::assertSentCount(2);
-    $requests = Http::recorded()->map(fn ($pair) => $pair[0])->values();
-
-    $welcome = $requests[0];
-    expect($welcome->data()['text'])->toContain('@navoiy_elonlaruz')
-        ->and(sentMarkup($welcome)['inline_keyboard'][0][0]['web_app']['url'])->toBe('https://elonlar.test/?open=create');
-
-    $bottom = sentMarkup($requests[1]);
-    expect($bottom['keyboard'][0][0]['text'])->toBe("📢 E'lon qo'yish")
-        ->and($bottom['is_persistent'] ?? false)->toBeTrue();
+    [$remove, $welcome] = sentMessages()->all();
+    expect(sentMarkup($remove)['remove_keyboard'] ?? false)->toBeTrue()
+        ->and($welcome->data()['text'])->toContain('@navoiy_elonlaruz')
+        ->and(sentMarkup($welcome)['inline_keyboard'][0][0]['web_app']['url'])->toBe('https://elonlar.test/?open=create')
+        ->and(sentMarkup($welcome))->not->toHaveKey('keyboard');
+    // Klaviaturani yopgan xizmat xabari darhol o'chiriladi
+    Http::assertSent(fn (Request $request) => str_ends_with($request->url(), '/deleteMessage') && (int) $request->data()['message_id'] === 1);
+    expect(sentMessages())->toHaveCount(2);
 });
 
-test('the bottom button (in any language) answers with a button that opens the create page', function () {
+test('the old bottom button (in any language) answers with a button that opens the create page', function () {
     $this->postJson('/api/telegram/webhook', webhookMessage('📢 Подать объявление', 'ru'))->assertOk();
 
-    Http::assertSentCount(1);
-    Http::assertSent(fn (Request $request) => sentMarkup($request)['inline_keyboard'][0][0]['web_app']['url'] === 'https://elonlar.test/?open=create');
+    $prompt = sentMessages()->last();
+    expect(sentMarkup($prompt)['inline_keyboard'][0][0]['web_app']['url'])->toBe('https://elonlar.test/?open=create');
 });

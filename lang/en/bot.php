@@ -12,7 +12,6 @@ return [
     'open_app' => '🚀 Open the ads app',
     'post_ad' => '📢 Post an ad',
     'post_ad_prompt' => 'Pick a category and fill in your ad — it takes a minute. 👇',
-    'keyboard_hint' => 'You can post an ad any time with the «📢 Post an ad» button below.',
 
     // Pinned "live" channel post (ChannelLivePostService)
     'live_title' => '🔥 <b>Active right now</b>',

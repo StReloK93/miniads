@@ -13,7 +13,6 @@ use DefStudio\Telegraph\Models\TelegraphChat;
 use DefStudio\Telegraph\Facades\Telegraph;
 use DefStudio\Telegraph\Keyboard\Button;
 use DefStudio\Telegraph\Keyboard\Keyboard;
-use DefStudio\Telegraph\Keyboard\ReplyKeyboard;
 class TelegramController extends Controller
 {
     public function webhook(Request $request, GroupSubscriptionGate $gate)
@@ -68,6 +67,8 @@ class TelegramController extends Controller
             // Telegram API ba'zan javob bermay qoladi (timeout) — bu bizning xatomiz emas, logga yozamiz xolos.
             // Webhook 500 qaytarsa, Telegram shu xabarni qayta-qayta yuboradi
             try {
+                $this->removeBottomKeyboard($chatId);
+
                 if ($this->isPostAdButton($data['message']['text'])) {
                     $this->sendPostAdPrompt($chatId, $locale);
                 } else {
@@ -92,17 +93,25 @@ class TelegramController extends Controller
         return $open ? "{$url}/?open={$open}" : $url;
     }
 
-    /** Pastki klaviaturadagi "📢 E'lon qo'yish" bosildimi (foydalanuvchi tili boshqa bo'lishi mumkin — har uchala tilda) */
+    /** Eski pastki klaviaturadagi "📢 E'lon qo'yish" bosildimi (foydalanuvchi tili boshqa bo'lishi mumkin — har uchala tilda) */
     private function isPostAdButton(string $text): bool
     {
         return collect(self::LOCALES)->contains(fn (string $locale) => trim($text) === __('bot.post_ad', [], $locale));
     }
 
     /**
-     * /start (va boshqa har qanday matn): salomlashish, kanal havolasi, ostida "Ilovani ochish" va "E'lon qo'yish".
-     * Pastki doimiy "E'lon qo'yish" tugmasi alohida qisqa xabar bilan beriladi —
-     * Telegram'da bitta xabarga ham ichki, ham pastki klaviatura biriktirib bo'lmaydi.
+     * Ilgari berilgan pastki doimiy "E'lon qo'yish" klaviaturasi yopiladi (chalg'itardi): Telegram uni foydalanuvchida
+     * eslab qoladi, faqat remove_keyboard'li xabar bilan yo'qoladi. Xabarning o'zi darhol o'chiriladi — klaviatura qaytmaydi.
      */
+    private function removeBottomKeyboard(int|string $chatId): void
+    {
+        $messageId = Telegraph::chat($chatId)->message('…')->removeReplyKeyboard()->silent()->send()->telegraphMessageId();
+        if ($messageId) {
+            Telegraph::chat($chatId)->deleteMessage($messageId)->send();
+        }
+    }
+
+    /** /start (va boshqa har qanday matn): salomlashish, kanal havolasi, ostida "E'lon qo'yish" va "Ilovani ochish" */
     private function sendWelcome(int|string $chatId, string $locale): void
     {
         $channelUrl = config('services.telegram.channel_url');
@@ -114,13 +123,6 @@ class TelegramController extends Controller
                 Button::make(__('bot.post_ad', [], $locale))->webApp(self::webAppUrl('create')),
                 Button::make(__('bot.open_app', [], $locale))->webApp(self::webAppUrl()),
             ]))
-            ->send();
-
-        // Pastki tugma: bosilganda bot matn oladi va sendPostAdPrompt javob beradi.
-        // (Pastki tugmaning o'zi mini app'ni ochmaydi: u yerdan ochilganda Telegram foydalanuvchi ma'lumotini bermaydi)
-        Telegraph::chat($chatId)
-            ->html(__('bot.keyboard_hint', [], $locale))
-            ->replyKeyboard(ReplyKeyboard::make()->button(__('bot.post_ad', [], $locale))->resize()->persistent())
             ->send();
     }
 

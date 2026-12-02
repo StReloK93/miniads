@@ -13,6 +13,9 @@ return [
     'vitrina_not_found' => 'Vitrina topilmadi.',
     'vitrina_too_many_images' => 'Bitta mahsulotga ko‘pi bilan :max ta rasm.',
     'vitrina_create_first' => 'Avval vitrinani yarating.',
+    // Vitrina havolasi kartasi (PageMeta::forVitrina)
+    'vitrina_types' => ['shop' => "Do'kon", 'menu' => 'Menyu', 'portfolio' => 'Portfolio', 'pricelist' => 'Xizmatlar', 'realty' => "Ko'chmas mulk"],
+    'vitrina_items' => ':count ta mahsulot',
     'report_sent' => "Shikoyat yuborildi. Rahmat, ko'rib chiqamiz.",
     'report_own' => "O'z e'loningiz ustidan shikoyat qilib bo'lmaydi.",
     'saved_search_limit' => "Ko'pi bilan :max ta kuzatuv. Keraksizini profildan o'chiring.",

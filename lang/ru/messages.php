@@ -12,6 +12,9 @@ return [
     'vitrina_not_found' => 'Витрина не найдена.',
     'vitrina_too_many_images' => 'Не больше :max фото на товар.',
     'vitrina_create_first' => 'Сначала создайте витрину.',
+    // Vitrina havolasi kartasi (PageMeta::forVitrina)
+    'vitrina_types' => ['shop' => 'Магазин', 'menu' => 'Меню', 'portfolio' => 'Портфолио', 'pricelist' => 'Услуги', 'realty' => 'Недвижимость'],
+    'vitrina_items' => ':count товар|:count товара|:count товаров',
     'report_sent' => 'Жалоба отправлена. Спасибо, мы рассмотрим её.',
     'report_own' => 'Нельзя пожаловаться на своё объявление.',
     'saved_search_limit' => 'Не более :max подписок. Удалите лишние в профиле.',

@@ -12,6 +12,9 @@ return [
     'vitrina_not_found' => 'Showcase not found.',
     'vitrina_too_many_images' => 'At most :max photos per item.',
     'vitrina_create_first' => 'Create your showcase first.',
+    // Vitrina havolasi kartasi (PageMeta::forVitrina)
+    'vitrina_types' => ['shop' => 'Shop', 'menu' => 'Menu', 'portfolio' => 'Portfolio', 'pricelist' => 'Services', 'realty' => 'Real estate'],
+    'vitrina_items' => ':count item|:count items',
     'report_sent' => "Report sent. Thank you, we'll review it.",
     'report_own' => "You can't report your own ad.",
     'saved_search_limit' => 'You can have at most :max alerts. Remove unused ones in your profile.',

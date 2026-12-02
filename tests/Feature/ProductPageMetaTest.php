@@ -35,3 +35,33 @@ test('expired ad link shows only the general site card', function () {
         ->assertDontSee('Cobalt')
         ->assertSee('og:site_name', false);
 });
+
+function metaVitrina(array $attributes = []): \App\Models\Vitrina
+{
+    $vitrina = new \App\Models\Vitrina(['name' => 'Lola gullari', 'type' => 'shop', 'description' => 'Har kuni yangi gullar']);
+    $vitrina->forceFill(['user_id' => User::create(['name' => 'Egasi', 'role' => 'user'])->id, 'slug' => 'lola-gullari', 'status' => 'approved', ...$attributes])->save();
+
+    return $vitrina;
+}
+
+test('shared vitrina link has a card with its name and cover, not the app logo', function () {
+    metaVitrina(['cover' => 'vitrinas/covers/c.webp', 'logo' => 'vitrinas/logos/l.webp']);
+
+    $this->get('/v/lola-gullari')
+        ->assertOk()
+        ->assertSee('<meta property="og:title" content="Lola gullari — Do&#039;kon">', false)
+        ->assertSee('Har kuni yangi gullar', false)
+        ->assertSee('storage/vitrinas/covers/c.webp', false);
+});
+
+test('vitrina card falls back to the logo, then to an item photo; unapproved shows the site card', function () {
+    $vitrina = metaVitrina(['logo' => 'vitrinas/logos/l.webp']);
+    $this->get('/v/lola-gullari')->assertSee('storage/vitrinas/logos/l.webp', false);
+
+    $vitrina->forceFill(['logo' => null])->save();
+    (new \App\Models\VitrinaItem(['title' => 'Atirgul']))->forceFill(['vitrina_id' => $vitrina->id, 'images' => ['vitrinas/items/i.webp']])->save();
+    $this->get('/v/lola-gullari')->assertSee('storage/vitrinas/items/i.webp', false)->assertSee('1 ta mahsulot', false);
+
+    $vitrina->forceFill(['status' => 'pending'])->save();
+    $this->get('/v/lola-gullari')->assertOk()->assertDontSee('Lola gullari')->assertSee('og:site_name', false);
+});

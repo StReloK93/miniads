@@ -257,27 +257,30 @@ function contactTelegram() {
    openTelegram(vitrina.value.telegram);
 }
 
-/* ----- Ulashish: mini app havolasi (startapp=v_<slug>) ----- */
+/* ----- Ulashish: sayt havolasi (server vitrina rasmi va nomi bilan karta yasaydi: PageMeta) + mini app havolasi ----- */
 const TELEGRAM_APP_URL = import.meta.env.VITE_TELEGRAM_APP_URL || "https://t.me/NavoiyElonBot";
 const isCopied = ref(false);
 
 async function share() {
    if (!vitrina.value) return;
+   // Asosiy havola — sayt sahifasi: Telegram undan vitrina rasmi va nomi bilan karta yasaydi.
+   // Matnda mini app havolasi ham bor — Telegram ichida bir bosishda ilovada ochiladi
+   const url = `${window.location.origin}/v/${vitrina.value.slug}`;
    const appUrl = `${TELEGRAM_APP_URL}?startapp=v_${vitrina.value.slug}`;
-   const text = `${vitrina.value.name} — ${t(`vitrina.types.${vitrina.value.type}`)}`;
+   const text = `${vitrina.value.name} — ${t(`vitrina.types.${vitrina.value.type}`)}\n📱 ${t("product.openInTelegram")}: ${appUrl}`;
 
    if (isTMA()) {
       postEvent("web_app_open_tg_link", {
-         path_full: `/share/url?url=${encodeURIComponent(appUrl)}&text=${encodeURIComponent(text)}`,
+         path_full: `/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`,
       });
       return;
    }
    try {
       if (navigator.share) {
-         await navigator.share({ title: vitrina.value.name, text, url: appUrl });
+         await navigator.share({ title: vitrina.value.name, text, url });
          return;
       }
-      await navigator.clipboard.writeText(`${text}\n${appUrl}`);
+      await navigator.clipboard.writeText(`${text}\n${url}`);
       isCopied.value = true;
       setTimeout(() => (isCopied.value = false), 2000);
    } catch {

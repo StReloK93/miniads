@@ -159,12 +159,8 @@
       "_ui-CuIPg7dP.js"
     ]
   },
-  "_ImageLightbox-D5uTvrtc.css": {
-    "file": "assets/ImageLightbox-D5uTvrtc.css",
-    "src": "_ImageLightbox-D5uTvrtc.css"
-  },
-  "_ImageLightbox-dF1DTOx1.js": {
-    "file": "assets/ImageLightbox-dF1DTOx1.js",
+  "_ImageLightbox-BYi9_PCK.js": {
+    "file": "assets/ImageLightbox-BYi9_PCK.js",
     "name": "ImageLightbox",
     "imports": [
       "_ui-CuIPg7dP.js",
@@ -175,6 +171,10 @@
       "assets/ImageLightbox-D5uTvrtc.css"
     ]
   },
+  "_ImageLightbox-D5uTvrtc.css": {
+    "file": "assets/ImageLightbox-D5uTvrtc.css",
+    "src": "_ImageLightbox-D5uTvrtc.css"
+  },
   "_NavigationPageDecorator.vue_vue_type_script_setup_true_lang-Cu8vJyD-.js": {
     "file": "assets/NavigationPageDecorator.vue_vue_type_script_setup_true_lang-Cu8vJyD-.js",
     "name": "NavigationPageDecorator.vue_vue_type_script_setup_true_lang",
@@ -182,8 +182,8 @@
       "_ui-CuIPg7dP.js"
     ]
   },
-  "_PageBackButton.vue_vue_type_script_setup_true_lang-6ySoI_LZ.js": {
-    "file": "assets/PageBackButton.vue_vue_type_script_setup_true_lang-6ySoI_LZ.js",
+  "_PageBackButton.vue_vue_type_script_setup_true_lang-DejVXDXh.js": {
+    "file": "assets/PageBackButton.vue_vue_type_script_setup_true_lang-DejVXDXh.js",
     "name": "PageBackButton.vue_vue_type_script_setup_true_lang",
     "imports": [
       "_ui-CuIPg7dP.js",
@@ -208,8 +208,8 @@
     "file": "assets/ParameterRepo-C_0Ts-RO.css",
     "src": "_ParameterRepo-C_0Ts-RO.css"
   },
-  "_ProductCard.vue_vue_type_script_setup_true_lang-59JnVZC3.js": {
-    "file": "assets/ProductCard.vue_vue_type_script_setup_true_lang-59JnVZC3.js",
+  "_ProductCard.vue_vue_type_script_setup_true_lang-DbxX6tbV.js": {
+    "file": "assets/ProductCard.vue_vue_type_script_setup_true_lang-DbxX6tbV.js",
     "name": "ProductCard.vue_vue_type_script_setup_true_lang",
     "imports": [
       "_ui-CuIPg7dP.js",
@@ -795,7 +795,7 @@
     ]
   },
   "resources/admin/adminApp.css": {
-    "file": "assets/adminApp-BkKMErq3.css",
+    "file": "assets/adminApp-Dnxudmvh.css",
     "src": "resources/admin/adminApp.css",
     "isEntry": true,
     "name": "adminApp",
@@ -1236,7 +1236,7 @@
     ]
   },
   "resources/application/app.css": {
-    "file": "assets/app-BtmRAemv.css",
+    "file": "assets/app-CzHfGmXi.css",
     "src": "resources/application/app.css",
     "isEntry": true,
     "name": "app",
@@ -1245,7 +1245,7 @@
     ]
   },
   "resources/application/app.ts": {
-    "file": "assets/app-HrHRveuM.js",
+    "file": "assets/app-DYR5GHHo.js",
     "name": "app",
     "src": "resources/application/app.ts",
     "isEntry": true,
@@ -1302,7 +1302,7 @@
     ]
   },
   "resources/application/layouts/NavigationPage.vue": {
-    "file": "assets/NavigationPage-BUOlG9uF.js",
+    "file": "assets/NavigationPage-DZNmBjpK.js",
     "name": "NavigationPage",
     "src": "resources/application/layouts/NavigationPage.vue",
     "isDynamicEntry": true,
@@ -1342,14 +1342,14 @@
     ]
   },
   "resources/application/pages/CategoryIdPage.vue": {
-    "file": "assets/CategoryIdPage-RXwCo-XM.js",
+    "file": "assets/CategoryIdPage-BrHc4ND3.js",
     "name": "CategoryIdPage",
     "src": "resources/application/pages/CategoryIdPage.vue",
     "isDynamicEntry": true,
     "imports": [
       "_ui-CuIPg7dP.js",
       "_helpers-Y2NG7wdO.js",
-      "_ProductCard.vue_vue_type_script_setup_true_lang-59JnVZC3.js",
+      "_ProductCard.vue_vue_type_script_setup_true_lang-DbxX6tbV.js",
       "_ProductCardSkeleton-BwNl-lPV.js",
       "_listFilters-Dkv7f70j.js",
       "_sliders-horizontal-CQEDhEkA.js",
@@ -1385,12 +1385,12 @@
     ]
   },
   "resources/application/pages/Create/CreateProductPage.vue": {
-    "file": "assets/CreateProductPage-Bu0BHIgL.js",
+    "file": "assets/CreateProductPage-UzeBybRB.js",
     "name": "CreateProductPage",
     "src": "resources/application/pages/Create/CreateProductPage.vue",
     "isDynamicEntry": true,
     "imports": [
-      "_PageBackButton.vue_vue_type_script_setup_true_lang-6ySoI_LZ.js",
+      "_PageBackButton.vue_vue_type_script_setup_true_lang-DejVXDXh.js",
       "_ProductFormShell.vue_vue_type_script_setup_true_lang-l4gZtTde.js",
       "_BaseModal.vue_vue_type_script_setup_true_lang-BP35zILt.js",
       "_BaseButton.vue_vue_type_script_setup_true_lang-ClZxlY9F.js",
@@ -1430,12 +1430,12 @@
     ]
   },
   "resources/application/pages/Create/EditProductPage.vue": {
-    "file": "assets/EditProductPage-KZtTDfOJ.js",
+    "file": "assets/EditProductPage-DuOk_oZV.js",
     "name": "EditProductPage",
     "src": "resources/application/pages/Create/EditProductPage.vue",
     "isDynamicEntry": true,
     "imports": [
-      "_PageBackButton.vue_vue_type_script_setup_true_lang-6ySoI_LZ.js",
+      "_PageBackButton.vue_vue_type_script_setup_true_lang-DejVXDXh.js",
       "_ProductFormShell.vue_vue_type_script_setup_true_lang-l4gZtTde.js",
       "_ProductRepo-3gFa7oIr.js",
       "_CategoryRepo-2ttH2f8m.js",
@@ -1471,13 +1471,13 @@
     ]
   },
   "resources/application/pages/Create/SelectCategoryPage.vue": {
-    "file": "assets/SelectCategoryPage-DWGdTDw_.js",
+    "file": "assets/SelectCategoryPage-QWFw1r_l.js",
     "name": "SelectCategoryPage",
     "src": "resources/application/pages/Create/SelectCategoryPage.vue",
     "isDynamicEntry": true,
     "imports": [
       "_ui-CuIPg7dP.js",
-      "_PageBackButton.vue_vue_type_script_setup_true_lang-6ySoI_LZ.js",
+      "_PageBackButton.vue_vue_type_script_setup_true_lang-DejVXDXh.js",
       "_CategorySelector.vue_vue_type_script_setup_true_lang-CyPGmulH.js",
       "_BlockedNotice.vue_vue_type_script_setup_true_lang-DxDBLj1j.js",
       "_BaseDrawer.vue_vue_type_script_setup_true_lang-BVzMMGfP.js",
@@ -1508,13 +1508,13 @@
     ]
   },
   "resources/application/pages/Create/SelectCityPage.vue": {
-    "file": "assets/SelectCityPage-DPE31TqF.js",
+    "file": "assets/SelectCityPage-Cc1Ve2r1.js",
     "name": "SelectCityPage",
     "src": "resources/application/pages/Create/SelectCityPage.vue",
     "isDynamicEntry": true,
     "imports": [
       "_ui-CuIPg7dP.js",
-      "_PageBackButton.vue_vue_type_script_setup_true_lang-6ySoI_LZ.js",
+      "_PageBackButton.vue_vue_type_script_setup_true_lang-DejVXDXh.js",
       "_clientErrors-Bs1u-WA2.js",
       "_chevron-right-BXdEqfHM.js",
       "resources/application/app.ts",
@@ -1529,14 +1529,14 @@
     ]
   },
   "resources/application/pages/FavoritePage.vue": {
-    "file": "assets/FavoritePage-BS4ZGOSu.js",
+    "file": "assets/FavoritePage-1NENs0b2.js",
     "name": "FavoritePage",
     "src": "resources/application/pages/FavoritePage.vue",
     "isDynamicEntry": true,
     "imports": [
       "_ui-CuIPg7dP.js",
       "_ProductCardSkeleton-BwNl-lPV.js",
-      "_ProductCard.vue_vue_type_script_setup_true_lang-59JnVZC3.js",
+      "_ProductCard.vue_vue_type_script_setup_true_lang-DbxX6tbV.js",
       "_NavigationPageDecorator.vue_vue_type_script_setup_true_lang-Cu8vJyD-.js",
       "_helpers-Y2NG7wdO.js",
       "_heart-DxqCNx7c.js",
@@ -1563,12 +1563,12 @@
     ]
   },
   "resources/application/pages/HelpPage.vue": {
-    "file": "assets/HelpPage-B__fm7D0.js",
+    "file": "assets/HelpPage-DWTgVVb9.js",
     "name": "HelpPage",
     "src": "resources/application/pages/HelpPage.vue",
     "isDynamicEntry": true,
     "imports": [
-      "_PageBackButton.vue_vue_type_script_setup_true_lang-6ySoI_LZ.js",
+      "_PageBackButton.vue_vue_type_script_setup_true_lang-DejVXDXh.js",
       "_ui-CuIPg7dP.js",
       "resources/application/app.ts",
       "_megaphone-CwZ-4l3L.js",
@@ -1588,7 +1588,7 @@
     ]
   },
   "resources/application/pages/HomePage.vue": {
-    "file": "assets/HomePage-CR_RyTWo.js",
+    "file": "assets/HomePage-BBl223JG.js",
     "name": "HomePage",
     "src": "resources/application/pages/HomePage.vue",
     "isDynamicEntry": true,
@@ -1612,7 +1612,7 @@
       "_x-O4mq4mBL.js",
       "_sliders-horizontal-CQEDhEkA.js",
       "_NavigationPageDecorator.vue_vue_type_script_setup_true_lang-Cu8vJyD-.js",
-      "_ProductCard.vue_vue_type_script_setup_true_lang-59JnVZC3.js",
+      "_ProductCard.vue_vue_type_script_setup_true_lang-DbxX6tbV.js",
       "_ProductRepo-3gFa7oIr.js",
       "_ProductImageView.vue_vue_type_script_setup_true_lang-CQB6E6SS.js",
       "_sparkles-L2mIbkTK.js",
@@ -1639,7 +1639,7 @@
     ]
   },
   "resources/application/pages/LoginPage.vue": {
-    "file": "assets/LoginPage-aoj-6qb3.js",
+    "file": "assets/LoginPage-C5oBjst2.js",
     "name": "LoginPage",
     "src": "resources/application/pages/LoginPage.vue",
     "isDynamicEntry": true,
@@ -1659,7 +1659,7 @@
     ]
   },
   "resources/application/pages/MyAdsPage.vue": {
-    "file": "assets/MyAdsPage-CKUw6z1s.js",
+    "file": "assets/MyAdsPage-OZqqRBYC.js",
     "name": "MyAdsPage",
     "src": "resources/application/pages/MyAdsPage.vue",
     "isDynamicEntry": true,
@@ -1668,7 +1668,7 @@
       "_ProductCardSkeleton-BwNl-lPV.js",
       "_BaseButton.vue_vue_type_script_setup_true_lang-ClZxlY9F.js",
       "_infinity-Cmjzk-NK.js",
-      "_ProductCard.vue_vue_type_script_setup_true_lang-59JnVZC3.js",
+      "_ProductCard.vue_vue_type_script_setup_true_lang-DbxX6tbV.js",
       "_circle-check-vV60JFQL.js",
       "_refresh-cw-C_n5S6PN.js",
       "_trash-2-BvtcL_G-.js",
@@ -1706,13 +1706,13 @@
     ]
   },
   "resources/application/pages/MyVitrinaPage.vue": {
-    "file": "assets/MyVitrinaPage-ClX33DOG.js",
+    "file": "assets/MyVitrinaPage-CFdMLHCJ.js",
     "name": "MyVitrinaPage",
     "src": "resources/application/pages/MyVitrinaPage.vue",
     "isDynamicEntry": true,
     "imports": [
       "_ui-CuIPg7dP.js",
-      "_PageBackButton.vue_vue_type_script_setup_true_lang-6ySoI_LZ.js",
+      "_PageBackButton.vue_vue_type_script_setup_true_lang-DejVXDXh.js",
       "_BaseButton.vue_vue_type_script_setup_true_lang-ClZxlY9F.js",
       "_ProductInputs-D6hygH5o.js",
       "_ProductImageView.vue_vue_type_script_setup_true_lang-CQB6E6SS.js",
@@ -1758,18 +1758,18 @@
     ]
   },
   "resources/application/pages/ProductPage.vue": {
-    "file": "assets/ProductPage-Wf_b3H5j.js",
+    "file": "assets/ProductPage-D_UgC9s8.js",
     "name": "ProductPage",
     "src": "resources/application/pages/ProductPage.vue",
     "isDynamicEntry": true,
     "imports": [
       "_formatters-BsuKNgj3.js",
-      "_ProductCard.vue_vue_type_script_setup_true_lang-59JnVZC3.js",
+      "_ProductCard.vue_vue_type_script_setup_true_lang-DbxX6tbV.js",
       "_ui-CuIPg7dP.js",
       "_ProductRepo-3gFa7oIr.js",
       "_ProductImageView.vue_vue_type_script_setup_true_lang-CQB6E6SS.js",
       "_BaseButton.vue_vue_type_script_setup_true_lang-ClZxlY9F.js",
-      "_ImageLightbox-dF1DTOx1.js",
+      "_ImageLightbox-BYi9_PCK.js",
       "_helpers-Y2NG7wdO.js",
       "_BaseDrawer.vue_vue_type_script_setup_true_lang-BVzMMGfP.js",
       "_check-check-CFVDy0Fr.js",
@@ -1807,7 +1807,7 @@
     ]
   },
   "resources/application/pages/ProfilePage.vue": {
-    "file": "assets/ProfilePage-D14ky-C-.js",
+    "file": "assets/ProfilePage-BTqgbcWs.js",
     "name": "ProfilePage",
     "src": "resources/application/pages/ProfilePage.vue",
     "isDynamicEntry": true,
@@ -1848,7 +1848,7 @@
     ]
   },
   "resources/application/pages/VitrinaPage.vue": {
-    "file": "assets/VitrinaPage-Cw83G3-o.js",
+    "file": "assets/VitrinaPage-pBPCA_KG.js",
     "name": "VitrinaPage",
     "src": "resources/application/pages/VitrinaPage.vue",
     "isDynamicEntry": true,
@@ -1862,7 +1862,7 @@
       "_vitrinaKit-CyEacBnb.js",
       "_images-BEjCXr-X.js",
       "_BaseDrawer.vue_vue_type_script_setup_true_lang-BVzMMGfP.js",
-      "_ImageLightbox-dF1DTOx1.js",
+      "_ImageLightbox-BYi9_PCK.js",
       "_phone-BrTBVrEE.js",
       "_message-circle-B9Y3tj1w.js",
       "_arrow-left-Mcn4DYOq.js",
@@ -1881,16 +1881,16 @@
       "_transition-RJHcSLku.js"
     ],
     "css": [
-      "assets/VitrinaPage-c34PK5Jk.css"
+      "assets/VitrinaPage-COad6SUA.css"
     ]
   },
   "resources/application/pages/VitrinasPage.vue": {
-    "file": "assets/VitrinasPage-BIpIdqKz.js",
+    "file": "assets/VitrinasPage-DTVLQZPr.js",
     "name": "VitrinasPage",
     "src": "resources/application/pages/VitrinasPage.vue",
     "isDynamicEntry": true,
     "imports": [
-      "_PageBackButton.vue_vue_type_script_setup_true_lang-6ySoI_LZ.js",
+      "_PageBackButton.vue_vue_type_script_setup_true_lang-DejVXDXh.js",
       "_NavigationPageDecorator.vue_vue_type_script_setup_true_lang-Cu8vJyD-.js",
       "_VitrinaRepo-BRr4OJnF.js",
       "_ui-CuIPg7dP.js",

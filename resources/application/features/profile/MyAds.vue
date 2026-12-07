@@ -142,7 +142,7 @@
 
          <Transition mode="out-in">
             <main v-if="isLoading && !products" class="flex flex-col gap-2.5">
-               <ProductCardSkeleton v-for="n in 3" :key="n" />
+               <ProductCardSkeleton v-for="n in 3" :key="n" with-footer />
             </main>
 
             <div v-else-if="visibleList.length" :key="activeTab" class="flex flex-col gap-2.5">

@@ -1,13 +1,15 @@
 <template>
    <!-- Admin bloklagan hisob tahrirlay ham olmaydi (admin o'zi tahrirlasa — cheklov yo'q) -->
    <BlockedNotice v-if="authStore.user?.blocked_at && authStore.user.role !== 'admin'" />
-   <main v-else-if="category" class="h-full flex flex-col">
+   <!-- Shapka doim haqiqiy (faqat nom yuklanguncha skelet) — yuklanishdan keyin hech narsa sakramaydi -->
+   <main v-else class="h-full flex flex-col">
       <aside class="-mx-4 px-4 pb-3 border-b border-(--z-border)">
          <!-- Sarlavha: "Bo'lim · Ichki bo'lim", o'ngda sahifa amallari (masalan shahar tanlash) -->
          <div class="flex items-center justify-between gap-3 min-h-10">
             <div class="flex items-center gap-1 min-w-0">
                <slot name="back" />
-               <h1 class="text-[18px] font-bold leading-tight truncate">{{ title }}</h1>
+               <h1 v-if="category" class="text-[18px] font-bold leading-tight truncate">{{ title }}</h1>
+               <span v-else class="skeleton block h-5 w-44 rounded-full!" />
             </div>
             <slot name="actions" />
          </div>
@@ -18,7 +20,7 @@
       </aside>
 
       <BaseForm
-         v-if="inputs.length"
+         v-if="category && inputs.length"
          :submit="submit"
          :input-configs="inputs"
          :submit-label="submitLabel"
@@ -26,8 +28,8 @@
       >
          <template v-if="$slots['footer-note']" #footer-note><slot name="footer-note" /></template>
       </BaseForm>
+      <ProductFormSkeleton v-else class="grow" />
    </main>
-   <ProductFormSkeleton v-else class="h-full" />
 </template>
 
 <script setup lang="ts">

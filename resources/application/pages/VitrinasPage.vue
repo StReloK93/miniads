@@ -30,7 +30,9 @@
 
       <template #content>
          <div class="flex flex-col gap-3 pb-2">
-            <div v-if="!cityList" class="card h-64 skeleton" />
+            <div v-if="!cityList" class="card divide-y divide-(--z-border)">
+               <VitrinaRowSkeleton v-for="n in 5" :key="n" />
+            </div>
 
             <div v-else-if="visible.length" class="card divide-y divide-(--z-border)" :class="{ 'opacity-60': isLoading }">
                <VitrinaRow v-for="vitrina in visible" :key="vitrina.id" :vitrina="vitrina" />
@@ -70,6 +72,7 @@ import PageBackButton from "@/layouts/PageBackButton.vue";
 import NavigationPageDecorator from "@/layouts/NavigationPageDecorator.vue";
 import CityButton from "@/features/district/CityButton.vue";
 import VitrinaRow from "@/features/vitrina/VitrinaRow.vue";
+import VitrinaRowSkeleton from "@/features/vitrina/VitrinaRowSkeleton.vue";
 import { useCityPicker } from "@/features/district/useCityPicker";
 import { useProfileSummary } from "@/features/profile/useProfileSummary";
 import { VITRINA_TYPE_KEYS } from "@/features/vitrina/vitrinaKit";

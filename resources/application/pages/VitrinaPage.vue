@@ -105,14 +105,33 @@
          </article>
       </aside>
 
-      <aside v-else-if="isFirstLoading" class="grow">
-         <div class="skeleton h-40 rounded-none! -mt-[calc(var(--safe-area-top)+var(--spacing)*4)]"></div>
+      <aside v-else-if="isFirstLoading" class="grow overflow-hidden" aria-hidden="true">
+         <!-- Haqiqiy sahifa tartibida: 96px muqova, 64px avatar, nom, tur, ikki plashka, qatorlar kartasi -->
+         <div class="skeleton h-[calc(6rem+var(--safe-area-top))] rounded-none! -mt-[calc(var(--safe-area-top)+var(--spacing)*4)]"></div>
          <div class="px-4">
-            <div class="skeleton size-18 rounded-full! -mt-9 mb-3"></div>
-            <div class="skeleton h-5 w-48 mb-2"></div>
-            <div class="skeleton h-3 w-32 mb-6"></div>
-            <div class="grid grid-cols-2 gap-2.5">
-               <div v-for="n in 4" :key="n" class="skeleton aspect-square"></div>
+            <div class="relative -mt-8 size-16 rounded-full border-4 border-(--z-background) bg-(--z-background)">
+               <span class="skeleton block size-full rounded-full!"></span>
+            </div>
+            <span class="skeleton block h-5 w-48 mt-2 rounded-full!"></span>
+            <span class="skeleton block h-3.5 w-40 mt-2 rounded-full!"></span>
+            <div class="mt-4 grid grid-cols-2 gap-2">
+               <div v-for="n in 2" :key="n" class="plaque">
+                  <span class="skeleton block size-4 shrink-0 rounded-full!"></span>
+                  <span class="grow flex flex-col gap-1.5">
+                     <span class="skeleton block h-3 w-3/4 rounded-full!"></span>
+                     <span class="skeleton block h-2.5 w-1/2 rounded-full!"></span>
+                  </span>
+               </div>
+            </div>
+            <div class="card px-3 mt-5 divide-y divide-(--z-border)">
+               <div v-for="n in 4" :key="n" class="flex items-center gap-3 py-3">
+                  <span class="skeleton block size-14 shrink-0 rounded-xl!"></span>
+                  <span class="grow flex flex-col gap-1.5">
+                     <span class="skeleton block h-3.5 w-3/5 rounded-full!"></span>
+                     <span class="skeleton block h-3 w-2/5 rounded-full!"></span>
+                  </span>
+                  <span class="skeleton block h-3.5 w-14 rounded-full!"></span>
+               </div>
             </div>
          </div>
       </aside>

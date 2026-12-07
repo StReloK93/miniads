@@ -40,7 +40,15 @@
          <p class="text-sm text-(--z-muted-text) leading-snug">{{ $t("watch.empty") }}</p>
       </div>
 
-      <div v-else class="bg-(--z-card) border border-(--z-border) rounded-[16px] overflow-hidden h-14 skeleton" />
+      <!-- Yuklanguncha: bitta qator — nom, holat, o'ngda ikki ikonka tugma -->
+      <div v-else class="bg-(--z-card) border border-(--z-border) rounded-[16px] flex items-center gap-2 pl-4 pr-2 min-h-14" aria-hidden="true">
+         <span class="grow flex flex-col gap-1.5">
+            <span class="skeleton block h-3.5 w-2/5 rounded-full!" />
+            <span class="skeleton block h-2.5 w-1/3 rounded-full!" />
+         </span>
+         <span class="size-10 grid place-items-center"><span class="skeleton block size-5 rounded-full!" /></span>
+         <span class="size-10 grid place-items-center"><span class="skeleton block size-5 rounded-full!" /></span>
+      </div>
    </div>
 </template>
 

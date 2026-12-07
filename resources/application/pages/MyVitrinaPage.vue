@@ -34,8 +34,32 @@
       </aside>
 
       <div class="relative">
-         <div v-if="isLoading" class="absolute inset-0 flex flex-col gap-3">
-            <div v-for="n in 4" :key="n" class="skeleton h-14"></div>
+         <!-- Haqiqiy tartibda: statistika kartasi, bo'lim chiplari, mahsulotlar qatorlari -->
+         <div v-if="isLoading" class="absolute inset-0 pt-1 flex flex-col gap-5 overflow-hidden" aria-hidden="true">
+            <section>
+               <span class="skeleton block h-4 w-32 mb-2.5 rounded-full!"></span>
+               <div class="card grid grid-cols-3 divide-x divide-(--z-border)">
+                  <div v-for="n in 3" :key="n" class="flex flex-col items-center gap-1.5 py-3">
+                     <span class="skeleton block h-5 w-10 rounded-full!"></span>
+                     <span class="skeleton block h-3 w-14 rounded-full!"></span>
+                  </div>
+               </div>
+            </section>
+            <section>
+               <span class="skeleton block h-4 w-24 mb-2.5 rounded-full!"></span>
+               <div class="flex gap-2">
+                  <span v-for="n in 3" :key="n" class="skeleton block h-10 w-24 rounded-full!"></span>
+               </div>
+            </section>
+            <div class="card divide-y divide-(--z-border)">
+               <div v-for="n in 3" :key="n" class="flex items-center gap-3 py-2.5 pl-2.5 pr-3.5">
+                  <span class="skeleton block size-13 shrink-0 rounded-xl!"></span>
+                  <span class="grow flex flex-col gap-1.5">
+                     <span class="skeleton block h-3.5 w-3/5 rounded-full!"></span>
+                     <span class="skeleton block h-3 w-2/5 rounded-full!"></span>
+                  </span>
+               </div>
+            </div>
          </div>
 
          <!-- Kartalar soyasi chetda kesilmasin: aylanadigan qism sahifa chetigacha, ichida odatdagi oraliq -->

@@ -66,7 +66,9 @@
                   <div v-if="vitrinas" class="card divide-y divide-(--z-border)">
                      <VitrinaRow v-for="vitrina in vitrinas.slice(0, 3)" :key="vitrina.id" :vitrina="vitrina" />
                   </div>
-                  <div v-else class="card h-48 skeleton" />
+                  <div v-else class="card divide-y divide-(--z-border)">
+                     <VitrinaRowSkeleton v-for="n in 3" :key="n" />
+                  </div>
                </section>
 
                <!-- Qatnovlar: bo'lsa — ingichka qator -->
@@ -108,6 +110,7 @@ import ProductFeedList from "@/features/product/ProductFeedList.vue";
 import CityChips from "@/features/district/CityChips.vue";
 import SectionHeader from "@/features/home/SectionHeader.vue";
 import VitrinaRow from "@/features/vitrina/VitrinaRow.vue";
+import VitrinaRowSkeleton from "@/features/vitrina/VitrinaRowSkeleton.vue";
 import { useOnboardingTour } from "@/features/help/useOnboardingTour";
 import { useSearchMode } from "@/features/search/useSearchMode";
 import { useProductFeed } from "@/features/product/useProductFeed";

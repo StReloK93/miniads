@@ -196,18 +196,33 @@
          </article>
       </aside>
       <!-- Agar e'lon yuklanayotgan bo'lsa -->
-      <aside v-else-if="isFirstLoading" class="grow">
-         <main class="relative -mt-[calc(var(--safe-area-top)+var(--spacing)*4)]">
-            <div class="skeleton aspect-video rounded-none!"></div>
-         </main>
-         <main class="py-5.5 px-4">
-            <div class="skeleton h-5.5 mb-6 w-24"></div>
-            <div class="skeleton h-4.5 w-full mb-5.5"></div>
-            <div class="skeleton h-4 w-2/3 mb-7"></div>
-            <div class="skeleton h-3 w-12 mb-3"></div>
-            <div class="skeleton h-2 w-4/5 mb-3"></div>
-            <div class="skeleton h-2 w-full mb-3"></div>
-            <div class="skeleton h-2 w-2/3"></div>
+      <aside v-else-if="isFirstLoading" class="grow overflow-hidden" aria-hidden="true">
+         <!-- Haqiqiy sahifa tartibida: rasm, sarlavha, narx, meta, xususiyatlar kartasi, izoh, sotuvchi -->
+         <div class="skeleton aspect-video rounded-none! -mt-[calc(var(--safe-area-top)+var(--spacing)*4)]"></div>
+         <main class="pt-5 px-4 flex flex-col gap-5">
+            <div>
+               <span class="skeleton block h-5 w-4/5 rounded-full!"></span>
+               <span class="skeleton block h-6 w-36 mt-3 rounded-full!"></span>
+               <span class="skeleton block h-3.5 w-3/5 mt-3 rounded-full!"></span>
+            </div>
+            <div class="card divide-y divide-(--z-border)">
+               <div v-for="n in 3" :key="n" class="flex justify-between gap-4 px-4 py-3">
+                  <span class="skeleton block h-3.5 w-24 rounded-full!"></span>
+                  <span class="skeleton block h-3.5 w-20 rounded-full!"></span>
+               </div>
+            </div>
+            <div class="card px-4 py-3 flex flex-col gap-2">
+               <span class="skeleton block h-3 w-12 rounded-full!"></span>
+               <span class="skeleton block h-3.5 w-full rounded-full!"></span>
+               <span class="skeleton block h-3.5 w-2/3 rounded-full!"></span>
+            </div>
+            <div class="flex items-center gap-3">
+               <span class="skeleton block size-10 rounded-full!"></span>
+               <span class="flex flex-col gap-1.5">
+                  <span class="skeleton block h-3.5 w-28 rounded-full!"></span>
+                  <span class="skeleton block h-3 w-20 rounded-full!"></span>
+               </span>
+            </div>
          </main>
       </aside>
 

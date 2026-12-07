@@ -21,6 +21,7 @@
 - Статус «Ochiq» — зелёный #15803D, 600.
 - Все тап-цели ≥ 40px, у иконок всегда есть текстовая подпись или aria-label.
 - Анимации 150–250ms ease-out, bottom sheet с видимой кнопкой ✕ и закрытием по Back.
+- Кнопка «назад»: внутри Telegram используем только нативную кнопку Telegram (уже сделано: router/index.ts → web_app_setup_back_button, layouts/BackButton.vue → showAppBackButton). Свою стрелку «назад» в шапках НЕ рисуем; если она нужна вне Telegram — только через BackButton.vue, который сам её прячет в мини-аппе. В прототипах стрелок нет намеренно.
 - Все новые строки — через i18n (uz, ru, en), никаких строк в шаблоне.
 - Ничего не ломай в API и сторах; переиспользуй существующие компоненты и репозитории.
 В конце: npm run build, проверь типы (vue-tsc, если настроен), покажи список изменённых файлов.
@@ -78,8 +79,8 @@ resources/application/pages/VitrinasPage.vue — экран 2 в bosh-sahifa.htm
 
 ```
 Экраны 2 и 3 в sahifalar.html.
-1. pages/Create/SelectCategoryPage.vue: шапка «Joylash» + CityButton (выбор города переносится сюда, отдельный шаг SelectCityPage не нужен, если город уже выбран); полоска шагов 1/2;
-   «Nima joylaysiz?» — две карточки E'lon / Vitrina (Vitrina → my-vitrina);
+1. pages/Create/SelectCategoryPage.vue: шапка «Joylash» (без стрелки назад) + CityButton (выбор города переносится сюда, отдельный шаг SelectCityPage не нужен, если город уже выбран); полоска шагов 1/2;
+   НЕ смешивать с витриной: здесь только объявления (витрина создаётся из Профиля → Vitrinam и со страницы Xizmatlar → «Vitrina oching»);
    чёрная карточка «Matn bilan joylash» (существующий AI-черновик);
    категории сеткой 2 колонки (иконка в сером квадрате, название, «N bo'lim»), последняя плитка «Yana N ta».
 2. pages/Create/CreateProductPage.vue (ProductFormShell): шапка «Категория · Подкатегория» + CityButton; фото — ряд квадратов 76px + плитка «Qo'shish» вместо большого пустого блока;
@@ -91,7 +92,9 @@ resources/application/pages/VitrinasPage.vue — экран 2 в bosh-sahifa.htm
 
 ```
 1. pages/ProductPage.vue, экран 4: если фото нет — вместо пустого места светлый блок 170px (#E8EDF5, радиус 18) с иконкой категории в белом квадрате и подписью «Категория · Подкатегория». Над ним кнопки назад / поделиться / сердце (белые круги 36px).
-   Далее: заголовок 21px/700, цена 24px/800, мета (город · время · просмотры), карточка «Izoh», карточка продавца, ссылка «Shikoyat qilish». Внизу закреплено: «Yozish» (серая) + «Qo'ng'iroq qilish» (чёрная, шире).
+   Далее: заголовок 21px/700, цена 24px/800, мета (город · время · просмотры), карточка «Izoh», карточка продавца, ссылка «Shikoyat qilish».
+   Затем две горизонтальные ленты карточек 160px (фото 110px, название, цена, город · время): «{Имя}ning boshqa e'lonlari» с «Hammasi · N» и «O'xshash e'lonlar» с «Hammasi». Данные — те же, что сейчас выводятся на ProductPage (блоки продавца и похожих), просто в новом стиле; если блок пустой — не показывать.
+   Внизу закреплено: «Yozish» (серая) + «Qo'ng'iroq qilish» (чёрная, шире).
 2. pages/VitrinaPage.vue, экран 5: цветная обложка 96px (цвет аватара), аватар 64px наезжает на обложку, имя + верификация, тип · адрес, две плашки (статус/часы и доп. инфо), чипы разделов, позиции строками «название / описание / цена справа». Внизу «Telegram» + «Qo'ng'iroq qilish».
 3. pages/MyVitrinaPage.vue, экран 7: статистика одной строкой из 3 чисел, разделы чипами с «+ Bo'lim», товары списком, внизу «Mahsulot qo'shish».
 4. pages/MyAdsPage.vue (через features/profile), экран 6: сегмент Faol/O'chiq, карточки с «Ertaga tugaydi» оранжевым, кнопки «7 kunga uzaytirish» (если истекает) / «Ko'tarish» и «Tahrirlash».

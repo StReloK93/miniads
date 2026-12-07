@@ -221,10 +221,14 @@ svg.s{width:16px;height:16px} svg.xs{width:13px;height:13px}
 .tile .dot{position:absolute;top:10px;right:10px;width:8px;height:8px;border-radius:4px;background:#DC2626}
 .tg{width:42px;height:24px;border-radius:12px;background:var(--ink);position:relative;flex-shrink:0}
 .tg:after{content:"";position:absolute;right:3px;top:3px;width:18px;height:18px;border-radius:9px;background:#fff}
+.hrow{display:flex;gap:8px;overflow:hidden;margin:0 -16px;padding:0 16px}
+.mc{width:160px;flex-shrink:0;background:#fff;border:1px solid var(--line);border-radius:14px;padding:8px}
+.mc .im{height:110px;border-radius:10px;background:linear-gradient(135deg,#cbd5e1,#94a3b8);margin-bottom:8px}
+.mc b{font-size:13px;display:block}.mc .p{font-weight:700;font-size:14px;margin-top:2px}.mc small{font-size:11px;color:var(--muted)}
 .mi small{display:block;font-size:12px;color:var(--muted);font-weight:400}
 </style>
 </head>
-<body><div><div class="cap">1. Profil: hammasi bir joyda</div><div class="phone"><div class="scroll">
+<body><div style="width:100%;font:600 14px Inter;color:#334155">Telegram ichida &quot;Orqaga&quot; tugmasi Telegramning o'zida (yuqori chapda) chiqadi, shuning uchun sahifalarda o'z tugmamiz yo'q.</div><div><div class="cap">1. Profil: hammasi bir joyda</div><div class="phone"><div class="scroll">
 <div class="ttl">Profil</div>
 <div class="prof"><div class="av">RM</div><div><b>Rustam Mebel</b><small>@mebel_lux_navoiy · Navoiy</small></div></div>
 <div class="pad">
@@ -245,12 +249,10 @@ svg.s{width:16px;height:16px} svg.xs{width:13px;height:13px}
   <div class="mi"><div class="ic"><i data-i="languages" class="s"></i></div><div>Til</div><div class="r">O'zbekcha<i data-i="chevron-right" class="s"></i></div></div>
   <div class="mi"><div class="ic"><i data-i="circle-question-mark" class="s"></i></div><div>Yordam</div><div class="r"><i data-i="chevron-right" class="s"></i></div></div>
  </div>
-</div><div class="nav"><div><i data-i="house"></i>Asosiy</div><div><i data-i="megaphone"></i>E'lonlar</div><div><span class="fab"><i data-i="plus"></i></span>Joylash</div><div><i data-i="store"></i>Xizmatlar</div><div class=on><i data-i="user"></i>Profil</div></div></div></div></div><div><div class="cap">2. Joylash, 1-qadam: nima va qayerda</div><div class="phone"><div class="scroll">
-<div class="bar"><div class="bk"><i data-i="chevron-left" class="s"></i></div><b>Joylash</b><div class="sp2"><div class="cpill"><i data-i="map-pin" class="s"></i>Navoiy<i data-i="chevron-down" class="s"></i></div></div></div>
+</div><div class="nav"><div><i data-i="house"></i>Asosiy</div><div><i data-i="megaphone"></i>E'lonlar</div><div><span class="fab"><i data-i="plus"></i></span>Joylash</div><div><i data-i="store"></i>Xizmatlar</div><div class=on><i data-i="user"></i>Profil</div></div></div></div></div><div><div class="cap">2. Joylash, 1-qadam: faqat e'lon</div><div class="phone"><div class="scroll">
+<div class="bar"><b>Joylash</b><div class="sp2"><div class="cpill"><i data-i="map-pin" class="s"></i>Navoiy<i data-i="chevron-down" class="s"></i></div></div></div>
 <div class="steps"><div class="on"></div><div></div></div>
 <div class="pad">
- <div class="lbl">Nima joylaysiz?</div>
- <div class="kind"><div class="on"><i data-i="megaphone"></i><b>E'lon</b>Sotaman, ijaraga beraman, yo'lga chiqaman</div><div><i data-i="store"></i><b>Vitrina</b>Doimiy xizmat, menyu yoki do'kon</div></div>
  <div class="lbl">Tez yo'l</div>
  <div class="quick"><div class="ic"><i data-i="sparkles"></i></div><div><b>Matn bilan joylash</b><small>Guruhga qanday yozsangiz, shunday yozing</small></div><i data-i="chevron-right" class="s" style="margin-left:auto"></i></div>
  <div class="lbl">Yoki bo'limni tanlang</div>
@@ -265,7 +267,7 @@ svg.s{width:16px;height:16px} svg.xs{width:13px;height:13px}
   <div class="gc"><div class="ic"><i data-i="layout-grid" class="s"></i></div><div>Yana 5 ta<small>Ta'lim, kiyim…</small></div></div>
  </div>
 </div></div></div></div><div><div class="cap">3. Joylash, 2-qadam: qisqa forma</div><div class="phone"><div class="scroll">
-<div class="bar"><div class="bk"><i data-i="chevron-left" class="s"></i></div><b>Uy-joy · Sotuv</b><div class="sp2"><div class="cpill"><i data-i="map-pin" class="s"></i>Navoiy<i data-i="chevron-down" class="s"></i></div></div></div>
+<div class="bar"><b>Uy-joy · Sotuv</b><div class="sp2"><div class="cpill"><i data-i="map-pin" class="s"></i>Navoiy<i data-i="chevron-down" class="s"></i></div></div></div>
 <div class="steps"><div class="on"></div><div class="on"></div></div>
 <div class="pad">
  <div class="lbl">Rasmlar <i2>· 7 tagacha</i2></div>
@@ -281,16 +283,21 @@ svg.s{width:16px;height:16px} svg.xs{width:13px;height:13px}
  <div class="inp v"><i data-i="phone" class="s"></i>93-123-45-67<span style="margin-left:auto;color:var(--muted);font-size:13px">+ Telegram</span></div>
  <div class="help2">E'lon 7 kun turadi va kanalga ham chiqadi</div>
 </div>
-<div class="cta"><div class="btn k"><i data-i="check" class="s"></i>E'lonni joylash</div></div></div></div></div><div><div class="cap">4. E'lon sahifasi: rasm yo'q bo'lsa</div><div class="phone"><div class="scroll">
-<div class="bar"><div class="bk"><i data-i="chevron-left" class="s"></i></div><div class="sp2"><div class="bk"><i data-i="share-2" class="s"></i></div><div class="bk"><i data-i="heart" class="s"></i></div></div></div>
+<div class="cta"><div class="btn k"><i data-i="check" class="s"></i>E'lonni joylash</div></div></div></div></div><div><div class="cap">4. E'lon sahifasi (to'liq, pastga surib)</div><div class="phone" style=height:1110px><div class="scroll">
+<div class="bar"><div class="sp2"><div class="bk"><i data-i="share-2" class="s"></i></div><div class="bk"><i data-i="heart" class="s"></i></div></div></div>
 <div class="hero"><div class="ic"><i data-i="house"></i></div>Uy-joy · Sotuv</div>
 <div class="pt"><h1>2 xonali kvartira, 3-qavat</h1><div class="pr">$ 32 000</div>
  <div class="meta"><span>Navoiy</span><span>8 kun oldin</span><span>278 ko'rish</span></div></div>
 <div class="box"><h3>Izoh</h3><p>Ta'mirlangan, mebeli bilan. Hujjatlari tayyor.</p></div>
 <div class="box"><div class="seller"><div class="av b">JK</div><div><b>Jasur Karimov</b><small>4 ta e'lon · 2024 dan beri</small></div><i data-i="chevron-right" class="s" style="margin-left:auto;color:var(--muted)"></i></div></div>
-<div class="pad"><div class="note"><i data-i="flag" class="xs"></i> Shikoyat qilish</div></div>
+<div class="pad"><div class="note"><i data-i="flag" class="xs"></i> Shikoyat qilish</div>
+ <div class="sect"><h2>Jasurning boshqa e'lonlari</h2><a>Hammasi · 4</a></div>
+ <div class="hrow"><div class="mc"><div class="im"></div><b>iPhone 11, 128 GB</b><div class="p">3 300 000 so'm</div><small>Qiziltepa · kecha</small></div><div class="mc"><div class="im"></div><b>Velosiped Stels</b><div class="p">900 000 so'm</div><small>Navoiy · 3 kun</small></div></div>
+ <div class="sect"><h2>O'xshash e'lonlar</h2><a>Hammasi</a></div>
+ <div class="hrow"><div class="mc"><div class="im"></div><b>3 xonali kvartira</b><div class="p">$ 45 000</div><small>Navoiy · bugun</small></div><div class="mc"><div class="im"></div><b>2 xonali, 5-qavat</b><div class="p">$ 29 500</div><small>Navoiy · kecha</small></div></div>
+ <div style="height:110px"></div></div>
 <div class="cta"><div class="btn l"><i data-i="send" class="s"></i>Yozish</div><div class="btn k" style="flex:1.6"><i data-i="phone" class="s"></i>Qo'ng'iroq qilish</div></div></div></div></div><div><div class="cap">5. Vitrina sahifasi (kafe menyusi)</div><div class="phone"><div class="scroll">
-<div class="vcover"><div class="bar"><div class="bk"><i data-i="chevron-left" class="s"></i></div><div class="sp2"><div class="bk"><i data-i="share-2" class="s"></i></div></div></div></div>
+<div class="vcover"><div class="bar"><div class="sp2"><div class="bk"><i data-i="share-2" class="s"></i></div></div></div></div>
 <div class="vhead"><div class="av y">NO</div><h1>Navoiy Osh Markazi <i data-i="badge-check" class="s"></i></h1><div class="m">Kafe · Navoiy, Markaziy bozor yonida</div>
  <div class="info"><div><b class="open">Ochiq</b>07:00–15:00</div><div><b>Yetkazish</b>100 000 dan bepul</div></div>
  <div class="chips" style="margin-top:12px"><div class="chip on">Hammasi</div><div class="chip">Osh · 3</div><div class="chip">Salatlar · 2</div><div class="chip">Ichimliklar · 3</div></div>
@@ -299,7 +306,7 @@ svg.s{width:16px;height:16px} svg.xs{width:13px;height:13px}
  <div class="mrow"><div><b>Osh 1 kg (olib ketish)</b><small>Oila uchun</small></div><div class="p">120 000</div></div>
 </div>
 <div class="cta"><div class="btn l"><i data-i="send" class="s"></i>Telegram</div><div class="btn k" style="flex:1.6"><i data-i="phone" class="s"></i>Qo'ng'iroq qilish</div></div></div></div></div><div><div class="cap">6. E'lonlarim (Profil ichida)</div><div class="phone"><div class="scroll">
-<div class="bar"><div class="bk"><i data-i="chevron-left" class="s"></i></div><b>E'lonlarim</b><div class="sp2"><div class="bk"><i data-i="plus" class="s"></i></div></div></div>
+<div class="bar"><b>E'lonlarim</b><div class="sp2"><div class="bk"><i data-i="plus" class="s"></i></div></div></div>
 <div class="pad">
  <div class="tabs"><div class="on">Faol · 3</div><div>O'chiq · 1</div></div>
  <div class="my"><div class="top2"><div class="th"></div><div><b>Oshxona garnituri "Klassik"</b><div class="p">6 500 000 so'm</div><small><span class="warn">Ertaga tugaydi</span><span>124 ko'rish</span></small></div></div>
@@ -309,7 +316,7 @@ svg.s{width:16px;height:16px} svg.xs{width:13px;height:13px}
  <div class="my"><div class="top2"><div class="th"></div><div><b>Oshxona burchagi</b><div class="p">3 900 000 so'm</div><small><span>6 kun qoldi</span><span>33 ko'rish</span></small></div></div>
   <div class="acts"><div class="btn l"><i data-i="arrow-up" class="s"></i>Ko'tarish</div><div class="btn l"><i data-i="pencil" class="s"></i>Tahrirlash</div></div></div>
 </div><div class="nav"><div><i data-i="house"></i>Asosiy</div><div><i data-i="megaphone"></i>E'lonlar</div><div><span class="fab"><i data-i="plus"></i></span>Joylash</div><div><i data-i="store"></i>Xizmatlar</div><div class=on><i data-i="user"></i>Profil</div></div></div></div></div><div><div class="cap">7. Mening vitrinam (egasi uchun)</div><div class="phone"><div class="scroll">
-<div class="bar"><div class="bk"><i data-i="chevron-left" class="s"></i></div><b>Mening vitrinam</b><div class="sp2"><div class="bk"><i data-i="eye" class="s"></i></div></div></div>
+<div class="bar"><b>Mening vitrinam</b><div class="sp2"><div class="bk"><i data-i="eye" class="s"></i></div></div></div>
 <div class="pad">
  <div class="tabs"><div class="on">Mahsulotlar · 8</div><div>Ma'lumotlar</div></div>
  <div class="lbl">Oxirgi 30 kun</div>

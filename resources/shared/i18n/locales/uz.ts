@@ -43,6 +43,9 @@ const uz = {
       myAds: "E'lonlarim",
       favorites: "Sevimli",
       profile: "Profil",
+      ads: "E'lonlar",
+      services: "Xizmatlar",
+      alertHint: "Diqqat talab qiladigan narsa bor",
    },
    auth: {
       login: "Kirish",
@@ -64,6 +67,42 @@ const uz = {
       myAdsHint: "Joylagan e'lonlaringizni ko'rish, tahrirlash va o'chirish uchun Telegram orqali kiring.",
       blockedTitle: "Hisobingiz bloklangan",
       blockedText: "Administrator e'lon joylash imkoniyatingizni cheklagan. E'lonlarni ko'rish va qidirish ochiq.",
+   },
+   home: {
+      title: "Navoiy e'lonlari",
+      searchPlaceholder: "Usta, kafe, e'lon…",
+      services: "{city} xizmatlari",
+      ads: "{city} e'lonlari",
+      tripsToday: "Bugun {n} ta qatnov",
+   },
+   city: {
+      change: "Shahar: {city}. O'zgartirish",
+      counts: "{ads} e'lon · {services} xizmat",
+   },
+   services: {
+      types: "Xizmat turlari",
+      open: "Ochiq",
+      closed: "Yopiq",
+      call: "{name}: qo'ng'iroq qilish",
+      kinds: {
+         shop: "Do'kon",
+         menu: "Kafe",
+         portfolio: "Usta",
+         pricelist: "Xizmat",
+         realty: "Ko'chmas mulk",
+      },
+      kindsPlural: {
+         shop: "Do'konlar",
+         menu: "Kafelar",
+         portfolio: "Ustalar",
+         pricelist: "Go'zallik va xizmatlar",
+         realty: "Ko'chmas mulk",
+      },
+      empty: "Bu yerda hali xizmat yo'q",
+      others: "Boshqa shaharlarda yana {n} ta",
+      show: "Ko'rish",
+      ctaTitle: "Xizmat ko'rsatasizmi?",
+      ctaText: "Vitrina oching, mijoz o'zi qo'ng'iroq qiladi",
    },
    district: {
       choose: "Shaharni tanlang",
@@ -108,6 +147,7 @@ const uz = {
       relatedMore: "«{terms}» so'ziga mos boshqa e'lonlar",
    },
    vitrina: {
+      addProduct: "Mahsulot qo'shish",
       title: "Vitrinalar",
       subtitle: "Do'konlar, menyular, ustalar va rieltorlar",
       inCity: "{city} va butun viloyat bo'yicha",
@@ -308,6 +348,9 @@ const uz = {
       params: "+{n} parametr",
    },
    product: {
+      write: "Yozish",
+      note: "Izoh",
+      sellerOther: "{name}ning boshqa e'lonlari",
       photo: "E'lon rasmi",
       photos: "Rasmlarni ko'rish",
       noPhoto: "Rasmsiz e'lon",
@@ -338,6 +381,9 @@ const uz = {
       error: "Yuborib bo'lmadi. Qayta urinib ko'ring.",
    },
    myAds: {
+      edit: "Tahrirlash",
+      extendFor: "{n} kunga uzaytirish",
+      bump: "Ko'tarish",
       ownerBot: "Telegram assistent",
       ownerMe: "Meniki",
       title: "E'lonlarim",
@@ -370,6 +416,7 @@ const uz = {
       deleteForever: "Butunlay o'chirish",
    },
    listing: {
+      endsTomorrow: "Ertaga tugaydi",
       expired: "Muddati tugagan",
       endsToday: "Bugun tugaydi",
       daysLeft: "{n} kun qoldi",
@@ -381,6 +428,7 @@ const uz = {
       emptyHint: "Yoqqan e'lonlarni yurakcha bilan belgilang — ular shu yerda saqlanadi.",
    },
    create: {
+      post: "Joylash",
       step: "{n}-qadam",
       chooseCategory: "Kategoriya tanlang",
       details: "E'lon ma'lumotlari",
@@ -456,6 +504,7 @@ const uz = {
       telegramOnlyNote: "Telefon raqamingiz ko'rsatilmaydi, xaridorlar faqat Telegram orqali yozadi",
    },
    imageField: {
+      add: "Qo'shish",
       selected: "Tanlangan rasm",
       remove: "Rasmni o'chirish",
       main: "Asosiy",
@@ -472,6 +521,7 @@ const uz = {
       right: "O'ngga",
    },
    profile: {
+      expiringNotice: "{n} ta e'lon muddati 2 kun ichida tugaydi",
       noUsername: "Telegram username o'rnatilmagan",
       activeAds: "{n} faol e'lon",
       savedSearches: "Kuzatuvlarim",
@@ -496,6 +546,19 @@ const uz = {
       logout: "Hisobdan chiqish",
       logoutText: "Rostdan ham chiqmoqchimisiz? Qayta kirish uchun Telegram orqali login qilishingiz kerak bo'ladi.",
       logoutConfirm: "Chiqish",
+      messages: "Xabarlar",
+      tiles: {
+         myAds: "E'lonlarim",
+         adsActive: "{n} faol",
+         expiring: "Muddati tugayotgan e'lon bor",
+         favorites: "Sevimlilar",
+         favoritesCount: "{n} ta",
+         vitrina: "Vitrinam",
+         vitrinaOpen: "Ochiq",
+         vitrinaPending: "Tekshiruvda",
+         vitrinaRejected: "Rad etildi",
+         vitrinaCreate: "Vitrina oching",
+      },
    },
    help: {
       title: "Qanday ishlaydi?",

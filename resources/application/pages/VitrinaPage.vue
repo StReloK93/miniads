@@ -2,8 +2,8 @@
    <section class="full-page flex flex-col">
       <aside v-if="vitrina" class="grow relative -mt-[calc(var(--safe-area-top)+var(--spacing)*4)]">
          <article class="absolute inset-0 overflow-y-auto no-scrollbar pb-6">
-            <!-- Muqova: rasm yoki (rasm yo'q bo'lsa) vitrina turi rangidagi yengil fon va so'nib boruvchi nuqtali naqsh -->
-            <header class="cover" :class="{ 'is-empty tone-dots': !cover }" :style="{ '--tone': meta.tone }">
+            <!-- Muqova 96px: rasm yoki avatar rangi -->
+            <header class="cover" :style="{ '--tone': meta.tone }">
                <img v-if="cover" :src="cover" :alt="vitrina.name" class="absolute inset-0 size-full object-cover" />
                <div class="cover-actions">
                   <button v-if="showAppBackButton" type="button" class="cover-button" :aria-label="$t('common.back')" @click="goBack(router)">
@@ -16,23 +16,39 @@
             </header>
 
             <main class="px-4">
-               <div class="-mt-9 relative flex items-end gap-3">
-                  <VitrinaAvatar :vitrina="vitrina" class="size-18 text-2xl border-4 border-(--z-background) shadow-md" />
-               </div>
+               <!-- Avatar 64px muqovaga chiqib turadi -->
+               <VitrinaAvatar :vitrina="vitrina" class="relative -mt-8 size-16 text-xl border-4 border-(--z-background)" />
 
-               <h1 class="mt-2 text-xl font-bold leading-tight flex items-center gap-1.5">
+               <h1 class="mt-2 text-[20px] font-bold leading-tight flex items-center gap-1.5">
                   <span>{{ vitrina.name }}</span>
                   <VitrinaVerified v-if="vitrina.is_verified" class="size-5" />
                </h1>
-               <p class="mt-1 text-xs text-(--z-muted-text) flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <span>{{ $t(`vitrina.types.${vitrina.type}`) }}</span>
-                  <span class="dot" />
-                  <span class="inline-flex items-center gap-1"><MapPin class="size-3" />{{ vitrina.district?.name || $t("district.region") }}</span>
-                  <template v-if="vitrina.items_count">
-                     <span class="dot" />
-                     <span>{{ $t("vitrina.itemsCount", vitrina.items_count) }}</span>
-                  </template>
+               <p class="mt-1 text-[13px] text-(--z-muted-text) truncate">
+                  {{ $t(`services.kinds.${vitrina.type}`) }} · {{ vitrina.address || vitrina.district?.name || $t("district.region") }}
                </p>
+
+               <!-- Ikki plashka: holat/ish vaqti va qo'shimcha ma'lumot -->
+               <div class="mt-4 grid grid-cols-2 gap-2">
+                  <div class="plaque">
+                     <Clock class="size-4 shrink-0 text-(--z-muted-text)" />
+                     <span class="min-w-0">
+                        <span
+                           class="block text-[13px] font-semibold truncate"
+                           :class="{ 'text-[#15803D]': openNow === 'open' }"
+                        >
+                           {{ openNow === "open" ? $t("services.open") : openNow === "closed" ? $t("services.closed") : $t("vitrina.form.hours") }}
+                        </span>
+                        <span class="block text-[12px] text-(--z-muted-text) truncate">{{ vitrina.work_hours || "—" }}</span>
+                     </span>
+                  </div>
+                  <component :is="extraInfo.action ? 'button' : 'div'" type="button" class="plaque text-left" @click="extraInfo.action?.()">
+                     <component :is="extraInfo.icon" class="size-4 shrink-0 text-(--z-muted-text)" />
+                     <span class="min-w-0">
+                        <span class="block text-[13px] font-semibold truncate">{{ extraInfo.title }}</span>
+                        <span class="block text-[12px] text-(--z-muted-text) truncate">{{ extraInfo.text }}</span>
+                     </span>
+                  </component>
+               </div>
 
                <!-- Egasi uchun: holati va tahrirlash -->
                <div v-if="vitrina.is_owner" class="owner-bar mt-4" :class="`is-${vitrina.status}`">
@@ -46,24 +62,9 @@
                   </BaseButton>
                </div>
 
-               <p v-if="vitrina.description" class="mt-4 text-sm leading-relaxed whitespace-pre-line select-text">
+               <p v-if="vitrina.description" class="mt-4 text-[14px] leading-relaxed whitespace-pre-line select-text">
                   {{ vitrina.description }}
                </p>
-
-               <ul v-if="infoRows.length" class="mt-4 info card divide-y divide-(--z-border)">
-                  <li v-for="row in infoRows" :key="row.key">
-                     <component
-                        :is="row.action ? 'button' : 'div'"
-                        type="button"
-                        class="info-row"
-                        @click="row.action?.()"
-                     >
-                        <component :is="row.icon" class="size-4 shrink-0 text-(--z-muted-text)" />
-                        <span class="grow text-sm">{{ row.text }}</span>
-                        <ChevronRight v-if="row.action" class="size-4 text-(--z-muted-text)" />
-                     </component>
-                  </li>
-               </ul>
 
                <!-- Bo'limlar: tepada yopishib turadigan chiplar -->
                <nav v-if="groups.length > 1" class="section-chips">
@@ -84,19 +85,9 @@
                </nav>
 
                <section v-for="group in visibleGroups" :key="group.key" class="mt-5">
-                  <h3 v-if="groups.length > 1 && activeGroup === 'all'" class="font-bold text-base mb-2.5">{{ group.name }}</h3>
-                  <div v-if="group.layout === 'grid'" class="grid grid-cols-2 gap-2.5">
-                     <VitrinaItemCard
-                        v-for="item in group.items"
-                        :key="item.id"
-                        :item="item"
-                        layout="grid"
-                        :tone="meta.tone"
-                        :icon="meta.icon"
-                        @open="openedItem = $event"
-                     />
-                  </div>
-                  <div v-else class="divide-y divide-(--z-border)">
+                  <h2 v-if="groups.length > 1 && activeGroup === 'all'" class="text-[16px] font-bold mb-2.5">{{ group.name }}</h2>
+                  <!-- Pozitsiyalar qatorlarda: nom / izoh / narx o'ngda -->
+                  <div class="card px-3 divide-y divide-(--z-border)">
                      <VitrinaItemCard
                         v-for="item in group.items"
                         :key="item.id"
@@ -132,15 +123,20 @@
          <BaseButton class="mt-4" severity="secondary" @click="router.replace({ name: 'vitrinas' })">{{ $t("vitrina.all") }}</BaseButton>
       </aside>
 
-      <!-- Bog'lanish: doim pastda -->
-      <aside v-if="vitrina && (vitrina.phone || vitrina.telegram)" class="px-4 pt-4 border-t border-(--z-border) flex gap-3">
-         <BaseButton v-if="vitrina.phone" :severity="vitrina.telegram ? 'secondary' : 'primary'" class="grow" @click="contactPhone">
-            <template #icon><Phone class="size-4" /></template>
-            {{ $t("product.call") }}
+      <!-- Bog'lanish: doim pastda — "Telegram" (kulrang) + "Qo'ng'iroq qilish" (qora, kengroq) -->
+      <aside v-if="vitrina && (vitrina.phone || vitrina.telegram)" class="px-4 pt-3 border-t border-(--z-border) bg-(--z-card) flex gap-2.5">
+         <BaseButton
+            v-if="vitrina.telegram"
+            :severity="vitrina.phone ? 'secondary' : 'primary'"
+            :class="vitrina.phone ? 'basis-2/5' : 'grow'"
+            @click="contactTelegram"
+         >
+            <template #icon><Send class="size-4.5 mr-1.5" /></template>
+            Telegram
          </BaseButton>
-         <BaseButton v-if="vitrina.telegram" class="grow" @click="contactTelegram">
-            <template #icon><MessageCircle class="size-4" /></template>
-            {{ $t("product.writeTelegram") }}
+         <BaseButton v-if="vitrina.phone" class="grow" @click="contactPhone">
+            <template #icon><Phone class="size-4.5 mr-1.5" /></template>
+            {{ $t("product.call") }}
          </BaseButton>
       </aside>
 
@@ -164,8 +160,8 @@ import {
    ChevronRight,
    Clock,
    MapPin,
-   MessageCircle,
    Navigation,
+   Send,
    Pencil,
    Phone,
    Share2,
@@ -182,7 +178,7 @@ import VitrinaAvatar from "@/features/vitrina/VitrinaAvatar.vue";
 import VitrinaItemCard from "@/features/vitrina/VitrinaItemCard.vue";
 import VitrinaItemDrawer from "@/features/vitrina/VitrinaItemDrawer.vue";
 import VitrinaVerified from "@/features/vitrina/VitrinaVerified.vue";
-import { VITRINA_TYPES, callPhone, openTelegram, openUrl, storageUrl } from "@/features/vitrina/vitrinaKit";
+import { VITRINA_TYPES, callPhone, openState, openTelegram, openUrl, storageUrl } from "@/features/vitrina/vitrinaKit";
 
 const route = useRoute();
 const router = useRouter();
@@ -218,31 +214,29 @@ const visibleGroups = computed(() =>
    activeGroup.value === "all" ? groups.value : groups.value.filter((group) => group.key === activeGroup.value),
 );
 
-/* ----- Ma'lumot qatorlari: manzil, ish vaqti, Instagram ----- */
-type InfoRow = { key: string; icon: Component; text: string; action?: () => void };
+/* ----- Plashkalar: hozir ochiqmi va qo'shimcha ma'lumot (manzil → Instagram → mahsulotlar soni) ----- */
+const openNow = computed(() => openState(vitrina.value?.work_hours));
 
-const infoRows = computed<InfoRow[]>(() => {
+type ExtraInfo = { icon: Component; title: string; text: string; action?: () => void };
+
+const extraInfo = computed<ExtraInfo>(() => {
    const v = vitrina.value;
-   if (!v) return [];
-   const rows: InfoRow[] = [];
-   if (v.address) {
-      rows.push({
-         key: "address",
+   if (v?.address) {
+      return {
          icon: Navigation,
+         title: t("vitrina.form.address"),
          text: v.address,
          action: () => openUrl(`https://maps.google.com/?q=${encodeURIComponent(v.address!)}`),
-      });
+      };
    }
-   if (v.work_hours) rows.push({ key: "hours", icon: Clock, text: v.work_hours });
-   if (v.instagram) {
-      rows.push({
-         key: "instagram",
-         icon: AtSign,
-         text: `instagram.com/${v.instagram}`,
-         action: () => openUrl(`https://instagram.com/${v.instagram}`),
-      });
+   if (v?.instagram) {
+      return { icon: AtSign, title: "Instagram", text: `@${v.instagram}`, action: () => openUrl(`https://instagram.com/${v.instagram}`) };
    }
-   return rows;
+   return {
+      icon: MapPin,
+      title: v?.district?.name || t("district.region"),
+      text: v?.items_count ? t("vitrina.itemsCount", v.items_count) : t(`services.kinds.${v?.type ?? "shop"}`),
+   };
 });
 
 function contactPhone() {
@@ -303,38 +297,54 @@ onMounted(load);
 <style scoped>
 .cover {
    position: relative;
-   height: calc(10rem + var(--safe-area-top));
+   height: calc(6rem + var(--safe-area-top));
    overflow: hidden;
-   background: var(--z-muted);
-
-   /* Rasm yo'q: sokin rang va naqsh pastga qarab butunlay yo'qoladi — sahifa foniga chegarasiz qo'shiladi */
-   &.is-empty {
-      background: linear-gradient(to bottom, rgb(var(--tone) / 0.2), rgb(var(--tone) / 0.08) 55%, transparent);
-   }
+   background: rgb(var(--tone));
 }
 
 .cover-actions {
    position: absolute;
-   inset: calc(var(--safe-area-top) + 0.75rem) 0.75rem auto;
+   inset: calc(var(--safe-area-top) + 0.5rem) 0.75rem auto;
    display: flex;
    justify-content: space-between;
 }
 
+/* Oq doira tugmalar (bosish maydoni 40px) */
 .cover-button {
    display: grid;
-   width: 2.25rem;
-   height: 2.25rem;
+   width: 2.5rem;
+   height: 2.5rem;
    place-items: center;
-   border: 1px solid rgb(255 255 255 / 0.15);
    border-radius: 999px;
-   background: rgb(0 0 0 / 0.35);
-   color: white;
-   backdrop-filter: blur(12px);
+   background: #ffffff;
+   color: #0f172a;
+   box-shadow: 0 2px 8px -2px rgb(15 23 42 / 0.2);
    cursor: pointer;
-   transition: transform var(--duration) var(--ease-soft);
+   transition: transform 150ms ease-out;
 
    &:active {
-      transform: scale(0.92);
+      transform: scale(0.94);
+   }
+}
+
+.plaque {
+   display: flex;
+   min-width: 0;
+   min-height: 3.5rem;
+   align-items: center;
+   gap: 0.625rem;
+   padding: 0.625rem 0.75rem;
+   border: 1px solid var(--z-border);
+   border-radius: 14px;
+   background: var(--z-card);
+}
+
+button.plaque {
+   cursor: pointer;
+   transition: background-color 150ms ease-out;
+
+   &:active {
+      background: var(--z-muted);
    }
 }
 
@@ -365,23 +375,9 @@ onMounted(load);
 
 .card {
    overflow: hidden;
-   border: 1px solid var(--z-glass-border);
-   border-radius: var(--z-rounded);
+   border: 1px solid var(--z-border);
+   border-radius: 16px;
    background: var(--z-card);
-   box-shadow: var(--z-glass-edge, none);
-}
-
-.info-row {
-   display: flex;
-   width: 100%;
-   align-items: center;
-   gap: 0.75rem;
-   padding: 0.75rem 1rem;
-   text-align: left;
-}
-
-button.info-row:active {
-   background: var(--z-muted);
 }
 
 .section-chips {
@@ -403,7 +399,7 @@ button.info-row:active {
 
 .section-chip {
    display: inline-flex;
-   height: 2.125rem;
+   height: 2.5rem;
    flex-shrink: 0;
    align-items: center;
    gap: 0.375rem;
@@ -411,8 +407,8 @@ button.info-row:active {
    border-radius: 999px;
    background: var(--z-card);
    padding: 0 0.875rem;
-   font-size: 0.8125rem;
-   font-weight: 500;
+   font-size: 13px;
+   font-weight: 600;
    white-space: nowrap;
    cursor: pointer;
 

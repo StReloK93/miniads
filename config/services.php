@@ -28,6 +28,9 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    // Yo'lovchi/haydovchi e'lonlari bo'limi (Category::tripsCategoryId)
+    'trips_category_id' => env('TRIPS_CATEGORY_ID'),
+
     'telegram' => [
         'bot_token' => env('TELEGRAM_BOT_TOKEN'),
         'bot_name' => env('TELEGRAM_BOT_NAME'),

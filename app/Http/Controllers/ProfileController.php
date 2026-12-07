@@ -22,7 +22,12 @@ class ProfileController extends Controller
                 'total' => (clone $products)->count(),
                 'views' => (int) (clone $products)->sum('views_count'),
                 'favorites' => Favorite::where('user_id', $user->id)->count(),
+                // 2 kun ichida tugaydigan faol e'lonlar: pastki menyu va "E'lonlarim" plitkasidagi qizil nuqta
+                'expiring' => (clone $products)->whereNotNull('expires_at')
+                    ->whereBetween('expires_at', [now(), now()->addDays(2)])->count(),
             ],
+            // "Vitrinam" plitkasi: bor-yo'qligi va holati (pending / approved / rejected)
+            'vitrina' => $user->vitrina()->setEagerLoads([])->first(['id', 'slug', 'status']),
             'saved_searches' => $user->savedSearches()->latest()->get(),
             'support_username' => config('services.telegram.support_username'),
         ]);

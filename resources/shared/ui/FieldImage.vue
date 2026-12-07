@@ -1,6 +1,48 @@
 <template>
    <Field :name="props.name" v-slot="{ field }" class="flex flex-col gap-1">
-      <main class="relative">
+      <!-- Ixcham ko'rinish (e'lon formasi): 4 ustunli kvadratlar, sig'masa keyingi qatorga tushadi; oxirida "Qo'shish" -->
+      <main v-if="variant === 'strip'" class="grid grid-cols-4 sm:grid-cols-5 gap-2 py-1">
+         <div v-for="(image, index) in imagesSource" :key="image.id ?? image.url" class="strip-thumb">
+            <button type="button" class="size-full cursor-pointer" :aria-label="$t('imageField.crop')" @click="openCropEditor(image, field)">
+               <ProductImageView
+                  :src="image.url"
+                  :crop-x="image.crop_x"
+                  :crop-y="image.crop_y"
+                  :crop-scale="image.crop_scale"
+                  class="h-full w-full"
+                  :alt="$t('imageField.selected')"
+               />
+            </button>
+            <span v-if="index === 0 && imagesSource.length > 1" class="strip-main">{{ $t("imageField.main") }}</span>
+            <button
+               v-if="index > 0"
+               type="button"
+               class="strip-action left-0 bottom-0"
+               :aria-label="$t('imageField.makeMain')"
+               @click="makeMain(index, field)"
+            >
+               <span><Star class="size-3" /></span>
+            </button>
+            <button type="button" class="strip-action right-0 top-0" :aria-label="$t('imageField.remove')" @click="deleteImage(index, field)">
+               <span><X class="size-3.5" /></span>
+            </button>
+         </div>
+         <label v-if="canAddMore" class="strip-add">
+            <input
+               ref="inputFile"
+               type="file"
+               accept="image/jpeg,image/png,image/webp"
+               v-bind="$attrs"
+               @change="(event) => onNativeFileChange(event, field)"
+               class="hidden"
+               @vue:mounted="inputMounted(field)"
+            />
+            <ImagePlus class="size-5" />
+            <span class="text-[12px] font-medium">{{ $t("imageField.add") }}</span>
+         </label>
+      </main>
+
+      <main v-else class="relative">
          <span class="text-xs text-gray-500 absolute -top-5 right-1.5">
             {{ imagesSource.length }} / {{ props.max }}
          </span>
@@ -315,6 +357,8 @@ import {
    Plus,
    ZoomIn,
    Star,
+   X,
+   ImagePlus,
 } from "lucide-vue-next";
 import BaseModal from "@shared/ui/BaseModal.vue";
 import ProductImageView from "@shared/ui/ProductImageView.vue";
@@ -329,9 +373,12 @@ const props = withDefaults(
    defineProps<{
       name: string;
       max?: number;
+      /** strip — ixcham kvadratlar setkasi (4 ustun, sig'masa yangi qator), e'lon formasi uchun */
+      variant?: "default" | "strip";
    }>(),
    {
       max: 7,
+      variant: "default",
    },
 );
 
@@ -831,3 +878,65 @@ function getHandleClass(handle: string): string {
    }
 }
 </script>
+
+<style scoped>
+.strip-thumb {
+   position: relative;
+   aspect-ratio: 1;
+   overflow: hidden;
+   border-radius: 12px;
+   background: var(--z-muted);
+}
+
+.strip-main {
+   position: absolute;
+   left: 4px;
+   bottom: 4px;
+   padding: 0 6px;
+   border-radius: 999px;
+   background: rgb(0 0 0 / 0.55);
+   color: #fff;
+   font-size: 10px;
+   line-height: 16px;
+   pointer-events: none;
+}
+
+/* Kichik doira, lekin bosish maydoni 40px (burchakda) */
+.strip-action {
+   position: absolute;
+   display: grid;
+   width: 40px;
+   height: 40px;
+   place-items: center;
+   cursor: pointer;
+
+   > span {
+      display: grid;
+      width: 22px;
+      height: 22px;
+      place-items: center;
+      border-radius: 999px;
+      background: rgb(0 0 0 / 0.55);
+      color: #fff;
+   }
+}
+
+.strip-add {
+   display: flex;
+   aspect-ratio: 1;
+   flex-direction: column;
+   align-items: center;
+   justify-content: center;
+   gap: 4px;
+   border: 1.5px dashed var(--z-border);
+   border-radius: 12px;
+   background: var(--z-card);
+   color: var(--z-muted-text);
+   cursor: pointer;
+   transition: background-color 150ms ease-out;
+
+   &:active {
+      background: var(--z-muted);
+   }
+}
+</style>

@@ -27,254 +27,168 @@
                      </button>
                   </swiper-slide>
                </swiper>
-               <!-- Orqaga: faqat brauzerda (Telegram mini app'da tepada Telegram'ning o'z tugmasi bor) -->
-               <button
-                  v-if="showAppBackButton"
-                  type="button"
-                  class="absolute top-[calc(var(--safe-area-top)+0.75rem)] left-3 z-10 size-9 grid place-items-center rounded-full bg-black/45 text-white backdrop-blur-md border border-white/15 cursor-pointer active:scale-95 transition"
-                  :aria-label="$t('common.back')"
-                  @click="goBackOrHome"
-               >
-                  <ArrowLeft class="size-5" />
-               </button>
+               <!-- Rasmsiz e'lon: bo'lim belgisi oq kvadratda va "Bo'lim · Ichki bo'lim" -->
+               <div v-else class="px-4 pt-[calc(var(--safe-area-top)+3.75rem)]">
+                  <div class="no-photo">
+                     <span class="size-14 rounded-2xl bg-(--z-card) grid place-items-center shadow-xs">
+                        <component :is="categoryVisual.icon" class="size-6.5 text-(--z-foreground)/70" stroke-width="1.7" />
+                     </span>
+                     <span class="mt-2.5 px-4 text-[13px] font-medium text-(--z-muted-text) text-center truncate max-w-full">{{ categoryPath }}</span>
+                  </div>
+               </div>
+
+               <!-- Tepadagi tugmalar: orqaga (faqat brauzerda), ulashish, sevimli — oq doiralar -->
+               <div class="absolute inset-x-0 top-[calc(var(--safe-area-top)+0.75rem)] z-10 px-3 flex items-center gap-2">
+                  <button v-if="showAppBackButton" type="button" class="hero-button" :aria-label="$t('common.back')" @click="goBackOrHome">
+                     <ArrowLeft class="size-5" />
+                  </button>
+                  <span class="grow" />
+                  <button
+                     type="button"
+                     class="hero-button"
+                     :aria-label="isLinkCopied ? $t('product.copied') : $t('product.share')"
+                     @click="shareProduct"
+                  >
+                     <component :is="isLinkCopied ? Check : Share2" class="size-4.5" />
+                  </button>
+                  <button
+                     type="button"
+                     class="hero-button"
+                     :aria-label="product.is_favorite ? $t('product.unfavorite') : $t('product.favorite')"
+                     :aria-pressed="!!product.is_favorite"
+                     :disabled="isFavoriteButtonLoading"
+                     @click="toggleFavorite"
+                  >
+                     <Heart class="size-4.5" :class="product.is_favorite ? 'fill-red-500 text-red-500' : ''" />
+                  </button>
+               </div>
+
                <!-- Rasm soni va "kattalashtirish" belgisi -->
                <button
                   v-if="product?.images.length"
                   type="button"
-                  class="absolute bottom-3 right-3 z-10 h-7 px-2.5 inline-flex items-center gap-1.5 rounded-full bg-black/45 text-white text-xs font-semibold tabular-nums backdrop-blur-md border border-white/15 cursor-pointer active:scale-95 transition"
+                  class="absolute bottom-3 right-3 z-10 h-7 px-2.5 inline-flex items-center gap-1.5 rounded-full bg-black/45 text-white text-xs font-semibold tabular-nums cursor-pointer active:scale-95 transition"
                   :aria-label="$t('product.photos')"
                   @click="openImagePreview(heroIndex)"
                >
                   <Expand class="size-3.5" />
                   {{ heroIndex + 1 }} / {{ product.images.length }}
                </button>
-               <div
-                  v-else
-                  class="w-full aspect-21/9 flex flex-col items-center justify-center bg-slate-50 dark:bg-zinc-800/50 border-b border-(--z-border)/30 select-none py-6"
-               >
-                  <div
-                     :class="[categoryVisual.tile, categoryVisual.text]"
-                     class="size-13 rounded-full flex items-center justify-center mb-2 shadow-xs"
-                  >
-                     <component :is="categoryVisual.icon" class="size-6" />
-                  </div>
-                  <span class="text-xs font-medium text-slate-500 dark:text-zinc-400">
-                     {{ product.category?.name || $t("product.noPhoto") }}
-                  </span>
-               </div>
-               <!-- <img
-
-                  class="h-64 w-full bg-(--z-border) rounded-tl-[10px] rounded-tr-[10px]"
-                  :src="'/images/no-image.webp'"
-                  alt="No Image"
-               /> -->
             </main>
-            <main class="pt-5 px-4">
-               <!-- Kategoriya chapda, ulashish o'ngda: rasmdan keyingi birinchi qator — ko'rinadi, lekin narxga xalal bermaydi -->
-               <div class="flex items-center justify-between gap-3 mb-2">
-                  <button
-                     v-if="product?.category"
-                     type="button"
-                     @click="router.push({ name: 'category', params: { id: product.category.id } })"
-                     class="min-w-0 truncate text-xs text-(--z-muted-text)"
+
+            <main class="pt-5 px-4 pb-8 flex flex-col gap-5">
+               <!-- "Nima → qancha → qayerda": sarlavha, narx, meta -->
+               <div>
+                  <h1 class="text-[21px] font-bold leading-snug wrap-break-word">{{ product.title }}</h1>
+                  <p
+                     v-if="product.price"
+                     class="mt-1.5 flex items-center gap-1 text-[24px] font-extrabold tracking-tight tabular-nums"
+                     :class="{ 'flex-row-reverse justify-end': product.price_type.position === 'left' }"
                   >
-                     <span>{{ product.category.name }}</span>
-                  </button>
-                  <span v-else />
-                  <BaseButton
-                     icon-only
-                     rounded
-                     size="sm"
-                     severity="secondary"
-                     class="-my-1 shrink-0"
-                     :aria-label="isLinkCopied ? $t('product.copied') : $t('product.share')"
-                     @click="shareProduct"
-                  >
-                     <template #icon><component :is="isLinkCopied ? Check : Share2" class="size-4" /></template>
-                  </BaseButton>
+                     <span>{{ formatPrice(product.price) }}</span>
+                     <span>{{ product.price_type.type }}</span>
+                  </p>
+                  <p v-else-if="showNegotiable" class="mt-1.5 text-[20px] font-bold tracking-tight">{{ $t("listingPrice.negotiable") }}</p>
+                  <p class="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[13px] text-(--z-muted-text)">
+                     <span class="inline-flex items-center gap-1"><MapPin class="size-3.5" />{{ product.district?.name || $t("district.region") }}</span>
+                     <span aria-hidden="true">·</span>
+                     <span>{{ timeAgo((product.published_at || product.created_at)!) }}</span>
+                     <span aria-hidden="true">·</span>
+                     <span>{{ $t("common.views", { n: viewCount }, product.views_count ?? 0) }}</span>
+                     <template v-if="product.is_permanent">
+                        <span aria-hidden="true">·</span>
+                        <span class="inline-flex items-center gap-1"><InfinityIcon class="size-3.5" />{{ $t("listing.permanent") }}</span>
+                     </template>
+                  </p>
                </div>
 
-               <!--
-                  O'qish tartibi "nima → qancha": sarlavha birinchi, narx ostida.
-                  Ierarxiyani o'lcham emas, qalinlik beradi — ko'z baribir avval narxga tushadi.
-               -->
-               <h1 class="text-lg font-medium leading-snug" :class="product?.price || showNegotiable ? 'mb-1.5' : 'mb-4'">
-                  {{ product?.title }}
-               </h1>
-
-               <div
-                  v-if="product?.price"
-                  class="flex items-center gap-1 font-extrabold text-2xl tracking-tight tabular-nums mb-4"
-                  :class="{ 'flex-row-reverse justify-end': product?.price_type.position === 'left' }"
-               >
-                  <span>
-                     {{ formatPrice(product?.price) }}
-                  </span>
-                  <span>
-                     {{ product?.price_type.type }}
-                  </span>
-               </div>
-               <!-- Narx ko'rsatiladigan bo'limda narxsiz e'lon — kelishiladi -->
-               <p v-else-if="showNegotiable" class="font-bold text-xl tracking-tight mb-4">
-                  {{ $t("listingPrice.negotiable") }}
-               </p>
-
-               <!--  -->
-               <div class="text-(--z-muted-text) text-xs flex gap-2 items-center mb-6">
-                  <span class="capitalize">
-                     {{ timeAgo((product?.published_at || product?.created_at)!) }}
-                  </span>
-                  <span class="inline-block w-1 h-1 rounded-full bg-(--z-muted-text)"> </span>
-                  <span class="flex items-center gap-1">{{ $t("common.views", { n: viewCount }, product?.views_count ?? 0) }}</span>
-                  <span class="inline-block w-1 h-1 rounded-full bg-(--z-muted-text)"> </span>
-
-                  <span class="flex items-center gap-1">
-                     <MapPin class="size-3 inline" />
-                     {{ product?.district?.name || $t("district.region") }}
-                  </span>
-                  <template v-if="product?.is_permanent">
-                     <span class="inline-block w-1 h-1 rounded-full bg-(--z-muted-text)"> </span>
-                     <span class="flex items-center gap-1">
-                        <InfinityIcon class="size-3 inline" />
-                        {{ $t("listing.permanent") }}
+               <!-- Xususiyatlar -->
+               <section v-if="product.parameter_values.length" class="card divide-y divide-(--z-border)">
+                  <div v-for="v in product.parameter_values" :key="v.id" class="flex justify-between gap-4 px-4 py-2.5 text-[14px]">
+                     <span class="text-(--z-muted-text)">{{ v.parameter.title }}</span>
+                     <span class="font-medium text-right">
+                        {{ v.display_value ?? v.value }}
+                        <template v-if="displayUnit(v.parameter)"> {{ displayUnit(v.parameter) }}</template>
                      </span>
-                  </template>
-               </div>
-               <!--  -->
-
-               <!--  -->
-               <div v-if="product?.description">
-                  <h3 class="title text-sm">{{ $t("common.description") }}</h3>
-                  <div
-                     class="py-1 leading-relaxed text-sm mb-6 whitespace-pre-line text-(--z-foreground) wrap-break-word select-text"
-                  >
-                     {{ product?.description }}
                   </div>
-               </div>
+               </section>
 
-               <h3 v-if="product?.parameter_values.length" class="title text-sm mb-2">{{ $t("product.details") }}</h3>
-               <aside v-if="product?.parameter_values.length" class="text-sm divide-y divide-(--z-border)">
-                  <div v-for="v in product.parameter_values" :key="v.id" class="flex justify-between py-2">
-                     <span class="text-(--z-muted-text)">
-                        {{ v.parameter.title }}
+               <!-- Izoh -->
+               <section v-if="product.description" class="card px-4 py-3">
+                  <h2 class="text-[13px] font-semibold text-(--z-muted-text) mb-1">{{ $t("product.note") }}</h2>
+                  <p class="text-[15px] leading-relaxed whitespace-pre-line wrap-break-word select-text">{{ product.description }}</p>
+               </section>
+
+               <!-- Sotuvchi: kartasiz, oddiy qator -->
+               <div>
+                  <div class="flex items-center gap-3">
+                     <span class="size-10 shrink-0 rounded-full bg-(--z-border) grid place-items-center text-sm font-bold text-(--z-muted-text)">
+                        {{ product.user.name?.[0] }}
                      </span>
-                     <main class="flex gap-1.5 font-medium">
-                        <!-- Tanlov qiymati va birlik foydalanuvchi tilida (server: display_value, unit) -->
-                        <span>
-                           {{ v.display_value ?? v.value }}
+                     <span class="min-w-0 leading-4">
+                        <span class="block font-medium truncate">{{ product.user.name }}</span>
+                        <span class="block text-xs text-(--z-muted-text) truncate">
+                           {{ chatUsername ? `@${chatUsername}` : $t("product.contactByPhone") }}
                         </span>
-                        <span v-if="displayUnit(v.parameter)">
-                           {{ displayUnit(v.parameter) }}
-                        </span>
-                     </main>
+                     </span>
                   </div>
-               </aside>
 
-               <hr class="border-(--z-border)" />
-
-               <div class="flex items-center gap-3 my-3">
-                  <div
-                     class="w-10 h-10 rounded-full bg-(--z-border) flex items-center justify-center text-sm font-bold text-(--z-muted-text)"
+                  <!-- Sotuvchining vitrinasi: boshqa mahsulotlari va doimiy biznes sahifasi -->
+                  <RouterLink
+                     v-if="product.seller_vitrina"
+                     :to="{ name: 'vitrina', params: { slug: product.seller_vitrina.slug } }"
+                     class="mt-3 flex items-center gap-3 rounded-2xl border border-(--z-border) bg-(--z-card) p-3 active:bg-(--z-muted)"
                   >
-                     {{ product.user.name[0] }}
-                  </div>
-                  <main class="leading-4">
-                     <h3 class="font-medium">{{ product.user.name }}</h3>
-                     <span v-if="chatUsername" class="text-(--z-muted-text) text-xs">@{{ chatUsername }}</span>
-                     <span v-else class="text-(--z-muted-text) text-xs">{{ $t("product.contactByPhone") }}</span>
-                  </main>
+                     <VitrinaAvatar :vitrina="product.seller_vitrina" class="size-11 text-base" />
+                     <span class="min-w-0 grow">
+                        <span class="block text-xs text-(--z-muted-text)">{{ $t("vitrina.sellerHas") }}</span>
+                        <span class="flex items-center gap-1 text-sm font-semibold">
+                           <span class="truncate">{{ product.seller_vitrina.name }}</span>
+                           <VitrinaVerified v-if="product.seller_vitrina.is_verified" class="size-4" />
+                        </span>
+                        <span v-if="product.seller_vitrina.items_count" class="block text-xs text-(--z-muted-text)">
+                           {{ $t("vitrina.itemsTotal", { n: product.seller_vitrina.items_count }, product.seller_vitrina.items_count) }}
+                        </span>
+                     </span>
+                     <ChevronRight class="size-4 shrink-0 text-(--z-muted-text)" />
+                  </RouterLink>
                </div>
-
-               <!-- Sotuvchining vitrinasi: boshqa mahsulotlari va doimiy biznes sahifasi -->
-               <RouterLink
-                  v-if="product.seller_vitrina"
-                  :to="{ name: 'vitrina', params: { slug: product.seller_vitrina.slug } }"
-                  class="mb-3 flex items-center gap-3 rounded-2xl border border-(--z-border) bg-(--z-card) p-3 active:bg-(--z-muted)"
-               >
-                  <VitrinaAvatar :vitrina="product.seller_vitrina" class="size-11 text-base" />
-                  <span class="min-w-0 grow">
-                     <span class="block text-xs text-(--z-muted-text)">{{ $t("vitrina.sellerHas") }}</span>
-                     <span class="flex items-center gap-1 text-sm font-semibold">
-                        <span class="truncate">{{ product.seller_vitrina.name }}</span>
-                        <VitrinaVerified v-if="product.seller_vitrina.is_verified" class="size-4" />
-                     </span>
-                     <span v-if="product.seller_vitrina.items_count" class="block text-xs text-(--z-muted-text)">
-                        {{ $t("vitrina.itemsTotal", { n: product.seller_vitrina.items_count }, product.seller_vitrina.items_count) }}
-                     </span>
-                  </span>
-                  <ChevronRight class="size-4 shrink-0 text-(--z-muted-text)" />
-               </RouterLink>
 
                <!-- Shikoyat — kamdan-kam kerak: ko'zga tashlanmaydigan, lekin topiladigan joyda -->
                <button
                   v-if="!isOwnProduct"
                   type="button"
-                  class="mb-2 inline-flex items-center gap-1.5 text-xs text-(--z-muted-text) cursor-pointer active:opacity-70"
+                  class="self-start -my-1 min-h-10 inline-flex items-center gap-1.5 text-[13px] text-(--z-muted-text) cursor-pointer active:opacity-70"
                   @click="openReport"
                >
                   <Flag class="size-3.5" />
                   {{ $t("product.report") }}
                </button>
 
-               <!-- Sotuvchining boshqa e'lonlari: ishonch (faol sotuvchi) va qo'shimcha xarid imkoni -->
-               <section v-if="product?.seller_products?.length" class="mt-8">
-                  <h3 class="font-bold text-base mb-3.5">{{ $t("product.sellerAds") }}</h3>
-                  <!--
-                     Kartalar soni oyna emas, ramka (karusel) kengligiga qarab: kompyuterda ilova 500px ramkada,
-                     oyna kengligiga qaralsa 2.2 ta karta sig'dirilib siqilib qolardi
-                  -->
-                  <swiper
-                     :slides-per-view="1.25"
-                     :space-between="12"
-                     :modules="[FreeMode]"
-                     breakpoints-base="container"
-                     :breakpoints="{
-                        '560': { slidesPerView: 1.6, spaceBetween: 12 },
-                        '760': { slidesPerView: 2.2, spaceBetween: 14 },
-                     }"
-                     class="w-full -mx-4"
-                  >
+               <!-- Sotuvchining boshqa e'lonlari: oddiy e'lon kartalari karuselda -->
+               <section v-if="product.seller_products?.length" class="mt-3">
+                  <SectionHeader
+                     :title="$t('product.sellerOther', { name: product.user.name })"
+                     :to="product.seller_vitrina ? { name: 'vitrina', params: { slug: product.seller_vitrina.slug } } : undefined"
+                     :count="product.seller_products_count ?? product.seller_products.length"
+                  />
+                  <!-- Kartalar soni oyna emas, ramka kengligiga qarab (kompyuterda ilova 500px ramkada) -->
+                  <swiper v-bind="carousel" class="w-full">
                      <swiper-slide v-for="item in product.seller_products" :key="item.id" class="h-auto">
                         <ProductCard :product="item" class="h-full" />
                      </swiper-slide>
                   </swiper>
                </section>
 
-               <!-- Shunga yaqin (O'xshash) e'lonlar - bitta qator karusel -->
-               <section v-if="product?.similar_products?.length" class="mt-8 mb-6">
-                  <div class="flex items-center justify-between mb-3.5">
-                     <div class="flex items-center gap-2">
-                        <Sparkles class="size-4 text-amber-500" />
-                        <h3 class="font-bold text-base">{{ $t("product.similar") }}</h3>
-                     </div>
-                     <button
-                        v-if="product.category_id"
-                        type="button"
-                        @click="router.push({ name: 'category', params: { id: product.category_id } })"
-                        class="text-xs text-primary font-medium flex items-center gap-0.5 active:opacity-70 cursor-pointer"
-                     >
-                        {{ $t("common.all") }}
-                        <ChevronRight class="size-3 inline" />
-                     </button>
-                  </div>
-
-                  <swiper
-                     :slides-per-view="1.25"
-                     :space-between="12"
-                     :modules="[FreeMode]"
-                     breakpoints-base="container"
-                     :breakpoints="{
-                        '560': { slidesPerView: 1.6, spaceBetween: 12 },
-                        '760': { slidesPerView: 2.2, spaceBetween: 14 },
-                     }"
-                     class="w-full -mx-4"
-                  >
-                     <swiper-slide
-                        v-for="similar in product.similar_products.slice(0, 3)"
-                        :key="similar.id"
-                        class="h-auto"
-                     >
-                        <ProductCard :product="similar" class="h-full" />
+               <!-- O'xshash e'lonlar -->
+               <section v-if="product.similar_products?.length" class="mt-3">
+                  <SectionHeader
+                     :title="$t('product.similar')"
+                     :to="product.category_id ? { name: 'category', params: { id: product.category_id } } : undefined"
+                  />
+                  <swiper v-bind="carousel" class="w-full">
+                     <swiper-slide v-for="item in product.similar_products" :key="item.id" class="h-auto">
+                        <ProductCard :product="item" class="h-full" />
                      </swiper-slide>
                   </swiper>
                </section>
@@ -340,53 +254,25 @@
          <div class="py-2"></div>
       </aside>
 
-      <aside v-if="product" class="px-4 pt-4 border-t border-(--z-border) flex gap-4">
-         <template v-if="phoneNumber">
-            <BaseButton
-               v-if="chatUsername"
-               severity="secondary"
-               @click="openSellerChat(product)"
-               iconOnly
-               class="aspect-square"
-            >
-               <template #icon>
-                  <MessageCircle class="size-5 inline" />
-               </template>
-            </BaseButton>
-            <BaseButton @click="callPhone(phoneNumber)" severity="primary" class="grow" :title="phoneTitle">
-               <template #icon>
-                  <Phone class="size-4 inline" />
-               </template>
-               {{ $t("product.call") }}
-            </BaseButton>
-         </template>
-         <template v-else-if="chatUsername">
-            <BaseButton @click="openSellerChat(product)" severity="primary" class="grow">
-               <template #icon>
-                  <MessageCircle class="size-4 inline" />
-               </template>
-               {{ $t("product.writeTelegram") }}
-            </BaseButton>
-         </template>
-
+      <!-- Pastda doim: "Yozish" (kulrang) + "Qo'ng'iroq qilish" (qora, kengroq) -->
+      <aside v-if="product && (chatUsername || phoneNumber)" class="px-4 pt-3 border-t border-(--z-border) bg-(--z-card) flex gap-2.5">
          <BaseButton
-            severity="secondary"
-            @click="toggleFavorite"
-            iconOnly
-            class="aspect-square"
-            :loading="isFavoriteButtonLoading"
+            v-if="chatUsername"
+            :severity="phoneNumber ? 'secondary' : 'primary'"
+            :class="phoneNumber ? 'basis-2/5' : 'grow'"
+            @click="openSellerChat(product)"
          >
-            <template #icon>
-               <Heart
-                  class="size-5 inline"
-                  :class="product.is_favorite ? 'fill-white text-white' : 'text-(--z-foreground)'"
-               />
-            </template>
+            <template #icon><MessageCircle class="size-4.5 mr-1.5" /></template>
+            {{ $t("product.write") }}
+         </BaseButton>
+         <BaseButton v-if="phoneNumber" severity="primary" class="grow" :title="phoneTitle" @click="callPhone(phoneNumber)">
+            <template #icon><Phone class="size-4.5 mr-1.5" /></template>
+            {{ $t("product.call") }}
          </BaseButton>
       </aside>
-      <aside v-else-if="isFirstLoading" class="px-4 pt-4 border-t border-(--z-border) flex gap-4">
+      <aside v-else-if="isFirstLoading" class="px-4 pt-3 border-t border-(--z-border) flex gap-2.5">
+         <div class="skeleton h-12 basis-2/5"></div>
          <div class="skeleton h-12 grow"></div>
-         <div class="skeleton size-12"></div>
       </aside>
 
       <ReportDrawer v-if="product" :open="isReportOpen" :product-id="product.id" @close="isReportOpen = false" />
@@ -408,15 +294,16 @@ import ProductRepo from "@shared/entities/Product/ProductRepo";
 import ProductImageView from "@shared/ui/ProductImageView.vue";
 import BaseButton from "@shared/ui/BaseButton.vue";
 import ProductCard from "@/features/product/ProductCard.vue";
-import ImageLightbox from "@/features/product/ImageLightbox.vue";
 import { FreeMode } from "swiper/modules";
+import SectionHeader from "@/features/home/SectionHeader.vue";
+import ImageLightbox from "@/features/product/ImageLightbox.vue";
 import { Swiper, SwiperSlide } from "swiper/vue";
 import type { Swiper as SwiperType } from "swiper";
 import { useRoute, useRouter } from "vue-router";
 import { useFetchDecorator } from "@shared/composables/useFetch";
 import { computed, onMounted, ref, shallowRef } from "vue";
 import { IProduct } from "@shared/types";
-import { preloadImages } from "@shared/modules/helpers";
+import { buildBreadcrumb, preloadImages } from "@shared/modules/helpers";
 import ReportDrawer from "@/features/product/ReportDrawer.vue";
 import VitrinaAvatar from "@/features/vitrina/VitrinaAvatar.vue";
 import VitrinaVerified from "@/features/vitrina/VitrinaVerified.vue";
@@ -437,7 +324,6 @@ import {
    MessageCircle,
    Phone,
    Search,
-   Sparkles,
    Infinity as InfinityIcon,
 } from "lucide-vue-next";
 import FavoriteRepo from "@shared/entities/Favorite/FavoriteRepo";
@@ -455,6 +341,13 @@ const { data: product, execute: executeProduct, isFirstLoading } = useFetchDecor
 // Kartadagi bilan bir xil: asosiy bo'lim belgisi (nomdan taxmin qilinmaydi)
 const categoryTheme = useCategoryTheme();
 const categoryVisual = computed(() => categoryTheme(product.value?.category));
+// "Avto · Yengil avtomobillar"
+const categoryPath = computed(() =>
+   buildBreadcrumb(product.value?.category)
+      .slice(-2)
+      .map((item) => item.name)
+      .join(" · ") || t("product.noPhoto"),
+);
 
 function goBackOrHome() {
    goBack(router);
@@ -463,6 +356,18 @@ function goBackOrHome() {
 const isImagesReady = ref(false);
 const previewIndex = ref<number | null>(null);
 const heroSwiper = shallowRef<SwiperType | null>(null);
+
+// Pastdagi karusellar: 1.25 karta (keyingisi chetdan ko'rinib turadi), kengroq ramkada ko'proq
+const carousel = {
+   slidesPerView: 1.25,
+   spaceBetween: 12,
+   modules: [FreeMode],
+   breakpointsBase: "container" as const,
+   breakpoints: {
+      560: { slidesPerView: 1.6, spaceBetween: 12 },
+      760: { slidesPerView: 2.2, spaceBetween: 14 },
+   },
+};
 const heroIndex = ref(0);
 
 // Preview original rasmni ko'rsatadi (galereyadagi crop'siz)
@@ -635,3 +540,45 @@ onMounted(async () => {
    }
 });
 </script>
+
+<style scoped>
+.no-photo {
+   display: flex;
+   height: 170px;
+   flex-direction: column;
+   align-items: center;
+   justify-content: center;
+   border: 1px solid var(--z-border);
+   border-radius: 18px;
+   background: var(--z-muted);
+}
+
+/* Rasm/plashka ustidagi oq doira tugmalar (bosish maydoni 40px) */
+.hero-button {
+   display: grid;
+   width: 2.5rem;
+   height: 2.5rem;
+   place-items: center;
+   border-radius: 999px;
+   background: #ffffff;
+   color: #0f172a;
+   box-shadow: 0 2px 8px -2px rgb(15 23 42 / 0.2);
+   cursor: pointer;
+   transition: transform 150ms ease-out;
+
+   &:active {
+      transform: scale(0.94);
+   }
+
+   &:disabled {
+      opacity: 0.7;
+   }
+}
+
+.card {
+   overflow: hidden;
+   border: 1px solid var(--z-border);
+   border-radius: 16px;
+   background: var(--z-card);
+}
+</style>

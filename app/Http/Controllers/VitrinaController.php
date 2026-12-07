@@ -46,7 +46,8 @@ class VitrinaController extends Controller
                 ->where('district_id', $cityId)
                 ->orWhereNull('district_id')))
             ->when($request->input('type'), fn ($q, string $type) => $q->where('type', $type));
-        $columns = ['id', 'name', 'slug', 'type', 'logo', 'cover', 'description', 'district_id', 'is_verified', 'updated_at'];
+        // phone va work_hours: ro'yxatdagi "Ochiq · 09:00–18:00" va qo'ng'iroq tugmasi uchun
+        $columns = ['id', 'name', 'slug', 'type', 'logo', 'cover', 'description', 'district_id', 'address', 'phone', 'work_hours', 'is_verified', 'updated_at'];
 
         if ($request->boolean('strip')) {
             // Bazaga bog'liq bo'lmagan kunlik aralashtirish: id + sana xeshi (tasdiqlanganlar baribir oldinda)

@@ -3,15 +3,15 @@
    <div>
       <div
          v-if="pending"
-         class="flex items-center gap-2 rounded-2xl border border-(--z-primary)/40 bg-(--z-primary)/10 px-3 py-2"
+         class="flex items-center gap-2 rounded-2xl border border-(--z-border) bg-(--z-card) px-3 py-1"
       >
-         <Sparkles class="size-4 shrink-0 text-(--z-primary)" />
+         <Sparkles class="size-4 shrink-0" />
          <p class="flex-1 min-w-0 text-xs leading-snug line-clamp-2">
             {{ $t(aiDraft.vitrinaId() ? "vitrina.publish.pending" : "aiDraft.pending", { title: pending.draft.title }) }}
          </p>
          <button
             type="button"
-            class="shrink-0 rounded-full p-1 text-(--z-muted-text) active:bg-(--z-muted)"
+            class="size-10 shrink-0 grid place-items-center rounded-full text-(--z-muted-text) active:bg-(--z-muted)"
             :aria-label="$t('common.cancel')"
             @click="discard"
          >
@@ -35,27 +35,25 @@
          </span>
       </div>
 
+      <!-- Qora karta: eng tez yo'l — matn yozib joylash -->
       <button
          v-else
          type="button"
-         class="w-full flex items-center gap-3 rounded-2xl border border-(--z-border) bg-(--z-card) p-3 text-left transition active:scale-[0.99]"
+         class="w-full flex items-center gap-3 rounded-2xl bg-(--z-primary) text-(--z-primary-foreground) p-3.5 text-left transition-transform duration-150 ease-out active:scale-[0.99]"
          @click="open = true"
       >
-         <span class="size-10 shrink-0 rounded-xl bg-(--z-primary)/15 text-(--z-primary) flex items-center justify-center">
+         <span class="size-10 shrink-0 rounded-xl bg-white/12 flex items-center justify-center">
             <Sparkles class="size-5" />
          </span>
          <span class="flex-1 min-w-0">
-            <span class="block text-sm font-bold">{{ $t("aiDraft.cardTitle") }}</span>
-            <span class="block text-xs text-(--z-muted-text) leading-snug">{{ $t("aiDraft.cardText") }}</span>
+            <span class="block text-[15px] font-bold">{{ $t("aiDraft.title") }}</span>
+            <span class="block text-[12px] opacity-70 leading-snug">{{ $t("aiDraft.cardText") }}</span>
             <!-- Kunlik limit oldindan ko'rinib tursin: "Kuniga 5 marta · bugun 3 ta qoldi" -->
-            <span
-               v-if="remaining !== null"
-               class="mt-1.5 inline-flex items-center rounded-full bg-(--z-primary)/12 px-2 py-0.5 text-[11px] font-semibold text-(--z-primary)"
-            >
+            <span v-if="remaining !== null" class="mt-1.5 inline-flex items-center rounded-full bg-white/12 px-2 py-0.5 text-[11px] font-semibold">
                {{ $t("aiDraft.quota", { max: limit, n: remaining }) }}
             </span>
          </span>
-         <ChevronRight class="size-4 shrink-0 text-(--z-muted-text)" />
+         <ChevronRight class="size-4 shrink-0 opacity-70" />
       </button>
 
       <BaseDrawer :open="open" :title="$t('aiDraft.title')" :description="$t('aiDraft.description')" @close="close">

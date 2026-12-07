@@ -102,6 +102,20 @@ class Category extends Model
         return (int) Cache::get('categories:version', 0);
     }
 
+    /**
+     * Yo'lovchi/haydovchi e'lonlari bo'limi (bosh sahifadagi "Taksi" va qatnovlar qatori).
+     * .env: TRIPS_CATEGORY_ID; berilmasa — "Yo'lovchilar" nomli bo'lim.
+     */
+    public static function tripsCategoryId(): ?int
+    {
+        $configured = (int) config('services.trips_category_id');
+        if ($configured) {
+            return $configured;
+        }
+
+        return Cache::remember('categories:v' . self::cacheVersion() . ':trips-id', now()->addDay(), fn () => self::where('name', "Yo'lovchilar")->value('id')) ?: null;
+    }
+
     // Asosiy bo'lim (Uy-joy, Avto...) — e'lon kartasida ikonka va rang shundan olinadi
     protected $appends = ['root_id'];
 

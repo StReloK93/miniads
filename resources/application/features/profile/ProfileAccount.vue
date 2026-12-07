@@ -1,35 +1,5 @@
 <template>
-   <NavigationPageDecorator :header-class="['border-b', 'border-(--z-border)']">
-      <template #header>
-         <!-- Ixcham sarlavha: avatar + ism; kontentga ko'proq joy -->
-         <div class="flex items-center gap-3 pb-3">
-            <img v-if="user.photo_url && isImagesReady" :src="user.photo_url" class="size-13 rounded-full object-cover" alt="" />
-            <span v-else-if="user.photo_url" class="size-13 rounded-full! skeleton inline-block" />
-            <span
-               v-else
-               class="size-13 shrink-0 rounded-full bg-(--z-muted) text-(--z-primary) inline-flex justify-center items-center text-lg font-bold"
-            >
-               <template v-if="initials">{{ initials }}</template>
-               <Camera v-else class="size-5" />
-            </span>
-            <div class="min-w-0">
-               <h3 class="font-bold text-lg leading-tight truncate">{{ user.name }}</h3>
-               <p class="text-sm text-(--z-muted-text) truncate">
-                  {{ user.username ? `@${user.username}` : $t("profile.noUsername") }}
-               </p>
-               <!-- Statistika — alohida kartalar emas, bitta ixcham qator; bosilsa E'lonlarim -->
-               <RouterLink
-                  v-if="summary?.stats.total"
-                  :to="{ name: 'my-ads' }"
-                  class="mt-0.5 inline-flex items-center gap-1 text-xs text-(--z-muted-text) tabular-nums active:opacity-70"
-               >
-                  {{ $t("profile.activeAds", summary.stats.active) }} · {{ $t("common.views", { n: compact(summary.stats.views) }, summary.stats.views) }}
-                  <ChevronRight class="size-3" />
-               </RouterLink>
-            </div>
-         </div>
-      </template>
-
+   <NavigationPageDecorator>
       <template #content>
          <BaseModal
             :open="isLogoutOpen"
@@ -42,161 +12,196 @@
             <template #icon><LogOut class="size-5" /></template>
          </BaseModal>
 
-         <div class="flex flex-col gap-5 pb-4">
+         <div class="flex flex-col gap-7 pt-1 pb-6">
+            <!--
+               Hisob kartasi — sahifaning yagona "katta" elementi: kim ekanligi va uchta asosiy son.
+               Sonlar bosiladi: har biri o'z sahifasini ochadi.
+            -->
+            <section class="card">
+               <div class="flex items-center gap-3.5 px-4 pt-4 pb-3.5">
+                  <img v-if="user.photo_url && isImagesReady" :src="user.photo_url" class="size-16 shrink-0 rounded-full object-cover" alt="" />
+                  <span v-else-if="user.photo_url" class="size-16 shrink-0 rounded-full! skeleton inline-block" />
+                  <span v-else class="size-16 shrink-0 rounded-full bg-(--z-secondary) grid place-items-center text-[20px] font-bold">
+                     <template v-if="initials">{{ initials }}</template>
+                     <Camera v-else class="size-5.5 text-(--z-muted-text)" />
+                  </span>
+                  <div class="min-w-0">
+                     <h1 class="text-[20px] font-bold leading-tight truncate">{{ user.name }}</h1>
+                     <p class="mt-1 text-[13px] text-(--z-muted-text) truncate">
+                        {{ user.username ? `@${user.username}` : $t("profile.noUsername") }}
+                     </p>
+                     <p v-if="cityName" class="mt-0.5 inline-flex items-center gap-1 text-[13px] text-(--z-muted-text)">
+                        <MapPin class="size-3.5" />{{ cityName }}
+                     </p>
+                  </div>
+               </div>
+
+<!-- Asosiy bo'limlar aniq qatorlar: ikonka va nom bilan — "Sevimlilar" ham darrov topiladi -->
+               <nav class="border-t border-(--z-border) divide-y divide-(--z-border)">
+                  <RouterLink v-for="item in shortcuts" :key="item.to" :to="{ name: item.to }" class="row">
+                     <span class="relative size-9 shrink-0 grid place-items-center rounded-[10px] bg-(--z-secondary)">
+                        <component :is="item.icon" class="size-4.5" />
+                        <span
+                           v-if="item.alert"
+                           class="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-[#EA580C] ring-2 ring-(--z-card)"
+                           role="status"
+                           :aria-label="item.alert"
+                        />
+                     </span>
+                     <span class="grow min-w-0 truncate">{{ item.label }}</span>
+                     <span v-if="!summary" class="h-3.5 w-8 rounded-full bg-(--z-muted) animate-pulse" />
+                     <span v-else class="shrink-0 text-[14px] tabular-nums" :class="item.valueClass ?? 'text-(--z-muted-text)'">{{ item.value }}</span>
+                     <ChevronRight class="size-4 shrink-0 text-(--z-muted-text)" />
+                  </RouterLink>
+               </nav>
+            </section>
+
+            <!-- Muddati tugayotgan e'lonlar: sababi va yo'li bitta qatorda -->
+            <RouterLink v-if="hasExpiring" :to="{ name: 'my-ads' }" class="card row -mt-4">
+               <Clock class="size-4.5 shrink-0 text-[#EA580C]" />
+               <span class="grow text-[14px]">{{ $t("profile.expiringNotice", { n: summary?.stats.expiring ?? 0 }, summary?.stats.expiring ?? 0) }}</span>
+               <ChevronRight class="size-4 shrink-0 text-(--z-muted-text)" />
+            </RouterLink>
+
             <AdminMessageList />
 
             <section>
-               <h4 class="section-title">{{ $t("profile.savedSearches") }}</h4>
+               <h2 class="section-title">{{ $t("profile.savedSearches") }}</h2>
                <SavedSearchList />
             </section>
 
             <section>
-               <h4 class="section-title">{{ $t("profile.notifications") }}</h4>
+               <h2 class="section-title">{{ $t("profile.messages") }}</h2>
                <div class="card divide-y divide-(--z-border)">
                   <!-- Bot yoza olmasa — sozlamalar foydasiz; avval ruxsat -->
                   <div v-if="!authStore.user?.bot_can_message" class="px-4 py-3 flex items-center gap-3">
-                     <BotMessageSquare class="size-5 shrink-0 text-amber-500" />
-                     <p class="grow text-xs text-(--z-muted-text) leading-snug">{{ $t("profile.botNoAccess") }}</p>
-                     <BaseButton size="xs" :loading="isRequestingAccess" @click="allowMessages">{{ $t("profile.allow") }}</BaseButton>
+                     <BotMessageSquare class="size-4.5 shrink-0 text-[#EA580C]" />
+                     <p class="grow text-[13px] text-(--z-muted-text) leading-snug">{{ $t("profile.botNoAccess") }}</p>
+                     <BaseButton size="sm" :loading="isRequestingAccess" @click="allowMessages">{{ $t("profile.allow") }}</BaseButton>
                   </div>
-                  <div class="px-4 py-3">
+                  <div v-for="option in notifyOptions" :key="option.field" class="px-4 py-3">
                      <BaseSwitch
-                        :model-value="!!authStore.user?.notify_saved_searches"
-                        :disabled="savingField === 'notify_saved_searches'"
-                        @update:model-value="saveSetting('notify_saved_searches', $event)"
+                        :model-value="option.value"
+                        :disabled="savingField === option.field"
+                        @update:model-value="saveSetting(option.field, $event)"
                      >
-                        <span class="block text-sm font-medium">{{ $t("profile.notifySaved") }}</span>
-                        <span class="block text-xs text-(--z-muted-text)">{{ $t("profile.notifySavedHint") }}</span>
-                     </BaseSwitch>
-                  </div>
-                  <div class="px-4 py-3">
-                     <BaseSwitch
-                        :model-value="!!authStore.user?.notify_expiry"
-                        :disabled="savingField === 'notify_expiry'"
-                        @update:model-value="saveSetting('notify_expiry', $event)"
-                     >
-                        <span class="block text-sm font-medium">{{ $t("profile.notifyExpiry") }}</span>
-                        <span class="block text-xs text-(--z-muted-text)">{{ $t("profile.notifyExpiryHint") }}</span>
-                     </BaseSwitch>
-                  </div>
-                  <div class="px-4 py-3">
-                     <BaseSwitch
-                        :model-value="authStore.user?.notify_price_drop !== false"
-                        :disabled="savingField === 'notify_price_drop'"
-                        @update:model-value="saveSetting('notify_price_drop', $event)"
-                     >
-                        <span class="block text-sm font-medium">{{ $t("profile.notifyPriceDrop") }}</span>
-                        <span class="block text-xs text-(--z-muted-text)">{{ $t("profile.notifyPriceDropHint") }}</span>
+                        <span class="block text-[15px]">{{ $t(option.label) }}</span>
+                        <span class="block mt-0.5 text-[12px] text-(--z-muted-text)">{{ $t(option.hint) }}</span>
                      </BaseSwitch>
                   </div>
                </div>
             </section>
 
             <section>
-               <h4 class="section-title">{{ $t("profile.phone") }}</h4>
-               <form class="card px-4 py-3 flex items-center gap-2" @submit.prevent="savePhone">
-                  <Phone class="size-4.5 shrink-0 text-(--z-muted-text)" />
-                  <span class="text-sm text-(--z-muted-text)">+998</span>
-                  <input
-                     v-model="phoneDraft"
-                     type="tel"
-                     inputmode="tel"
-                     placeholder="93-123-45-67"
-                     class="grow min-w-0 bg-transparent outline-none text-sm font-medium"
-                     @input="phoneDraft = formatPhone(phoneDraft)"
-                  />
-                  <BaseButton v-if="phoneChanged" type="submit" size="xs" :loading="savingField === 'phone'">{{ $t("common.save") }}</BaseButton>
-                  <Check v-else-if="phoneSaved" class="size-4 text-emerald-500" />
-               </form>
-               <p class="mt-1.5 px-1 text-xs text-(--z-muted-text)">{{ $t("profile.phoneHint") }}</p>
+               <h2 class="section-title">{{ $t("profile.settings") }}</h2>
+               <ul class="card divide-y divide-(--z-border)">
+                  <li class="px-4 py-3">
+                     <form class="flex items-center gap-3 min-h-10" @submit.prevent="savePhone">
+                        <Phone class="size-4.5 shrink-0 text-(--z-muted-text)" />
+                        <label class="grow min-w-0">
+                           <span class="block text-[12px] text-(--z-muted-text)">{{ $t("profile.phone") }}</span>
+                           <span class="flex items-center gap-1.5 text-[15px]">
+                              <span class="text-(--z-muted-text)">+998</span>
+                              <input
+                                 v-model="phoneDraft"
+                                 type="tel"
+                                 inputmode="tel"
+                                 placeholder="93-123-45-67"
+                                 class="grow min-w-0 bg-transparent outline-none"
+                                 @input="phoneDraft = formatPhone(phoneDraft)"
+                              />
+                           </span>
+                        </label>
+                        <BaseButton v-if="phoneChanged" type="submit" size="sm" :loading="savingField === 'phone'">{{ $t("common.save") }}</BaseButton>
+                        <Check v-else-if="phoneSaved" class="size-4.5 text-[#15803D]" />
+                     </form>
+                     <p class="mt-1 pl-7.5 text-[12px] text-(--z-muted-text)">{{ $t("profile.phoneHint") }}</p>
+                  </li>
+                  <li>
+                     <button type="button" class="row w-full" @click="sheet = 'language'">
+                        <Languages class="size-4.5 text-(--z-muted-text)" />
+                        <span class="grow text-left">{{ $t("profile.language") }}</span>
+                        <span class="text-[14px] text-(--z-muted-text)">{{ currentLanguage }}</span>
+                        <ChevronRight class="size-4 text-(--z-muted-text)" />
+                     </button>
+                  </li>
+                  <li>
+                     <button type="button" class="row w-full" @click="sheet = 'theme'">
+                        <SunMoon class="size-4.5 text-(--z-muted-text)" />
+                        <span class="grow text-left">{{ $t("profile.theme") }}</span>
+                        <span class="text-[14px] text-(--z-muted-text)">{{ currentTheme }}</span>
+                        <ChevronRight class="size-4 text-(--z-muted-text)" />
+                     </button>
+                  </li>
+               </ul>
             </section>
 
             <section>
-               <h4 class="section-title">{{ $t("profile.settings") }}</h4>
+               <h2 class="section-title">{{ $t("profile.help") }}</h2>
                <ul class="card divide-y divide-(--z-border)">
                   <li>
-                     <RouterLink :to="{ name: 'my-ads' }" class="row">
-                        <Megaphone class="size-4.5 text-(--z-muted-text)" />
-                        <span class="grow text-sm font-medium">{{ $t("myAds.title") }}</span>
+                     <RouterLink :to="{ name: 'help' }" class="row">
+                        <CircleHelp class="size-4.5 text-(--z-muted-text)" />
+                        <span class="grow">{{ $t("help.title") }}</span>
                         <ChevronRight class="size-4 text-(--z-muted-text)" />
                      </RouterLink>
+                  </li>
+                  <li v-if="summary?.support_username">
+                     <button type="button" class="row w-full" @click="openSupport(summary.support_username)">
+                        <LifeBuoy class="size-4.5 text-(--z-muted-text)" />
+                        <span class="grow text-left">{{ $t("profile.support") }}</span>
+                        <ChevronRight class="size-4 text-(--z-muted-text)" />
+                     </button>
                   </li>
                   <li>
-                     <RouterLink :to="{ name: 'my-vitrina' }" class="row">
-                        <Store class="size-4.5 text-(--z-muted-text)" />
-                        <span class="grow text-sm font-medium">{{ $t("vitrina.mine") }}</span>
+                     <button type="button" class="row w-full" @click="openUrl(privacyUrl)">
+                        <ShieldCheck class="size-4.5 text-(--z-muted-text)" />
+                        <span class="grow text-left">{{ $t("profile.rules") }}</span>
                         <ChevronRight class="size-4 text-(--z-muted-text)" />
-                     </RouterLink>
-                  </li>
-                  <li class="px-4 py-3">
-                     <div class="flex items-center gap-3 mb-2.5">
-                        <Languages class="size-4.5 text-(--z-muted-text)" />
-                        <span class="text-sm font-medium">{{ $t("profile.language") }}</span>
-                     </div>
-                     <LanguageSwitcher class="w-full" />
-                  </li>
-                  <li class="px-4 py-3">
-                     <div class="flex items-center gap-3 mb-2.5">
-                        <SunMoon class="size-4.5 text-(--z-muted-text)" />
-                        <span class="text-sm font-medium">{{ $t("profile.theme") }}</span>
-                     </div>
-                     <ThemeSwitcher variant="segmented" class="w-full" />
+                     </button>
                   </li>
                   <li v-if="authStore.user?.role === 'admin'">
                      <a href="/admin" class="row">
                         <LayoutDashboard class="size-4.5 text-(--z-muted-text)" />
-                        <span class="grow text-sm font-medium">{{ $t("profile.adminPanel") }}</span>
+                        <span class="grow">{{ $t("profile.adminPanel") }}</span>
                         <ChevronRight class="size-4 text-(--z-muted-text)" />
                      </a>
                   </li>
                </ul>
             </section>
 
-            <section>
-               <h4 class="section-title">{{ $t("profile.help") }}</h4>
-               <ul class="card divide-y divide-(--z-border)">
-                  <li>
-                     <RouterLink :to="{ name: 'help' }" class="row">
-                        <CircleHelp class="size-4.5 text-(--z-muted-text)" />
-                        <span class="grow text-sm font-medium">{{ $t("help.title") }}</span>
-                        <ChevronRight class="size-4 text-(--z-muted-text)" />
-                     </RouterLink>
-                  </li>
-                  <li>
-                     <button type="button" class="row w-full" @click="openUrl(privacyUrl)">
-                        <ShieldCheck class="size-4.5 text-(--z-muted-text)" />
-                        <span class="grow text-left text-sm font-medium">{{ $t("profile.rules") }}</span>
-                        <ChevronRight class="size-4 text-(--z-muted-text)" />
-                     </button>
-                  </li>
-                  <li v-if="summary?.support_username">
-                     <button type="button" class="row w-full" @click="openSupport(summary.support_username)">
-                        <LifeBuoy class="size-4.5 text-(--z-muted-text)" />
-                        <span class="grow text-left text-sm font-medium">{{ $t("profile.support") }}</span>
-                        <ChevronRight class="size-4 text-(--z-muted-text)" />
-                     </button>
-                  </li>
-                  <!-- Brauzerda (Telegram login) chiqish; Mini App ichida kerak emas — Telegram hisobiga bog'liq -->
-                  <li v-if="!inTelegram">
-                     <button
-                        type="button"
-                        class="row w-full text-(--z-danger) disabled:opacity-60"
-                        :disabled="isLoggingOut"
-                        @click="isLogoutOpen = true"
-                     >
-                        <LogOut class="size-4.5" />
-                        <span class="grow text-left text-sm font-medium">{{ $t("profile.logout") }}</span>
-                     </button>
-                  </li>
-               </ul>
-            </section>
+            <!-- Brauzerda (Telegram login) chiqish; Mini App ichida kerak emas — Telegram hisobiga bog'liq -->
+            <button
+               v-if="!inTelegram"
+               type="button"
+               class="self-center min-h-10 px-4 inline-flex items-center gap-2 rounded-full text-[14px] font-medium text-(--z-danger) cursor-pointer active:bg-(--z-muted) disabled:opacity-60"
+               :disabled="isLoggingOut"
+               @click="isLogoutOpen = true"
+            >
+               <LogOut class="size-4" />
+               {{ $t("profile.logout") }}
+            </button>
          </div>
+
+         <!-- Til va mavzu: pastdan chiqadigan tanlov ro'yxati -->
+         <BottomSheet :open="sheet !== null" :title="sheet === 'language' ? $t('profile.language') : $t('profile.theme')" @close="sheet = null">
+            <ul class="flex flex-col">
+               <li v-for="option in sheetOptions" :key="option.value">
+                  <button type="button" class="option" :aria-pressed="option.selected" @click="pick(option.value)">
+                     <component :is="option.icon" v-if="option.icon" class="size-4.5 text-(--z-muted-text)" />
+                     <span class="grow text-left" :class="{ 'font-semibold': option.selected }">{{ option.label }}</span>
+                     <Check v-if="option.selected" class="size-5" />
+                  </button>
+               </li>
+            </ul>
+         </BottomSheet>
       </template>
    </NavigationPageDecorator>
 </template>
 
 <script setup lang="ts">
 import { computed, inject, onMounted, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
 import { isTMA, postEvent } from "@tma.js/bridge";
 import {
    BotMessageSquare,
@@ -204,30 +209,39 @@ import {
    Check,
    ChevronRight,
    CircleHelp,
+   Clock,
+   Laptop,
+   MapPin,
+   Moon,
+   Sun,
    Languages,
    LayoutDashboard,
    LifeBuoy,
    LogOut,
+   Heart,
    Megaphone,
    Phone,
-   ShieldCheck,
    Store,
+   ShieldCheck,
    SunMoon,
 } from "lucide-vue-next";
 import NavigationPageDecorator from "@/layouts/NavigationPageDecorator.vue";
 import BaseModal from "@shared/ui/BaseModal.vue";
 import BaseButton from "@shared/ui/BaseButton.vue";
 import BaseSwitch from "@shared/ui/BaseSwitch.vue";
-import ThemeSwitcher from "@shared/ui/ThemeSwitcher.vue";
-import LanguageSwitcher from "@shared/ui/LanguageSwitcher.vue";
+import BottomSheet from "@/layouts/BottomSheet.vue";
+import { applyLocale, LOCALES, type Locale } from "@shared/i18n";
+import { useTheme, type ThemeMode } from "@shared/composables/useTheme";
 import SavedSearchList from "@/features/notifications/SavedSearchList.vue";
 import AdminMessageList from "@/features/notifications/AdminMessageList.vue";
 import { useSavedSearches } from "@/features/notifications/useSavedSearches";
 import { useBotAccess } from "@/features/notifications/useBotAccess";
-import ProfileRepo, { type IProfileSummary } from "@shared/entities/Profile/ProfileRepo";
+import ProfileRepo from "@shared/entities/Profile/ProfileRepo";
+import { useProfileSummary } from "@/features/profile/useProfileSummary";
 import { preloadImages } from "@shared/modules/helpers";
 import { useAuth } from "@shared/store/useAuth";
 
+const { t, locale } = useI18n();
 const userData: any = inject("userData");
 const authStore = useAuth();
 const inTelegram = isTMA();
@@ -250,15 +264,88 @@ const initials = computed(() =>
       .join(""),
 );
 
-/* ---------- Statistika va kuzatuvlar (bitta so'rov) ---------- */
+const cityName = computed(() => authStore.user?.active_district?.name ?? null);
 
-const summary = ref<IProfileSummary | null>(null);
-const compact = (value: number) => (value >= 10_000 ? `${Math.round(value / 1000)}K` : value.toLocaleString("ru-RU"));
+/* ---------- Statistika va kuzatuvlar (bitta so'rov, menyu bilan umumiy) ---------- */
+
+const { summary, hasExpiring, load: loadSummary } = useProfileSummary();
+
+// Hisob kartasidagi uchta qator: E'lonlarim, Sevimlilar, Vitrinam — o'ngda son yoki holat
+const shortcuts = computed(() => {
+   const counts = summary.value?.stats;
+   const vitrina = summary.value?.vitrina;
+   const vitrinaValue = !vitrina
+      ? { value: t("profile.tiles.vitrinaCreate"), valueClass: "text-(--z-foreground) font-medium" }
+      : vitrina.status === "approved"
+        ? { value: t("profile.tiles.vitrinaOpen"), valueClass: "text-[#15803D] font-semibold" }
+        : vitrina.status === "rejected"
+          ? { value: t("profile.tiles.vitrinaRejected"), valueClass: "text-(--z-danger) font-medium" }
+          : { value: t("profile.tiles.vitrinaPending"), valueClass: "text-[#B45309] font-medium" };
+
+   return [
+      {
+         to: "my-ads",
+         icon: Megaphone,
+         label: t("profile.tiles.myAds"),
+         value: t("profile.tiles.adsActive", { n: counts?.active ?? 0 }, counts?.active ?? 0),
+         alert: hasExpiring.value ? t("profile.tiles.expiring") : null,
+      },
+      { to: "favorites", icon: Heart, label: t("profile.tiles.favorites"), value: String(counts?.favorites ?? 0) },
+      { to: "my-vitrina", icon: Store, label: t("profile.tiles.vitrina"), ...vitrinaValue },
+   ] as { to: string; icon: typeof Store; label: string; value: string; valueClass?: string; alert?: string | null }[];
+});
+
+/* ---------- Til va mavzu (pastki oyna) ---------- */
+
+const { theme, setTheme } = useTheme();
+const sheet = ref<"language" | "theme" | null>(null);
+
+const themeOptions = [
+   { value: "light" as ThemeMode, icon: Sun, label: "theme.light" },
+   { value: "system" as ThemeMode, icon: Laptop, label: "theme.system" },
+   { value: "dark" as ThemeMode, icon: Moon, label: "theme.dark" },
+];
+
+const currentLanguage = computed(() => LOCALES.find((item) => item.code === locale.value)?.label ?? "");
+const currentTheme = computed(() => t(themeOptions.find((item) => item.value === theme.value)?.label ?? "theme.system"));
+
+const sheetOptions = computed(() =>
+   sheet.value === "language"
+      ? LOCALES.map((item) => ({ value: item.code as string, label: item.label, icon: null, selected: locale.value === item.code }))
+      : themeOptions.map((item) => ({ value: item.value as string, label: t(item.label), icon: item.icon, selected: theme.value === item.value })),
+);
+
+/**
+ * Til tanlovi eslab qolinadi; sahifa qayta yuklanadi — kategoriya, shahar nomlari serverdan yangi tilda kelsin
+ * (LanguageSwitcher bilan bir xil).
+ */
+function pick(value: string) {
+   if (sheet.value === "language") {
+      sheet.value = null;
+      if (locale.value === value) return;
+      applyLocale(value as Locale, true);
+      window.location.reload();
+      return;
+   }
+   setTheme(value as ThemeMode);
+   sheet.value = null;
+}
 
 /* ---------- Bildirishnomalar ---------- */
 
 const isRequestingAccess = ref(false);
 const savingField = ref<string | null>(null);
+
+type NotifyField = "notify_saved_searches" | "notify_expiry" | "notify_price_drop";
+
+const notifyOptions = computed(() =>
+   [
+      { field: "notify_saved_searches", value: !!authStore.user?.notify_saved_searches, label: "profile.notifySaved", hint: "profile.notifySavedHint" },
+      { field: "notify_expiry", value: !!authStore.user?.notify_expiry, label: "profile.notifyExpiry", hint: "profile.notifyExpiryHint" },
+      // Standart holatda yoqilgan (null ham "yoqilgan")
+      { field: "notify_price_drop", value: authStore.user?.notify_price_drop !== false, label: "profile.notifyPriceDrop", hint: "profile.notifyPriceDropHint" },
+   ] as { field: NotifyField; value: boolean; label: string; hint: string }[],
+);
 
 async function allowMessages() {
    isRequestingAccess.value = true;
@@ -273,7 +360,7 @@ async function allowMessages() {
    }
 }
 
-async function saveSetting(field: "notify_saved_searches" | "notify_expiry" | "notify_price_drop" | "phone", value: boolean | string | null) {
+async function saveSetting(field: NotifyField | "phone", value: boolean | string | null) {
    savingField.value = field;
    try {
       const { data } = await ProfileRepo.update({ [field]: value });
@@ -336,13 +423,11 @@ async function logout() {
 const isImagesReady = ref(false);
 
 onMounted(async () => {
-   ProfileRepo.show()
-      .then(({ data }) => {
-         summary.value = data;
-         // Kuzatuvlar ro'yxati ham shu javobda — alohida so'rov shart emas
-         savedSearches.items.value = data.saved_searches;
-      })
-      .catch((error) => console.error("Profil ma'lumotlari yuklanmadi.", error));
+   // Har ochilishda yangilanadi (e'lon joylangan, sevimliga qo'shilgan bo'lishi mumkin)
+   loadSummary().then(() => {
+      // Kuzatuvlar ro'yxati ham shu javobda — alohida so'rov shart emas
+      if (summary.value) savedSearches.items.value = summary.value.saved_searches;
+   });
 
    if (user.value.photo_url) {
       await preloadImages([user.value.photo_url]);
@@ -353,29 +438,48 @@ onMounted(async () => {
 
 <style scoped>
 .section-title {
-   margin: 0 0 0.5rem 0.25rem;
-   color: var(--z-muted-text);
-   font-size: 0.6875rem;
+   margin: 0 0 0.625rem 0.125rem;
+   font-size: 16px;
    font-weight: 700;
-   letter-spacing: 0.08em;
-   text-transform: uppercase;
 }
 
 .card {
    overflow: hidden;
-   border: 1px solid var(--z-glass-border);
-   border-radius: var(--z-rounded);
+   border: 1px solid var(--z-border);
+   border-radius: 16px;
    background: var(--z-card);
-   box-shadow: var(--z-glass-edge, none);
+}
+
+.option {
+   display: flex;
+   width: 100%;
+   min-height: 3.25rem;
+   align-items: center;
+   gap: 0.75rem;
+   padding: 0 0.25rem;
+   border-bottom: 1px solid var(--z-border);
+   font-size: 15px;
+   cursor: pointer;
+   transition: opacity 150ms ease-out;
+
+   &:active {
+      opacity: 0.6;
+   }
+}
+
+li:last-child > .option {
+   border-bottom: 0;
 }
 
 .row {
    display: flex;
-   height: 3.25rem;
+   min-height: 3.25rem;
    align-items: center;
    gap: 0.75rem;
    padding: 0 1rem;
+   font-size: 15px;
    cursor: pointer;
+   transition: background-color 150ms ease-out;
 
    &:active {
       background: var(--z-muted);

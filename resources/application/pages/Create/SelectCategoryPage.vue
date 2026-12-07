@@ -1,20 +1,14 @@
 <template>
    <section class="h-full flex flex-col min-h-0 overflow-hidden">
       <aside class="shrink-0 pb-3 mb-3 border-b border-(--z-border) -mx-4 px-4">
-         <div class="flex gap-2 items-center justify-between">
-            <PageBackButton />
-            <h3 class="grow font-extrabold text-xl">{{ $t("common.postAd") }}</h3>
-            <span class="text-xs text-(--z-muted-text) font-medium">1 / 2</span>
-         </div>
-
-         <!-- Segmented progress bar (etaplar alohida line, orasi ochiq) -->
-         <div class="mt-2.5 flex flex-col gap-1.5">
-            <div class="grid grid-cols-2 gap-1.5 w-full">
-               <div class="h-1 bg-(--z-primary) rounded-full"></div>
-               <div class="h-1 bg-(--z-border) rounded-full"></div>
+         <!-- Shapka: "Joylash". Faqat e'lonlar — vitrina Profil va Xizmatlardan; shahar formaning o'zida tanlanadi -->
+         <div class="flex items-center justify-between gap-3 min-h-10">
+            <div class="flex items-center gap-1 min-w-0">
+               <PageBackButton />
+               <h1 class="text-[20px] font-bold leading-tight">{{ $t("create.post") }}</h1>
             </div>
-            <p class="text-xs text-(--z-muted-text) font-medium">{{ $t("create.chooseCategory") }}</p>
          </div>
+         <CreateSteps :step="1" class="mt-2.5" />
       </aside>
 
       <BlockedNotice v-if="authStore.user?.blocked_at" class="flex-1" />
@@ -34,6 +28,7 @@
 <script setup lang="ts">
 import PageBackButton from "@/layouts/PageBackButton.vue";
 import CategorySelector from "@/features/category/CategorySelector.vue";
+import CreateSteps from "@/features/product/CreateSteps.vue";
 import BlockedNotice from "@/features/auth/BlockedNotice.vue";
 import AiDraftCard from "@/features/product/AiDraftCard.vue";
 import { useAiDraft } from "@/features/product/aiDraft";

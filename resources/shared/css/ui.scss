@@ -2,11 +2,12 @@
 @use "./field-core";
 
 :root {
-   --z-background: #f8fafc;
+   --z-background: #f3f5f9;
    --z-card: #ffffff;
    --z-foreground: #0f172a;
    --z-border: #e2e8f0;
-   --z-muted: #f1f5f9;
+   /* Fondan (#f3f5f9) aniq to'qroq: rasmsiz plitkalar, skeletonlar fon bilan qo'shilib ketmasin */
+   --z-muted: #e8edf3;
 
    /* SPACING */
    --space-sm: 8px;
@@ -22,7 +23,7 @@
    --z-primary: #0f172a;
    --z-primary-hover: #1e293b;
    --z-primary-foreground: #ffffff;
-   --z-secondary: #f1f5f9;
+   --z-secondary: #eef1f6;
    --z-secondary-foreground: #0f172a;
    --z-muted-text: #64748b;
    --z-field-background: #ffffff;
@@ -160,4 +161,5 @@ body {
    }
 }
 
-@include meta.load-css("./glass");
+/* Shisha (glass) qatlami endi faqat admin panelda: admin/adminApp.ts glass.scss'ni o'zi ulaydi.
+   Mini-app yangi tekis dizaynda (oq kartalar, #F3F5F9 fon, gradientlarsiz). */

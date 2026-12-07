@@ -77,6 +77,8 @@ onMounted(async () => {
          import("@pages/ProfilePage.vue");
          import("@pages/MyAdsPage.vue");
          import("@pages/LoginPage.vue");
+         import("@pages/AdsPage.vue");
+         import("@pages/VitrinasPage.vue");
          import("@pages/CategoriesPage.vue");
          import("@pages/CategoryIdPage.vue");
          import("@pages/ProductPage.vue");

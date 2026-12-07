@@ -127,6 +127,8 @@ export interface IProduct {
    similar_products?: IProduct[];
    /** Shu sotuvchining boshqa faol e'lonlari (bot e'lonlarida bo'sh) */
    seller_products?: IProduct[];
+   /** Sotuvchining jami faol e'lonlari (shu e'londan tashqari) */
+   seller_products_count?: number;
    /** Vitrina mahsulotidan chiqarilgan e'lon — kartada "… vitrinasidan" (faqat tasdiqlangan vitrina) */
    vitrina?: IVitrinaBrief | null;
    /** E'lon sahifasida: sotuvchining tasdiqlangan vitrinasi */

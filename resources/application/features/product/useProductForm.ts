@@ -44,6 +44,10 @@ export async function buildProductFormInputs(
 
    await Promise.all(baseInputs.map((input) => input.generateProps?.()));
 
+   // Rasmlar ixcham qatorda (76px kvadratlar + "Qo'shish")
+   const imagesField = baseInputs.find((input) => input.name === "images");
+   if (imagesField) imagesField.props = { ...imagesField.props, variant: "strip" };
+
    const parameters = category.parameters || [];
    const phoneInput = baseInputs.find((input) => input.name === "phone");
    if (phoneInput) {

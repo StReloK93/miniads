@@ -1,143 +1,170 @@
 <template>
    <NavigationPageDecorator :header-class="['border-b', 'border-(--z-border)']">
       <template #header>
-         <div class="flex items-center gap-2 mb-1">
-            <PageBackButton />
-            <h3 class="font-bold text-xl">{{ $t("vitrina.title") }}</h3>
+         <div class="flex items-center justify-between gap-3 pt-0.5 pb-3">
+            <div class="flex items-center gap-1 min-w-0">
+               <PageBackButton />
+               <h1 class="text-[20px] font-bold leading-tight truncate">{{ $t("nav.services") }}</h1>
+            </div>
+            <CityButton />
          </div>
-         <p class="mb-3 text-sm text-(--z-muted-text)">
-            {{ cityName ? $t("vitrina.inCity", { city: cityName }) : $t("vitrina.subtitle") }}
-         </p>
-         <!-- Turi bo'yicha: do'konlar, menyular, ustalar... -->
-         <nav class="type-chips pb-3">
-            <button type="button" class="type-chip" :class="{ 'is-active': !type }" @click="type = null">
-               {{ $t("common.all") }}
+         <!-- Turi bo'yicha, sonlari bilan: "Ustalar · 6" -->
+         <nav class="-mx-4 px-4 pb-3 flex gap-2 overflow-x-auto no-scrollbar" :aria-label="$t('services.types')">
+            <button type="button" class="chip" :class="{ 'is-active': !type }" :aria-pressed="!type" @click="type = null">
+               {{ $t("common.all") }}<template v-if="cityList"> · {{ cityList.length }}</template>
             </button>
             <button
                v-for="key in VITRINA_TYPE_KEYS"
                :key="key"
                type="button"
-               class="type-chip"
+               class="chip"
                :class="{ 'is-active': type === key }"
+               :aria-pressed="type === key"
                @click="type = key"
             >
-               <component :is="VITRINA_TYPES[key].icon" class="size-3.5" />
-               {{ $t(`vitrina.typesPlural.${key}`) }}
+               {{ $t(`services.kindsPlural.${key}`) }}
+               <span v-if="typeCounts[key]" class="opacity-60 tabular-nums">· {{ typeCounts[key] }}</span>
             </button>
          </nav>
       </template>
 
       <template #content>
-         <div v-if="isLoading && !vitrinas.length" class="flex flex-col gap-2.5">
-            <div v-for="n in 4" :key="n" class="skeleton h-22"></div>
-         </div>
+         <div class="flex flex-col gap-3 pb-2">
+            <div v-if="!cityList" class="card h-64 skeleton" />
 
-         <div v-else-if="vitrinas.length" class="flex flex-col gap-2.5" :class="{ 'opacity-60': isLoading }">
-            <RouterLink
-               v-for="vitrina in vitrinas"
-               :key="vitrina.id"
-               :to="{ name: 'vitrina', params: { slug: vitrina.slug } }"
-               class="vitrina-card"
-            >
-               <VitrinaAvatar :vitrina="vitrina" class="size-14 text-lg" />
+            <div v-else-if="visible.length" class="card divide-y divide-(--z-border)" :class="{ 'opacity-60': isLoading }">
+               <VitrinaRow v-for="vitrina in visible" :key="vitrina.id" :vitrina="vitrina" />
+            </div>
+
+            <div v-else class="card py-10 px-6 flex flex-col items-center text-center">
+               <Store class="size-8 text-(--z-muted-text) mb-2.5" />
+               <p class="text-[15px] font-semibold">{{ $t("services.empty") }}</p>
+            </div>
+
+            <!-- Boshqa shaharlarda ham bor: bir bosishda butun viloyat -->
+            <button v-if="othersCount > 0" type="button" class="others" @click="showWholeRegion">
+               <span class="grow text-left">{{ $t("services.others", { n: othersCount }, othersCount) }}</span>
+               <span class="font-semibold text-(--z-foreground)">{{ $t("services.show") }}</span>
+            </button>
+
+            <!-- Biznes egalari uchun taklif (vitrina so'zi faqat egasiga) -->
+            <div class="cta">
                <span class="min-w-0 grow">
-                  <span class="flex items-center gap-1 font-semibold text-[0.9375rem] leading-tight">
-                     <span class="truncate">{{ vitrina.name }}</span>
-                     <VitrinaVerified v-if="vitrina.is_verified" class="size-4" />
-                  </span>
-                  <span class="block mt-0.5 text-xs text-(--z-muted-text) truncate">
-                     {{ $t(`vitrina.types.${vitrina.type}`) }} · {{ vitrina.district?.name || $t("district.region") }}
-                     <template v-if="vitrina.items_count"> · {{ $t("vitrina.itemsCount", vitrina.items_count) }}</template>
-                  </span>
-                  <span v-if="vitrina.description" class="block mt-1 text-xs leading-snug line-clamp-2">{{ vitrina.description }}</span>
+                  <span class="block text-[15px] font-semibold">{{ $t("services.ctaTitle") }}</span>
+                  <span class="block mt-0.5 text-[13px] text-(--z-muted-text) leading-snug">{{ $t("services.ctaText") }}</span>
                </span>
-               <ChevronRight class="size-4 shrink-0 text-(--z-muted-text)" />
-            </RouterLink>
+               <RouterLink :to="{ name: 'my-vitrina' }" class="cta-button">
+                  {{ summary?.vitrina ? $t("vitrina.mine") : $t("profile.tiles.vitrinaCreate") }}
+               </RouterLink>
+            </div>
          </div>
-
-         <div v-else class="py-14 flex flex-col items-center text-center">
-            <Store class="size-10 text-(--z-muted-text) mb-3" />
-            <p class="text-sm font-medium">{{ $t("vitrina.empty") }}</p>
-         </div>
-
-         <!-- O'z vitrinangizni oching: biznes egalari uchun taklif -->
-         <RouterLink :to="{ name: 'my-vitrina' }" class="cta mt-5">
-            <span class="cta-icon"><Sparkles class="size-5" /></span>
-            <span class="grow">
-               <span class="block text-sm font-semibold">{{ $t("vitrina.ctaTitle") }}</span>
-               <span class="block text-xs text-(--z-muted-text) leading-snug">{{ $t("vitrina.ctaText") }}</span>
-            </span>
-            <ChevronRight class="size-4 text-(--z-muted-text)" />
-         </RouterLink>
       </template>
    </NavigationPageDecorator>
 </template>
 
 <script setup lang="ts">
-import PageBackButton from "@/layouts/PageBackButton.vue";
 import { computed, onMounted, ref, watch } from "vue";
-import { ChevronRight, Sparkles, Store } from "lucide-vue-next";
+import { useRoute, useRouter } from "vue-router";
+import { Store } from "lucide-vue-next";
+import PageBackButton from "@/layouts/PageBackButton.vue";
 import NavigationPageDecorator from "@/layouts/NavigationPageDecorator.vue";
+import CityButton from "@/features/district/CityButton.vue";
+import VitrinaRow from "@/features/vitrina/VitrinaRow.vue";
+import { useCityPicker } from "@/features/district/useCityPicker";
+import { useProfileSummary } from "@/features/profile/useProfileSummary";
+import { VITRINA_TYPE_KEYS } from "@/features/vitrina/vitrinaKit";
 import VitrinaRepo from "@shared/entities/Vitrina/VitrinaRepo";
 import { useAuth } from "@shared/store/useAuth";
 import type { IVitrina, VitrinaType } from "@shared/types";
-import VitrinaAvatar from "@/features/vitrina/VitrinaAvatar.vue";
-import VitrinaVerified from "@/features/vitrina/VitrinaVerified.vue";
-import { VITRINA_TYPES, VITRINA_TYPE_KEYS } from "@/features/vitrina/vitrinaKit";
 
+const route = useRoute();
+const router = useRouter();
 const authStore = useAuth();
+const { select } = useCityPicker();
+const { summary } = useProfileSummary();
 
-const vitrinas = ref<IVitrina[]>([]);
+// ?type=menu — bosh sahifadagi tezkor yo'nalishlar shu yerga olib keladi
+const initialType = String(route.query.type ?? "");
+const type = ref<VitrinaType | null>((VITRINA_TYPE_KEYS as string[]).includes(initialType) ? (initialType as VitrinaType) : null);
+watch(type, (value) => router.replace({ query: { ...route.query, type: value ?? undefined } }));
+
+/** cityList — tanlangan shahar (+ butun viloyat), allList — hamma shaharlar; turi bo'yicha saralash shu yerda */
+const cityList = ref<IVitrina[] | null>(null);
+const allList = ref<IVitrina[] | null>(null);
 const isLoading = ref(false);
-const type = ref<VitrinaType | null>(null);
-const cityName = computed(() => authStore.user?.active_district?.name ?? null);
+
+const cityId = computed(() => authStore.user?.active_district_id || null);
+
+const visible = computed(() => (cityList.value ?? []).filter((vitrina) => !type.value || vitrina.type === type.value));
+
+const typeCounts = computed(() => {
+   const result: Partial<Record<VitrinaType, number>> = {};
+   for (const vitrina of cityList.value ?? []) result[vitrina.type] = (result[vitrina.type] ?? 0) + 1;
+   return result;
+});
+
+const othersCount = computed(() => {
+   if (!cityId.value || !allList.value || !cityList.value) return 0;
+   const ofType = (list: IVitrina[]) => list.filter((vitrina) => !type.value || vitrina.type === type.value).length;
+   return Math.max(0, ofType(allList.value) - ofType(cityList.value));
+});
 
 let lastRequest = 0;
 async function load() {
    const requestId = ++lastRequest;
    isLoading.value = true;
    try {
-      const { data } = await VitrinaRepo.index({ city_id: authStore.user?.active_district_id, type: type.value });
-      if (requestId === lastRequest) vitrinas.value = data;
+      const [city, all] = await Promise.all([
+         VitrinaRepo.index({ city_id: cityId.value }),
+         // Shahar tanlanmagan bo'lsa ikkalasi bir xil — ikkinchi so'rov shart emas
+         cityId.value ? VitrinaRepo.index() : null,
+      ]);
+      if (requestId !== lastRequest) return;
+      cityList.value = city.data;
+      allList.value = all?.data ?? city.data;
    } catch (error) {
-      console.error("Vitrinalar yuklanmadi.", error);
+      console.error("Xizmatlar yuklanmadi.", error);
+      cityList.value ??= [];
    } finally {
       if (requestId === lastRequest) isLoading.value = false;
    }
 }
 
-watch(type, load);
+async function showWholeRegion() {
+   try {
+      await select(0);
+   } catch (error) {
+      console.error("Shahar almashmadi.", error);
+   }
+}
+
+watch(cityId, load);
 onMounted(load);
 </script>
 
 <style scoped>
-.type-chips {
-   display: flex;
-   gap: 0.5rem;
-   margin-inline: -1rem;
-   padding-inline: 1rem;
-   overflow-x: auto;
-   scrollbar-width: none;
-
-   &::-webkit-scrollbar {
-      display: none;
-   }
-}
-
-.type-chip {
+.chip {
    display: inline-flex;
-   height: 2.125rem;
+   height: 2.5rem;
    flex-shrink: 0;
    align-items: center;
-   gap: 0.375rem;
+   gap: 0.25rem;
+   padding: 0 0.875rem;
    border: 1px solid var(--z-border);
    border-radius: 999px;
    background: var(--z-card);
-   padding: 0 0.875rem;
-   font-size: 0.8125rem;
-   font-weight: 500;
+   font-size: 13px;
+   font-weight: 600;
    white-space: nowrap;
    cursor: pointer;
+   transition:
+      background-color 150ms ease-out,
+      color 150ms ease-out,
+      transform 150ms ease-out;
+
+   &:active {
+      transform: scale(0.97);
+   }
 
    &.is-active {
       border-color: var(--z-primary);
@@ -146,18 +173,25 @@ onMounted(load);
    }
 }
 
-.vitrina-card,
-.cta {
+.card {
+   overflow: hidden;
+   border: 1px solid var(--z-border);
+   border-radius: 16px;
+   background: var(--z-card);
+}
+
+.others {
    display: flex;
+   min-height: 3rem;
    align-items: center;
    gap: 0.75rem;
-   border: 1px solid var(--z-glass-border);
-   border-radius: var(--z-rounded);
-   background: var(--z-card);
-   box-shadow: var(--z-glass-edge, none);
-   padding: 0.75rem;
-   color: var(--z-foreground);
-   transition: transform var(--duration) var(--ease-soft);
+   padding: 0 1rem;
+   border-radius: 14px;
+   background: var(--z-secondary);
+   color: var(--z-muted-text);
+   font-size: 13px;
+   cursor: pointer;
+   transition: transform 150ms ease-out;
 
    &:active {
       transform: scale(0.98);
@@ -165,17 +199,30 @@ onMounted(load);
 }
 
 .cta {
-   border-style: dashed;
+   display: flex;
+   align-items: center;
+   gap: 0.75rem;
+   padding: 1rem;
+   border: 1.5px dashed var(--z-border);
+   border-radius: 16px;
 }
 
-.cta-icon {
-   display: grid;
-   width: 2.5rem;
+.cta-button {
+   display: inline-flex;
    height: 2.5rem;
    flex-shrink: 0;
-   place-items: center;
+   align-items: center;
+   padding: 0 1rem;
    border-radius: 999px;
-   background: color-mix(in srgb, var(--z-primary) 14%, transparent);
-   color: var(--z-primary);
+   background: var(--z-primary);
+   color: var(--z-primary-foreground);
+   font-size: 13px;
+   font-weight: 600;
+   white-space: nowrap;
+   transition: transform 150ms ease-out;
+
+   &:active {
+      transform: scale(0.97);
+   }
 }
 </style>

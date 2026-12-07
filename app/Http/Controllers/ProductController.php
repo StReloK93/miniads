@@ -127,7 +127,8 @@ class ProductController extends Controller
             ->when(auth()->user()?->active_district_id, fn ($q, int $cityId) => ProductFilters::inCity($q, $cityId))
             ->latest('published_at')
             ->latest('id')
-            ->take(3)
+            // Gorizontal lenta: bir nechta karta
+            ->take(8)
             ->get();
 
         $product->setRelation('similar_products', $similarProducts);
@@ -145,6 +146,9 @@ class ProductController extends Controller
             ->get();
 
         $product->setRelation('seller_products', $sellerProducts);
+        // "Hammasi · N": sotuvchining jami faol e'lonlari (shu e'londan tashqari)
+        $product->setAttribute('seller_products_count', $product->is_bot ? 0 : Product::query()->setEagerLoads([])
+            ->active()->where('user_id', $product->user_id)->whereKeyNot($product->id)->count());
 
         // "Sotuvchining vitrinasi bor" — faqat tasdiqlangani; bot e'lonlari turli odamlarniki
         $product->setRelation('seller_vitrina', $product->is_bot ? null : Vitrina::approved()
@@ -180,10 +184,45 @@ class ProductController extends Controller
             'favorites as is_favorite' => fn($q) => $q->where('user_id', auth()->id())
         ])
             ->when(auth()->user()?->active_district_id, fn ($q, int $cityId) => ProductFilters::inCity($q, $cityId))
+            // "E'lonlar" sahifasidagi bo'lim chiplari: root_category_id (va boshqa ro'yxat filtrlari)
+            ->tap(fn ($q) => ProductFilters::apply($q, $request))
             ->active()
             ->latest('published_at')
             ->latest('id')
             ->paginate($perPage);
+    }
+
+    /**
+     * Bosh sahifadagi qatnovlar qatori: oxirgi 24 soatda joylangan faol yo'lovchi/haydovchi e'lonlari soni
+     * va eng yangisi (qayerdan → qayerga, jo'nash vaqti). Kategoriya bo'lmasa — null.
+     */
+    public function trips(Request $request)
+    {
+        $categoryId = Category::tripsCategoryId();
+        if (!$categoryId) {
+            return response()->json(null);
+        }
+
+        $query = Product::query()->setEagerLoads([])
+            ->where('category_id', $categoryId)
+            ->active()
+            ->where('published_at', '>=', now()->subDay())
+            ->when(auth()->user()?->active_district_id, fn ($q, int $cityId) => ProductFilters::inCity($q, $cityId));
+
+        $latest = (clone $query)->with('parameter_values.parameter')->latest('published_at')->first();
+        $value = fn (string $title) => $latest?->parameter_values
+            ->first(fn ($item) => $item->parameter?->title === $title)?->display_value;
+
+        return response()->json([
+            'category_id' => $categoryId,
+            'count' => (clone $query)->count(),
+            'latest' => $latest ? [
+                'id' => $latest->id,
+                'from' => $value('Qayerdan'),
+                'to' => $value('Qayerga'),
+                'time' => $value("Jo'nash vaqti"),
+            ] : null,
+        ]);
     }
 
     public function latestTen(Request $request)
@@ -253,6 +292,12 @@ class ProductController extends Controller
             return response()->json(['message' => 'Unauthorized'], 403);
         }
         $this->abortIfBlocked($request);
+
+        // "Ko'tarish" (faol e'lonni lenta boshiga chiqarish) — kuniga bir marta; tugagan e'lonni tiklash cheklanmaydi
+        $isActive = $product->isPermanent() || ($product->expires_at && \Illuminate\Support\Carbon::parse($product->expires_at)->isFuture());
+        if ($isActive && $product->published_at && $product->published_at->gt(now()->subDay())) {
+            return response()->json(['message' => __('messages.bump_too_soon')], 429);
+        }
 
         $this->productService->activate($product);
 

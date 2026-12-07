@@ -39,6 +39,9 @@ const ru: MessageSchema = {
       myAds: "Мои",
       favorites: "Избранное",
       profile: "Профиль",
+      ads: "Объявления",
+      services: "Услуги",
+      alertHint: "Есть что-то, требующее внимания",
    },
    auth: {
       login: "Вход",
@@ -60,6 +63,42 @@ const ru: MessageSchema = {
       myAdsHint: "Войдите через Telegram, чтобы просматривать, редактировать и удалять свои объявления.",
       blockedTitle: "Аккаунт заблокирован",
       blockedText: "Администратор ограничил публикацию объявлений. Просмотр и поиск по-прежнему доступны.",
+   },
+   home: {
+      title: "Объявления Навои",
+      searchPlaceholder: "Мастер, кафе, объявление…",
+      services: "Услуги: {city}",
+      ads: "Объявления: {city}",
+      tripsToday: "Сегодня {n} поездка | Сегодня {n} поездки | Сегодня {n} поездок",
+   },
+   city: {
+      change: "Город: {city}. Изменить",
+      counts: "{ads} объявл. · {services} услуг",
+   },
+   services: {
+      types: "Виды услуг",
+      open: "Открыто",
+      closed: "Закрыто",
+      call: "Позвонить: {name}",
+      kinds: {
+         shop: "Магазин",
+         menu: "Кафе",
+         portfolio: "Мастер",
+         pricelist: "Услуги",
+         realty: "Недвижимость",
+      },
+      kindsPlural: {
+         shop: "Магазины",
+         menu: "Кафе",
+         portfolio: "Мастера",
+         pricelist: "Красота и услуги",
+         realty: "Недвижимость",
+      },
+      empty: "Здесь пока нет услуг",
+      others: "В других городах ещё {n}",
+      show: "Показать",
+      ctaTitle: "Оказываете услуги?",
+      ctaText: "Откройте витрину — клиент позвонит сам",
    },
    district: {
       choose: "Выберите город",
@@ -103,6 +142,7 @@ const ru: MessageSchema = {
       relatedMore: "Ещё объявления по слову «{terms}»",
    },
    vitrina: {
+      addProduct: "Добавить товар",
       title: "Витрины",
       subtitle: "Магазины, меню, мастера и риелторы",
       inCity: "{city} и вся область",
@@ -303,6 +343,9 @@ const ru: MessageSchema = {
       params: "+{n} парам.",
    },
    product: {
+      write: "Написать",
+      note: "Описание",
+      sellerOther: "Другие объявления: {name}",
       photo: "Фото объявления",
       photos: "Смотреть фото",
       noPhoto: "Без фото",
@@ -333,6 +376,9 @@ const ru: MessageSchema = {
       error: "Не удалось отправить. Попробуйте ещё раз.",
    },
    myAds: {
+      edit: "Изменить",
+      extendFor: "Продлить на {n} дн.",
+      bump: "Поднять",
       ownerBot: "Telegram-ассистент",
       ownerMe: "Мои",
       title: "Мои объявления",
@@ -365,6 +411,7 @@ const ru: MessageSchema = {
       deleteForever: "Удалить навсегда",
    },
    listing: {
+      endsTomorrow: "Истекает завтра",
       expired: "Срок истёк",
       endsToday: "Истекает сегодня",
       daysLeft: "Остался {n} день | Осталось {n} дня | Осталось {n} дней",
@@ -376,6 +423,7 @@ const ru: MessageSchema = {
       emptyHint: "Отмечайте объявления сердечком — они сохранятся здесь.",
    },
    create: {
+      post: "Разместить",
       step: "Шаг {n}",
       chooseCategory: "Выберите рубрику",
       details: "Данные объявления",
@@ -451,6 +499,7 @@ const ru: MessageSchema = {
       telegramOnlyNote: "Номер не показывается, покупатели напишут только в Telegram",
    },
    imageField: {
+      add: "Добавить",
       selected: "Выбранное фото",
       remove: "Удалить фото",
       main: "Главное",
@@ -467,6 +516,7 @@ const ru: MessageSchema = {
       right: "Вправо",
    },
    profile: {
+      expiringNotice: "Срок {n} объявления истекает в течение 2 дней | Срок {n} объявлений истекает в течение 2 дней | Срок {n} объявлений истекает в течение 2 дней",
       noUsername: "Username в Telegram не задан",
       activeAds: "{n} активное объявление | {n} активных объявления | {n} активных объявлений",
       savedSearches: "Мои подписки",
@@ -491,6 +541,19 @@ const ru: MessageSchema = {
       logout: "Выйти из аккаунта",
       logoutText: "Точно выйти? Чтобы войти снова, понадобится авторизация через Telegram.",
       logoutConfirm: "Выйти",
+      messages: "Уведомления",
+      tiles: {
+         myAds: "Мои объявления",
+         adsActive: "{n} активное | {n} активных | {n} активных",
+         expiring: "Есть объявления, срок которых истекает",
+         favorites: "Избранное",
+         favoritesCount: "{n} шт.",
+         vitrina: "Моя витрина",
+         vitrinaOpen: "Открыта",
+         vitrinaPending: "На проверке",
+         vitrinaRejected: "Отклонена",
+         vitrinaCreate: "Открыть витрину",
+      },
    },
    help: {
       title: "Как это работает?",

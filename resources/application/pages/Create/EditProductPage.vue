@@ -7,12 +7,11 @@
          :submit-label="$t('create.update')"
          @submitted="onSubmit"
       >
+         <template #back>
+            <PageBackButton :fallback="{ name: 'my-ads' }" />
+         </template>
          <template #heading>
-            <div class="flex items-center gap-2 mb-1">
-               <PageBackButton :fallback="{ name: 'my-ads' }" />
-               <h3 class="font-extrabold text-xl">{{ $t("create.editTitle") }}</h3>
-            </div>
-            <p class="title text-xs mb-4">{{ $t("create.details") }}</p>
+            <p class="mt-0.5 text-[13px] text-(--z-muted-text)">{{ $t("create.editTitle") }}</p>
          </template>
       </ProductFormShell>
    </section>

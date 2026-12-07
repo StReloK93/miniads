@@ -2,8 +2,9 @@
    <NavigationPageDecorator :header-class="['border-b', 'border-(--z-border)']">
       <template #header>
          <aside class="mb-4">
-            <div class="flex items-center justify-between mb-2">
-               <h3 class="font-bold text-xl">{{ $t("common.favorites") }}</h3>
+            <div class="flex items-center gap-1 mb-2">
+               <PageBackButton :fallback="{ name: 'profile' }" />
+               <h1 class="font-bold text-[20px]">{{ $t("common.favorites") }}</h1>
             </div>
             <p class="text-sm text-(--z-muted-text)">
                <template v-if="favorites">{{ $t("favorites.count", favorites.length) }}</template>
@@ -36,6 +37,7 @@
 import ProductCardSkeleton from "@/features/product/ProductCardSkeleton.vue";
 import ProductCard from "@/features/product/ProductCard.vue";
 import NavigationPageDecorator from "@/layouts/NavigationPageDecorator.vue";
+import PageBackButton from "@/layouts/PageBackButton.vue";
 import { preloadImages } from "@shared/modules/helpers";
 import { useFetchDecorator } from "@shared/composables/useFetch";
 import FavoriteRepo from "@shared/entities/Favorite/FavoriteRepo";

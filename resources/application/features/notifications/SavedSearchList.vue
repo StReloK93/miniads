@@ -1,7 +1,7 @@
 <template>
    <!-- Kuzatuvlarim: bosilsa qidiruv ochiladi; o'ngda pauza va o'chirish -->
    <div>
-      <ul v-if="items?.length" class="bg-(--z-card) border border-(--z-border) rounded-(--z-rounded) overflow-hidden divide-y divide-(--z-border)">
+      <ul v-if="items?.length" class="bg-(--z-card) border border-(--z-border) rounded-[16px] overflow-hidden divide-y divide-(--z-border)">
          <li v-for="item in items" :key="item.id" class="flex items-center gap-2 pl-4 pr-2 min-h-14">
             <button
                type="button"
@@ -16,7 +16,7 @@
             </button>
             <button
                type="button"
-               class="size-9 shrink-0 grid place-items-center rounded-full text-(--z-muted-text) cursor-pointer active:bg-(--z-muted)"
+               class="size-10 shrink-0 grid place-items-center rounded-full text-(--z-muted-text) cursor-pointer transition-colors duration-150 ease-out active:bg-(--z-muted)"
                :aria-label="item.is_paused ? $t('watch.resume') : $t('watch.pause')"
                :disabled="busyId === item.id"
                @click="togglePause(item)"
@@ -25,7 +25,7 @@
             </button>
             <button
                type="button"
-               class="size-9 shrink-0 grid place-items-center rounded-full text-(--z-muted-text) cursor-pointer active:bg-(--z-muted)"
+               class="size-10 shrink-0 grid place-items-center rounded-full text-(--z-muted-text) cursor-pointer transition-colors duration-150 ease-out active:bg-(--z-muted)"
                :aria-label="$t('common.delete')"
                :disabled="busyId === item.id"
                @click="removeItem(item)"
@@ -35,12 +35,12 @@
          </li>
       </ul>
 
-      <div v-else-if="items" class="bg-(--z-card) border border-(--z-border) rounded-(--z-rounded) overflow-hidden px-4 py-4 flex gap-3 items-start">
+      <div v-else-if="items" class="bg-(--z-card) border border-(--z-border) rounded-[16px] overflow-hidden px-4 py-4 flex gap-3 items-start">
          <BellRing class="size-5 shrink-0 mt-0.5 text-(--z-muted-text)" />
          <p class="text-sm text-(--z-muted-text) leading-snug">{{ $t("watch.empty") }}</p>
       </div>
 
-      <div v-else class="bg-(--z-card) border border-(--z-border) rounded-(--z-rounded) overflow-hidden h-14 skeleton" />
+      <div v-else class="bg-(--z-card) border border-(--z-border) rounded-[16px] overflow-hidden h-14 skeleton" />
    </div>
 </template>
 

@@ -3,15 +3,17 @@
    <BlockedNotice v-if="authStore.user?.blocked_at && authStore.user.role !== 'admin'" />
    <main v-else-if="category" class="h-full flex flex-col">
       <aside class="-mx-4 px-4 pb-3 border-b border-(--z-border)">
+         <!-- Sarlavha: "Bo'lim · Ichki bo'lim", o'ngda sahifa amallari (masalan shahar tanlash) -->
+         <div class="flex items-center justify-between gap-3 min-h-10">
+            <div class="flex items-center gap-1 min-w-0">
+               <slot name="back" />
+               <h1 class="text-[18px] font-bold leading-tight truncate">{{ title }}</h1>
+            </div>
+            <slot name="actions" />
+         </div>
          <!-- Input fokus olganda klaviaturaga joy bo'shatish uchun yig'iladi -->
-         <main :class="[hasFocusedInput ? 'max-h-0' : 'max-h-40']" class="transition-all overflow-hidden">
+         <main :class="[hasFocusedInput ? 'max-h-0' : 'max-h-40']" class="transition-all duration-200 ease-out overflow-hidden">
             <slot name="heading" />
-         </main>
-
-         <main class="flex gap-1 items-center">
-            <span v-for="(item, index) in breadcrumb" :key="item.id" class="text-sm font-bold">
-               <ChevronRight v-if="index" class="size-3 font-semibold inline" /> {{ item.name }}
-            </span>
          </main>
       </aside>
 
@@ -21,14 +23,15 @@
          :input-configs="inputs"
          :submit-label="submitLabel"
          @submit="emit('submitted')"
-      />
+      >
+         <template v-if="$slots['footer-note']" #footer-note><slot name="footer-note" /></template>
+      </BaseForm>
    </main>
    <ProductFormSkeleton v-else class="h-full" />
 </template>
 
 <script setup lang="ts">
 import { computed } from "vue";
-import { ChevronRight } from "lucide-vue-next";
 import BaseForm from "@shared/ui/BaseForm.vue";
 import { buildBreadcrumb } from "@shared/modules/helpers";
 import { useFocusedInput } from "@shared/composables/useFocusInput";
@@ -53,5 +56,11 @@ const emit = defineEmits<{ (e: "submitted"): void }>();
 
 const authStore = useAuth();
 const { hasFocusedInput } = useFocusedInput();
-const breadcrumb = computed(() => buildBreadcrumb(props.category));
+// Oxirgi ikki daraja: "Avto · Yengil avtomobillar"
+const title = computed(() =>
+   buildBreadcrumb(props.category)
+      .slice(-2)
+      .map((item) => item.name)
+      .join(" · "),
+);
 </script>

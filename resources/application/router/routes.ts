@@ -26,6 +26,8 @@ export const routes: RouteRecordRaw[] = [
          },
          { path: "favorites", component: () => import("@pages/FavoritePage.vue"), name: "favorites" },
          { path: "vitrinas", component: () => import("@pages/VitrinasPage.vue"), name: "vitrinas" },
+         // "E'lonlar" tabi: qidiruv, bo'lim chiplari (?category=<root id>), lenta
+         { path: "ads", component: () => import("@pages/AdsPage.vue"), name: "ads" },
       ],
    },
    {

@@ -1,5 +1,11 @@
 import { api } from "@shared/composables/useFetch";
 import { IAiDraftResponse, IPaginatedResponse, IProduct, IProductPayload, ISearchResult } from "@shared/types";
+
+export interface ITripsSummary {
+   category_id: number;
+   count: number;
+   latest: { id: number; from: string | null; to: string | null; time: string | null } | null;
+}
 const baseURL = "products";
 
 export default {
@@ -34,10 +40,15 @@ export default {
          },
       });
    },
-   feed(page: number = 1, perPage: number = 12) {
+   /** params — qo'shimcha filtrlar (root_category_id va boshqalar, ProductFilters) */
+   feed(page: number = 1, perPage: number = 12, params: Record<string, unknown> = {}) {
       return api.get<IPaginatedResponse<IProduct>>(`${baseURL}/custom/feed`, {
-         params: { page, per_page: perPage },
+         params: { ...params, page, per_page: perPage },
       });
+   },
+   /** Bosh sahifadagi qatnovlar qatori: oxirgi 24 soat; bo'lim yo'q bo'lsa null */
+   trips() {
+      return api.get<ITripsSummary | null>(`${baseURL}/custom/trips`);
    },
    latestTen() {
       return api.get<IProduct[]>(`${baseURL}/custom/latest_ten`);

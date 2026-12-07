@@ -4,6 +4,7 @@
 return [
     'ad_created' => "E'lon joylandi!",
     'ad_updated' => "E'lon yangilandi!",
+    'bump_too_soon' => "E'lonni kuniga bir marta ko'tarish mumkin.",
     'ad_activated' => "E'lon faollashtirildi!",
     'ad_deactivated' => "E'lon to'xtatildi.",
     'ad_deleted' => "E'lon o'chirildi.",

@@ -40,6 +40,7 @@ Route::middleware(OptionalSanctumAuth::class)->controller(App\Http\Controllers\P
     Route::get('/products/custom/latest_ten', 'latestTen');
     Route::get('/products/custom/search', 'search');
     Route::get('/products/custom/count', 'count');
+    Route::get('/products/custom/trips', 'trips');
     Route::get('/products/{id}', 'show')->whereNumber('id');
 });
 // Qidiruv statistikasi (mehmonlar ham): ilova so'rov "o'rnashgan"da bir marta yuboradi
@@ -55,6 +56,7 @@ Route::apiResource('categories', App\Http\Controllers\CategoryController::class)
 Route::apiResource('parameters', App\Http\Controllers\ParameterController::class)->only('index', 'show');
 Route::get('categories/{category}/parameters', [App\Http\Controllers\CategoryParameterController::class, 'index']);
 Route::get('districts', [App\Http\Controllers\DistrictController::class, 'index']);
+Route::get('districts/counts', [App\Http\Controllers\DistrictController::class, 'counts']);
 // Vitrinalar: katalog va sahifa hammaga ochiq (egasi o'zining tasdiqlanmaganini ham ko'radi)
 Route::middleware(OptionalSanctumAuth::class)->controller(App\Http\Controllers\VitrinaController::class)->group(function () {
     Route::get('/vitrinas', 'index');

@@ -21,10 +21,9 @@
       >
          <!-- Server rad etsa (bloklangan, validatsiya, tarmoq) — jim qolmaymiz -->
          <p v-if="submitError" class="text-sm text-(--z-danger) text-center" role="alert">{{ submitError }}</p>
+         <!-- Tugma ustidagi izoh (masalan "E'lon 7 kun turadi va kanalga ham chiqadi") -->
+         <slot name="footer-note" />
          <BaseButton type="submit" class="w-full" :loading="buttonLoader">
-            <template #icon>
-               <CheckCircle class="w-5 h-5 mr-2" />
-            </template>
             {{ submitLabel }}
          </BaseButton>
          <!-- <p class="text-xs px-4 leading-4.5 text-center text-(--z-muted-text)">
@@ -54,7 +53,7 @@ import BaseFormFields from "@shared/ui/BaseFormFields.vue";
 import { toTypedSchema } from "@vee-validate/zod";
 import type { InputConfig } from "@shared/types";
 import { z } from "zod";
-import { CheckCircle, ChevronRight } from "lucide-vue-next";
+import { ChevronRight } from "lucide-vue-next";
 import { t } from "@shared/i18n";
 import { reportRequestError } from "@shared/modules/clientErrors";
 

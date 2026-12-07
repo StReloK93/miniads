@@ -5,6 +5,8 @@ use Illuminate\Support\Facades\Cache;
 
 use Illuminate\Http\Request;
 use App\Models\District;
+use App\Models\Product;
+use App\Models\Vitrina;
 class DistrictController extends Controller
 {
 
@@ -19,6 +21,30 @@ class DistrictController extends Controller
             'id' => 0,
             'name' => __('messages.all_cities'),
         ])->values();
+    }
+
+    /**
+     * Shahar tanlash oynasi: har bir shahar bo'yicha faol e'lonlar va tasdiqlangan vitrinalar soni.
+     * Butun viloyatga qo'yilganlar (district_id = null) har bir shaharda ko'rinadi — "0" kalitida alohida.
+     */
+    public function counts()
+    {
+        return Cache::remember('districts:counts:v' . Product::countsVersion(), now()->addMinutes(5), function () {
+            $ads = Product::query()->setEagerLoads([])->active()
+                ->selectRaw('COALESCE(district_id, 0) as district, COUNT(*) as total')
+                ->groupBy('district')->pluck('total', 'district');
+            $vitrinas = Vitrina::approved()->setEagerLoads([])
+                ->selectRaw('COALESCE(district_id, 0) as district, COUNT(*) as total')
+                ->groupBy('district')->pluck('total', 'district');
+
+            $result = [];
+            foreach ($ads->keys()->merge($vitrinas->keys())->unique() as $id) {
+                $result[$id] = ['ads' => (int) ($ads[$id] ?? 0), 'vitrinas' => (int) ($vitrinas[$id] ?? 0)];
+            }
+
+            // Obyekt: kalitlar ketma-ket bo'lsa ham JSON massiv bo'lib ketmasin
+            return (object) $result;
+        });
     }
 
     public function store(Request $request)

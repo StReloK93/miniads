@@ -4,7 +4,10 @@
          <!-- Bosh sahifa uslubida: qutilarsiz, yengil sarlavha + bir qator statistika -->
          <div class="flex items-start justify-between gap-3 mb-3">
             <div class="min-w-0">
-               <h3 class="font-bold text-xl">{{ $t("myAds.title") }}</h3>
+               <div class="flex items-center gap-1">
+                  <PageBackButton :fallback="{ name: 'profile' }" />
+                  <h1 class="font-bold text-[20px]">{{ $t("myAds.title") }}</h1>
+               </div>
                <!-- Yuklanguncha "0 marta" deb yolg'on raqam ko'rsatmaymiz -->
                <p class="mt-0.5 inline-flex items-center gap-1 text-xs text-(--z-muted-text) tabular-nums">
                   <Eye class="size-3.5" />
@@ -33,24 +36,28 @@
             </button>
          </div>
 
-         <!-- Holat chiplari (bosh sahifadagi bo'lim chiplari kabi) + saralash -->
+         <!-- Faol / O'chiq — segment; o'ngda saralash -->
          <nav class="flex items-center gap-2 pb-3">
-            <button
-               v-for="(tab, index) in tabs"
-               :key="tab.label"
-               type="button"
-               class="my-chip"
-               :class="{ 'is-active': activeTab === index }"
-               @click="activeTab = index"
-            >
-               {{ $t(tab.label) }}
-               <span class="my-chip-count">{{ products ? tab.count : "·" }}</span>
-            </button>
+            <div class="segment" role="tablist">
+               <button
+                  v-for="(tab, index) in tabs"
+                  :key="tab.label"
+                  type="button"
+                  role="tab"
+                  :aria-selected="activeTab === index"
+                  class="segment-item"
+                  :class="{ 'is-active': activeTab === index }"
+                  @click="activeTab = index"
+               >
+                  {{ $t(tab.label) }}
+                  <span class="opacity-60 tabular-nums">{{ products ? tab.count : "·" }}</span>
+               </button>
+            </div>
 
             <button
                v-if="currentList.length > 1"
                type="button"
-               class="ml-auto inline-flex items-center gap-1 h-9 text-xs font-medium text-(--z-muted-text) cursor-pointer"
+               class="ml-auto inline-flex items-center gap-1 min-h-10 px-1 text-[12px] font-medium text-(--z-muted-text) cursor-pointer"
                @click="nextSort"
             >
                <ArrowDownUp class="size-3.5" />
@@ -117,6 +124,11 @@
             {{ $t("myAds.expiring", expiringCount) }}
          </button>
 
+         <!-- Ko'tarish rad etilsa (kuniga bir marta) — qisqa xabar -->
+         <Transition name="fade">
+            <p v-if="notice" class="mb-3 rounded-[14px] bg-(--z-secondary) px-3 py-2.5 text-[13px]" role="status">{{ notice }}</p>
+         </Transition>
+
          <!-- Ko'p e'loni borlar uchun: nom bo'yicha qidirish -->
          <label v-if="currentList.length > 5 || searchText" class="field gap-2 mb-3">
             <Search class="size-4 shrink-0 text-(--z-muted-text)" />
@@ -143,6 +155,7 @@
                   @activate="activateProduct"
                   @delete="deleteProduct"
                   @extend="extendProduct"
+                  @bump="extendProduct"
                />
             </div>
 
@@ -175,6 +188,8 @@
 import ProductCardSkeleton from "@/features/product/ProductCardSkeleton.vue";
 import ProfileProductCard from "@/features/profile/ProfileProductCard.vue";
 import NavigationPageDecorator from "@/layouts/NavigationPageDecorator.vue";
+import PageBackButton from "@/layouts/PageBackButton.vue";
+import { useProfileSummary } from "@/features/profile/useProfileSummary";
 import ProductRepo from "@shared/entities/Product/ProductRepo";
 
 import BaseModal from "@shared/ui/BaseModal.vue";
@@ -324,12 +339,25 @@ function activateProduct(product: IProduct) {
 // Uzaytirish tasdiqsiz: zararsiz amal, natija kartada darhol ko'rinadi ("30 kun qoldi")
 const extendingId = ref<number | null>(null);
 
+const notice = ref("");
+let noticeTimer: ReturnType<typeof setTimeout> | null = null;
+
+function showNotice(text: string) {
+   notice.value = text;
+   if (noticeTimer) clearTimeout(noticeTimer);
+   noticeTimer = setTimeout(() => (notice.value = ""), 3500);
+}
+
+/** Uzaytirish va ko'tarish — bitta amal: muddat yangilanadi, e'lon lenta boshiga chiqadi */
 async function extendProduct(product: IProduct) {
    if (extendingId.value) return;
    extendingId.value = product.id;
    try {
       await ProductRepo.activate(product.id);
       await reload();
+      useProfileSummary().load();
+   } catch (error: any) {
+      showNotice(error?.response?.data?.message || t("common.saveError"));
    } finally {
       extendingId.value = null;
    }
@@ -379,48 +407,42 @@ onMounted(reload);
 
 <style scoped>
 /* Bosh sahifadagi bo'lim chiplari bilan bir xil shakl; faoli — to'q */
-.my-chip {
+.segment {
    display: inline-flex;
-   height: 2.25rem;
+   gap: 0.25rem;
+   padding: 0.25rem;
+   border-radius: 999px;
+   background: var(--z-secondary);
+}
+
+.segment-item {
+   display: inline-flex;
+   height: 2.5rem;
    align-items: center;
    gap: 0.375rem;
-   border: 1px solid var(--z-glass-border);
+   padding: 0 1rem;
    border-radius: 999px;
-   background: var(--z-card);
-   box-shadow: var(--z-glass-edge, none);
-   padding: 0 0.5rem 0 0.875rem;
-   color: var(--z-foreground);
-   font-size: 0.8125rem;
-   font-weight: 500;
+   color: var(--z-muted-text);
+   font-size: 13px;
+   font-weight: 600;
    cursor: pointer;
    transition:
-      background-color var(--duration) var(--ease-soft),
-      color var(--duration) var(--ease-soft),
-      transform var(--duration) var(--ease-soft);
+      background-color 150ms ease-out,
+      color 150ms ease-out;
 
-   &:active {
-      transform: scale(0.96);
-   }
-
-   /* Faolda shisha qirrasi (ustki oq chiziq) yo'q: to'q fonda "qora-oq-qora" chiziq bo'lib ko'rinardi */
    &.is-active {
-      border-color: transparent;
-      background: var(--z-primary);
-      box-shadow: 0 4px 12px -6px color-mix(in srgb, var(--z-primary) 60%, transparent);
-      color: var(--z-primary-foreground);
+      background: var(--z-card);
+      color: var(--z-foreground);
+      box-shadow: 0 1px 3px rgb(15 23 42 / 0.1);
    }
 }
 
-.my-chip-count {
-   display: grid;
-   min-width: 1.375rem;
-   height: 1.375rem;
-   place-items: center;
-   border-radius: 999px;
-   background: color-mix(in srgb, currentColor 12%, transparent);
-   padding: 0 0.35rem;
-   font-size: 0.6875rem;
-   font-weight: 700;
-   font-variant-numeric: tabular-nums;
+.fade-enter-active,
+.fade-leave-active {
+   transition: opacity 200ms ease-out;
+}
+.fade-enter-from,
+.fade-leave-to {
+   opacity: 0;
 }
 </style>

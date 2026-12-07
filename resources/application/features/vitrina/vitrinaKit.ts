@@ -55,3 +55,17 @@ export function openUrl(url: string) {
    if (isTMA()) postEvent("web_app_open_link", { url });
    else window.open(url, "_blank", "noopener");
 }
+
+/**
+ * Ish vaqti ("09:00–18:00", FieldTimeRange) bo'yicha hozir ochiqmi. Tungi oraliq (22:00–02:00) ham hisoblanadi.
+ * null — ish vaqti yozilmagan yoki tushunarsiz.
+ */
+export function openState(workHours: string | null | undefined, now = new Date()): "open" | "closed" | null {
+   const match = workHours?.match(/(\d{1,2}):(\d{2})\s*[–—-]\s*(\d{1,2}):(\d{2})/);
+   if (!match) return null;
+   const [from, to] = [Number(match[1]) * 60 + Number(match[2]), Number(match[3]) * 60 + Number(match[4])];
+   const minutes = now.getHours() * 60 + now.getMinutes();
+   if (from === to) return "open";
+   const isOpen = from < to ? minutes >= from && minutes < to : minutes >= from || minutes < to;
+   return isOpen ? "open" : "closed";
+}

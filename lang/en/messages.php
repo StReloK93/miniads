@@ -3,6 +3,7 @@
 return [
     'ad_created' => 'Your ad has been published!',
     'ad_updated' => 'Ad updated!',
+    'bump_too_soon' => 'You can bump an ad once a day.',
     'ad_activated' => 'Ad activated!',
     'ad_deactivated' => 'Ad unpublished.',
     'ad_deleted' => 'Ad deleted.',

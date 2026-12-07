@@ -40,6 +40,7 @@ const label = computed(() => {
    if (props.permanent) return t("listing.permanent");
    if (expired.value) return t("listing.expired");
    if (daysLeft.value < 1) return t("listing.endsToday");
+   if (daysLeft.value === 1) return t("listing.endsTomorrow");
    return t("listing.daysLeft", daysLeft.value);
 });
 
@@ -50,7 +51,8 @@ const percent = computed(() => {
 
 const tone = computed(() => {
    if (expired.value) return { text: "text-(--z-muted-text)", bar: "" };
-   if ((props.current ?? 0) <= WARNING_DAYS) return { text: "text-amber-600 dark:text-amber-400", bar: "bg-amber-500" };
+   // Tugashiga oz qoldi — to'q sariq (#EA580C), qizil emas
+   if ((props.current ?? 0) <= WARNING_DAYS) return { text: "text-[#EA580C] dark:text-orange-400 font-semibold", bar: "bg-[#EA580C]" };
    return { text: "text-(--z-muted-text)", bar: "bg-(--z-primary)" };
 });
 </script>

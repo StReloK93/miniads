@@ -39,6 +39,9 @@ const en: MessageSchema = {
       myAds: "My ads",
       favorites: "Saved",
       profile: "Profile",
+      ads: "Ads",
+      services: "Services",
+      alertHint: "Something needs your attention",
    },
    auth: {
       login: "Sign in",
@@ -60,6 +63,42 @@ const en: MessageSchema = {
       myAdsHint: "Sign in with Telegram to view, edit and delete your ads.",
       blockedTitle: "Your account is blocked",
       blockedText: "An administrator has restricted posting. You can still browse and search ads.",
+   },
+   home: {
+      title: "Navoi Ads",
+      searchPlaceholder: "Handyman, cafe, ad…",
+      services: "Services in {city}",
+      ads: "Ads in {city}",
+      tripsToday: "{n} trip today | {n} trips today",
+   },
+   city: {
+      change: "City: {city}. Change",
+      counts: "{ads} ads · {services} services",
+   },
+   services: {
+      types: "Service types",
+      open: "Open",
+      closed: "Closed",
+      call: "Call {name}",
+      kinds: {
+         shop: "Shop",
+         menu: "Cafe",
+         portfolio: "Pro",
+         pricelist: "Services",
+         realty: "Real estate",
+      },
+      kindsPlural: {
+         shop: "Shops",
+         menu: "Cafes",
+         portfolio: "Pros",
+         pricelist: "Beauty & services",
+         realty: "Real estate",
+      },
+      empty: "No services here yet",
+      others: "{n} more in other cities",
+      show: "Show",
+      ctaTitle: "Do you provide services?",
+      ctaText: "Open a showcase and customers will call you",
    },
    district: {
       choose: "Choose a city",
@@ -103,6 +142,7 @@ const en: MessageSchema = {
       relatedMore: "More ads matching «{terms}»",
    },
    vitrina: {
+      addProduct: "Add item",
       title: "Showcases",
       subtitle: "Shops, menus, craftsmen and realtors",
       inCity: "{city} and the whole region",
@@ -303,6 +343,9 @@ const en: MessageSchema = {
       params: "+{n} filters",
    },
    product: {
+      write: "Message",
+      note: "Description",
+      sellerOther: "More from {name}",
       photo: "Ad photo",
       photos: "View photos",
       noPhoto: "No photo",
@@ -333,6 +376,9 @@ const en: MessageSchema = {
       error: "Couldn't send. Please try again.",
    },
    myAds: {
+      edit: "Edit",
+      extendFor: "Extend by {n} days",
+      bump: "Bump",
       ownerBot: "Telegram assistant",
       ownerMe: "Mine",
       title: "My ads",
@@ -365,6 +411,7 @@ const en: MessageSchema = {
       deleteForever: "Delete permanently",
    },
    listing: {
+      endsTomorrow: "Ends tomorrow",
       expired: "Expired",
       endsToday: "Ends today",
       daysLeft: "{n} day left | {n} days left",
@@ -376,6 +423,7 @@ const en: MessageSchema = {
       emptyHint: "Tap the heart on ads you like — they'll be saved here.",
    },
    create: {
+      post: "Post",
       step: "Step {n}",
       chooseCategory: "Choose a category",
       details: "Ad details",
@@ -451,6 +499,7 @@ const en: MessageSchema = {
       telegramOnlyNote: "Your number stays hidden; buyers can only message you on Telegram",
    },
    imageField: {
+      add: "Add",
       selected: "Selected photo",
       remove: "Remove photo",
       main: "Main",
@@ -467,6 +516,7 @@ const en: MessageSchema = {
       right: "Right",
    },
    profile: {
+      expiringNotice: "{n} ad expires within 2 days | {n} ads expire within 2 days",
       noUsername: "No Telegram username set",
       activeAds: "{n} active ad | {n} active ads",
       savedSearches: "My alerts",
@@ -491,6 +541,19 @@ const en: MessageSchema = {
       logout: "Sign out",
       logoutText: "Sign out? You'll need to sign in with Telegram again.",
       logoutConfirm: "Sign out",
+      messages: "Notifications",
+      tiles: {
+         myAds: "My ads",
+         adsActive: "{n} active",
+         expiring: "Some ads are about to expire",
+         favorites: "Saved",
+         favoritesCount: "{n} saved",
+         vitrina: "My showcase",
+         vitrinaOpen: "Live",
+         vitrinaPending: "In review",
+         vitrinaRejected: "Rejected",
+         vitrinaCreate: "Open a showcase",
+      },
    },
    help: {
       title: "How it works",

@@ -9,31 +9,38 @@
    >
       <!-- Qolgan kunlar va amallar -->
       <template #footer>
-         <div class="mt-3 pt-3 border-t border-(--z-border) flex items-center justify-between gap-3" @click.stop>
-            <!-- Egasi "Sotildi" deb to'xtatgan (qayta faollashtirsa yo'qoladi) -->
-            <p v-if="product.sold_at && !isActive" class="inline-flex items-center gap-1 text-xs font-medium text-emerald-600 dark:text-emerald-400">
-               <CircleCheck class="size-3.5" /> {{ $t("myAds.soldBadge") }}
-            </p>
-            <ListingDaysLeft
-               v-else-if="product.days"
-               :current="product.days.current"
-               :max="product.days.max"
-               :permanent="product.days.permanent"
-            />
-            <!-- Muddati tugayotganda: bir bosishda uzaytirish (o'chirib-yoqish shart emas) -->
-            <BaseButton
-               v-if="canExtend"
-               class="shrink-0"
-               size="xs"
-               severity="glass"
-               rounded
-               :loading="extending"
-               @click="emit('extend', product)"
-            >
-               <template #icon><RefreshCw class="size-3.5" /></template>
-               {{ $t("myAds.extend") }}
-            </BaseButton>
-            <BaseButtonGroup class="shrink-0 ml-auto" size="sm" :options="options" />
+         <div class="mt-3 pt-3 border-t border-(--z-border) flex flex-col gap-2.5" @click.stop>
+            <div class="flex items-center justify-between gap-3">
+               <!-- Egasi "Sotildi" deb to'xtatgan (qayta faollashtirsa yo'qoladi) -->
+               <p v-if="product.sold_at && !isActive" class="inline-flex items-center gap-1 text-[12px] font-medium text-[#15803D]">
+                  <CircleCheck class="size-3.5" /> {{ $t("myAds.soldBadge") }}
+               </p>
+               <ListingDaysLeft
+                  v-else-if="product.days"
+                  :current="product.days.current"
+                  :max="product.days.max"
+                  :permanent="product.days.permanent"
+               />
+               <!-- Kam ishlatiladigan amallar: to'xtatish/faollashtirish va o'chirish — ikonka bilan -->
+               <BaseButtonGroup class="shrink-0 ml-auto" size="sm" :options="options" />
+            </div>
+            <div class="flex gap-2">
+               <!-- Tugayotgan e'lon — uzaytirish; faol — ko'tarish; o'chiq — faollashtirish -->
+               <BaseButton
+                  class="grow"
+                  size="sm"
+                  :severity="canExtend || !isActive ? 'primary' : 'secondary'"
+                  :loading="extending"
+                  @click="isActive && !canExtend ? emit('bump', product) : emit(isActive ? 'extend' : 'activate', product)"
+               >
+                  <template #icon><component :is="isActive && !canExtend ? ArrowUp : RefreshCw" class="size-4 mr-1.5" /></template>
+                  {{ mainLabel }}
+               </BaseButton>
+               <BaseButton class="grow" size="sm" severity="secondary" @click="router.push({ name: 'edit-product', params: { product_id: product.id } })">
+                  <template #icon><Pen class="size-4 mr-1.5" /></template>
+                  {{ $t("myAds.edit") }}
+               </BaseButton>
+            </div>
          </div>
       </template>
    </ProductCard>
@@ -41,7 +48,8 @@
 
 <script setup lang="ts">
 import { useRouter } from "vue-router";
-import { Pen, Eye, EyeOff, Trash2, CircleCheck, RefreshCw } from "lucide-vue-next";
+import { ArrowUp, Pen, EyeOff, Trash2, CircleCheck, RefreshCw } from "lucide-vue-next";
+import { useI18n } from "vue-i18n";
 import BaseButton from "@shared/ui/BaseButton.vue";
 import BaseButtonGroup, { ButtonOption } from "@shared/ui/BaseButtonGroup.vue";
 import ListingDaysLeft from "@/features/profile/ListingDaysLeft.vue";
@@ -62,7 +70,10 @@ const emit = defineEmits<{
    (e: "activate", product: IProduct): void;
    (e: "delete", product: IProduct): void;
    (e: "extend", product: IProduct): void;
+   (e: "bump", product: IProduct): void;
 }>();
+
+const { t } = useI18n();
 
 // Shuncha kun (yoki kamroq) qolsa "Uzaytirish" tugmasi chiqadi — eslatma ham shu oraliqda keladi
 const EXTEND_DAYS = 3;
@@ -73,15 +84,15 @@ const canExtend = computed(
    () => isActive.value && !props.product.days?.permanent && (props.product.days?.current ?? 0) <= EXTEND_DAYS,
 );
 
+// Uzaytirish to'liq muddatga: "7 kunga uzaytirish"
+const mainLabel = computed(() => {
+   if (!isActive.value) return t("myAds.activate");
+   if (canExtend.value) return t("myAds.extendFor", { n: props.product.days?.max ?? 7 });
+   return t("myAds.bump");
+});
+
 const options = computed(() => {
    const items: ButtonOption[] = [
-      {
-         value: "edit",
-         icon: Pen,
-         onClick: () => {
-            router.push({ name: "edit-product", params: { product_id: props.product.id } });
-         },
-      },
       {
          value: "delete",
          icon: Trash2,
@@ -92,15 +103,7 @@ const options = computed(() => {
       },
    ];
 
-   if (!isActive.value) {
-      items.unshift({
-         value: "activate",
-         icon: Eye,
-         onClick: () => {
-            emit("activate", props.product);
-         },
-      });
-   } else {
+   if (isActive.value) {
       items.unshift({
          value: "deactivate",
          icon: EyeOff,

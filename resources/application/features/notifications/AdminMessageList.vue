@@ -1,18 +1,18 @@
 <template>
    <!-- Profil: administratsiyadan kelgan xabarlar. Yangilari ajralib turadi, ko'rilgach o'qilgan bo'ladi -->
    <section v-if="messages.length">
-      <h4 class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-(--z-muted-text) mb-2 px-1">
+      <h2 class="flex items-center gap-1.5 text-[16px] font-bold mb-2.5 px-0.5">
          {{ $t("adminMessage.title") }}
-         <span v-if="newIds.size" class="px-1.5 rounded-full bg-rose-500 text-white text-[10px] leading-4 normal-case">
+         <span v-if="newIds.size" class="px-1.5 rounded-full bg-(--z-danger) text-white text-[11px] font-semibold leading-4.5">
             {{ $t("adminMessage.new", { n: newIds.size }) }}
          </span>
-      </h4>
+      </h2>
 
       <ul class="flex flex-col gap-2">
          <li
             v-for="message in visible"
             :key="message.id"
-            class="rounded-(--z-rounded) border bg-(--z-card) px-4 py-3"
+            class="rounded-[16px] border bg-(--z-card) px-4 py-3"
             :class="message.type === 'warning' ? 'border-amber-500/40' : 'border-(--z-border)'"
          >
             <div class="flex items-center gap-1.5 text-xs text-(--z-muted-text) mb-1">

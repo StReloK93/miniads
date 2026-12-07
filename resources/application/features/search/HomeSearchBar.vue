@@ -24,7 +24,7 @@
             type="search"
             enterkeyhint="search"
             autocomplete="off"
-            :placeholder="$t('search.placeholder')"
+            :placeholder="placeholder || $t('search.placeholder')"
             class="w-full min-w-0 bg-transparent outline-none text-(--z-foreground) placeholder:text-(--z-muted-text)"
             @focus="emit('activate')"
             @blur="emit('blur')"
@@ -44,10 +44,10 @@
          </button>
       </label>
 
+      <!-- Filtr tugmasi doim: oddiy holatda bosilsa qidiruv rejimi filtr oynasi bilan ochiladi -->
       <Transition name="search-action" mode="out-in">
          <BaseButton
-            v-if="active"
-            key="active"
+            key="filters"
             icon-only
             :severity="filterCount ? 'primary' : 'secondary'"
             class="relative shrink-0"
@@ -65,24 +65,16 @@
                {{ filterCount }}
             </span>
          </BaseButton>
-
-         <RouterLink v-else key="idle" :to="{ name: 'categories' }" class="shrink-0" :aria-label="$t('categories.all')">
-            <BaseButton icon-only severity="secondary">
-               <template #icon>
-                  <LayoutGrid class="size-5" stroke-width="1.75" />
-               </template>
-            </BaseButton>
-         </RouterLink>
       </Transition>
    </form>
 </template>
 
 <script setup lang="ts">
 import { ref } from "vue";
-import { ArrowLeft, LayoutGrid, LoaderCircle, Search, SlidersHorizontal, X } from "lucide-vue-next";
+import { ArrowLeft, LoaderCircle, Search, SlidersHorizontal, X } from "lucide-vue-next";
 import BaseButton from "@shared/ui/BaseButton.vue";
 
-defineProps<{ active: boolean; filterCount: number; loading?: boolean }>();
+defineProps<{ active: boolean; filterCount: number; loading?: boolean; placeholder?: string }>();
 const model = defineModel<string>({ default: "" });
 const emit = defineEmits<{
    (e: "activate"): void;

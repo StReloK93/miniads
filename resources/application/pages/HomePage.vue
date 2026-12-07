@@ -1,9 +1,21 @@
 <template>
    <NavigationPageDecorator :header-class="['border-b', 'border-(--z-border)']" @scroll="onScroll">
       <template #header>
-         <!-- Qidiruv rejimida shahar qatori va bo'limlar yig'iladi, maydon tepaga "suzib" chiqadi -->
+         <!-- Qidiruv rejimida sarlavha va shaharlar yig'iladi, maydon tepaga "suzib" chiqadi -->
          <div class="home-collapse" :class="{ 'is-closed': searching }">
-            <div><DistrictSwitcher @district-changed="onDistrictChanged" /></div>
+            <div>
+               <div class="flex items-center justify-between gap-3 pb-3">
+                  <h1 class="text-[20px] font-bold leading-tight truncate">{{ $t("home.title") }}</h1>
+                  <RouterLink
+                     :to="{ name: 'help' }"
+                     class="size-10 shrink-0 rounded-full border border-(--z-border) bg-(--z-card) grid place-items-center text-(--z-muted-text) active:bg-(--z-muted)"
+                     :aria-label="$t('help.title')"
+                  >
+                     <CircleHelp class="size-5" />
+                  </RouterLink>
+               </div>
+               <CityChips />
+            </div>
          </div>
          <HomeSearchBar
             ref="searchBar"
@@ -11,19 +23,13 @@
             :active="searching"
             :filter-count="search.activeFilterCount"
             :loading="search.isLoading"
+            :placeholder="$t('home.searchPlaceholder')"
             @activate="enterSearch"
             @blur="onSearchBlur"
             @cancel="exitSearch"
             @submit="search.submit()"
-            @filters="isFilterOpen = true"
+            @filters="openFilters"
          />
-         <div class="home-collapse" :class="{ 'is-closed': searching }">
-            <div>
-               <CategoriesSlider />
-               <!-- Vitrinalar bo'limlar tagida: lenta aylantirilganda ham ko'rinib turadi -->
-               <VitrinaStrip />
-            </div>
-         </div>
       </template>
 
       <template #content>
@@ -35,247 +41,158 @@
             @close="isFilterOpen = false"
          />
 
-         <!-- Almashinuv: natijalar tez so'nadi (joy band qilmay), lenta biroz kechikib pastdan ko'tariladi -->
          <Transition name="search-swap">
             <SearchResults v-if="searching" :search="search" />
          </Transition>
 
          <!-- Lenta qidiruv paytida yashiriladi (v-show): qaytganda qayta yuklanmaydi, joyi saqlanadi -->
          <Transition name="feed-return">
-         <div v-show="!searching" ref="feed">
-         <!-- Tezkor bo'limlar: kategoriyalar qatori tagida, lenta bilan birga suriladi -->
-         <FeaturedCategories />
+            <div v-show="!searching" ref="feed" class="flex flex-col gap-6">
+               <!-- Bir qator: bazadagi 5 ta bo'lim va oxirida "Hammasi" -->
+               <nav class="grid grid-cols-6 gap-1" :aria-label="$t('categories.title')">
+                  <RouterLink v-for="category in quickCategories" :key="category.id" :to="categoryLink(category)" class="quick-link">
+                     <span class="quick-icon"><component :is="icons[category.image]" class="size-5.5" stroke-width="1.8" /></span>
+                     <span class="w-full truncate text-center text-[11px] font-medium leading-tight">{{ category.name }}</span>
+                  </RouterLink>
+                  <RouterLink :to="{ name: 'categories' }" class="quick-link">
+                     <span class="quick-icon"><LayoutGrid class="size-5.5" stroke-width="1.8" /></span>
+                     <span class="w-full truncate text-center text-[11px] font-medium leading-tight">{{ $t("common.all") }}</span>
+                  </RouterLink>
+               </nav>
 
+               <!-- Shahar xizmatlari: 3 ta, bitta kartada -->
+               <section v-if="vitrinas === null || vitrinas.length">
+                  <SectionHeader :title="$t('home.services', { city: cityName })" :to="{ name: 'vitrinas' }" :count="vitrinas?.length" />
+                  <div v-if="vitrinas" class="card divide-y divide-(--z-border)">
+                     <VitrinaRow v-for="vitrina in vitrinas.slice(0, 3)" :key="vitrina.id" :vitrina="vitrina" />
+                  </div>
+                  <div v-else class="card h-48 skeleton" />
+               </section>
 
-         <!-- Dastlabki yuklanish skeletlari -->
-         <main v-if="isLoadingInitial" class="flex flex-col gap-2.5">
-            <ProductCardSkeleton v-for="n in 3" :key="`skeleton-${n}`" />
-         </main>
+               <!-- Qatnovlar: bo'lsa — ingichka qator -->
+               <RouterLink v-if="trips?.count" :to="{ name: 'ads', query: { category: trips.category_id } }" class="trips-line">
+                  <CarTaxiFront class="size-5 shrink-0 text-(--z-muted-text)" />
+                  <span class="min-w-0 grow">
+                     <span class="block text-[14px] font-semibold">{{ $t("home.tripsToday", { n: trips.count }, trips.count) }}</span>
+                     <span v-if="tripText" class="block text-[12px] text-(--z-muted-text) truncate">{{ tripText }}</span>
+                  </span>
+                  <ChevronRight class="size-4 shrink-0 text-(--z-muted-text)" />
+               </RouterLink>
 
-         <!-- Bo'sh holat -->
-         <main
-            v-else-if="products.length === 0"
-            class="flex flex-col items-center justify-center py-16 text-center text-(--z-muted-text)"
-         >
-            <div
-               class="size-14 rounded-full bg-(--z-card) border border-(--z-border) flex items-center justify-center mb-3"
-            >
-               <PackageOpen class="size-6 text-(--z-muted-text)" />
+               <section>
+                  <SectionHeader :title="$t('home.ads', { city: cityName })" :to="{ name: 'ads' }" :count="total" />
+                  <ProductFeedList
+                     :products="products"
+                     :loading="isLoadingInitial"
+                     :loading-more="isLoadingMore"
+                     :has-more="hasMore"
+                     @trigger="loadMoreTrigger = $event"
+                  />
+               </section>
             </div>
-            <p class="font-medium text-sm text-(--z-foreground)">{{ $t("feed.empty") }}</p>
-            <p class="text-xs mt-1 max-w-60">{{ $t("feed.emptyHint") }}</p>
-         </main>
-
-         <!-- E'lonlar ro'yxati (Cheksiz scroll) -->
-         <main v-else class="flex flex-col gap-2.5">
-            <ProductCard v-for="product in products" :key="product.id" :product="product" />
-
-            <!-- Infinite Scroll Triggiri va Yuklanish animatsiyasi -->
-            <div ref="loadMoreTrigger" class="py-2 flex items-center justify-center min-h-10">
-               <div v-if="isLoadingMore" class="flex items-center gap-2 text-xs font-medium text-(--z-muted-text) py-2">
-                  <span
-                     class="size-4 border-2 border-(--z-primary) border-t-transparent rounded-full animate-spin"
-                  ></span>
-                  <span>{{ $t("feed.loadingMore") }}</span>
-               </div>
-               <div
-                  v-else-if="!hasMore && products.length > 0"
-                  class="text-xs text-(--z-muted-text) py-4 text-center select-none"
-               >
-                  {{ $t("feed.end") }}
-               </div>
-            </div>
-         </main>
-         </div>
          </Transition>
       </template>
    </NavigationPageDecorator>
 </template>
 
 <script setup lang="ts">
-import DistrictSwitcher from "@/features/district/DistrictSwitcher.vue";
-import ProductCardSkeleton from "@/features/product/ProductCardSkeleton.vue";
-import CategoriesSlider from "@/features/category/CategoriesSlider.vue";
-import FeaturedCategories from "@/features/category/FeaturedCategories.vue";
-import VitrinaStrip from "@/features/vitrina/VitrinaStrip.vue";
-import { useOnboardingTour } from "@/features/help/useOnboardingTour";
-import HomeSearchBar from "@/features/search/HomeSearchBar.vue";
-import NavigationPageDecorator from "@/layouts/NavigationPageDecorator.vue";
-import ProductCard from "@/features/product/ProductCard.vue";
-import ProductRepo from "@shared/entities/Product/ProductRepo";
-import { IProduct } from "@shared/types";
-import { PackageOpen } from "lucide-vue-next";
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
+import { computed, nextTick, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { isTMA, postEvent } from "@tma.js/bridge";
+import { CarTaxiFront, ChevronRight, CircleHelp, LayoutGrid } from "lucide-vue-next";
+import icons from "@/features/category/icons";
+import NavigationPageDecorator from "@/layouts/NavigationPageDecorator.vue";
+import HomeSearchBar from "@/features/search/HomeSearchBar.vue";
 import SearchResults from "@/features/search/SearchResults.vue";
 import ProductFilterDrawer from "@/features/filters/ProductFilterDrawer.vue";
-import { useProductSearch } from "@/features/search/useProductSearch";
-import { pushBackHandler } from "@/modules/navigation";
+import ProductFeedList from "@/features/product/ProductFeedList.vue";
+import CityChips from "@/features/district/CityChips.vue";
+import SectionHeader from "@/features/home/SectionHeader.vue";
+import VitrinaRow from "@/features/vitrina/VitrinaRow.vue";
+import { useOnboardingTour } from "@/features/help/useOnboardingTour";
+import { useSearchMode } from "@/features/search/useSearchMode";
+import { useProductFeed } from "@/features/product/useProductFeed";
+import { useCityPicker } from "@/features/district/useCityPicker";
 import { emptyFilters } from "@/features/filters/listFilters";
+import ProductRepo, { type ITripsSummary } from "@shared/entities/Product/ProductRepo";
 import ProfileRepo from "@shared/entities/Profile/ProfileRepo";
+import VitrinaRepo from "@shared/entities/Vitrina/VitrinaRepo";
 import { useCategory } from "@shared/entities/Category/useCategory";
-
-const categoryStore = useCategory();
+import { useAuth } from "@shared/store/useAuth";
+import type { ICategory, IVitrina } from "@shared/types";
 
 // Birinchi kirishda: ilova qanday ishlashi haqida 3 ta slayd
 useOnboardingTour().openIfNew();
 
 const route = useRoute();
 const router = useRouter();
+const authStore = useAuth();
+const categoryStore = useCategory();
+const { cityName } = useCityPicker();
 
-/* ================= QIDIRUV REJIMI (Telegram uslubi) ================= */
+/* ================= QIDIRUV ================= */
 
-const search = reactive(useProductSearch());
-const searching = ref(false);
-const isFilterOpen = ref(false);
-// Qidiruv so'zi bo'lsa — filtr oynasi shu so'rov natijalaridan nechtasi qolishini ko'rsatadi
-const filterCountScope = computed(() => (search.activeSearchText ? { search: search.activeSearchText } : null));
-const searchBar = ref<InstanceType<typeof HomeSearchBar> | null>(null);
 const feed = ref<HTMLElement | null>(null);
+const searchBar = ref<InstanceType<typeof HomeSearchBar> | null>(null);
+const { search, searching, isFilterOpen, filterCountScope, enterSearch, exitSearch, onSearchBlur } = useSearchMode(feed, searchBar);
 
-let feedScrollTop = 0;
-let removeBackHandler: (() => void) | null = null;
-
-// Lenta va natijalar bitta skroll konteynerida (NavigationPageDecorator)
-const scrollContainer = () => feed.value?.closest<HTMLElement>("aside") ?? null;
-
-function setTelegramBackButton(visible: boolean) {
-   if (isTMA()) postEvent("web_app_setup_back_button", { is_visible: visible });
+function openFilters() {
+   enterSearch();
+   isFilterOpen.value = true;
 }
 
-function enterSearch() {
-   if (searching.value) return;
-   const container = scrollContainer();
-   feedScrollTop = container?.scrollTop ?? 0;
-   searching.value = true;
-   if (container) container.scrollTop = 0;
+/* ================= LENTA ================= */
 
-   // Telegram "orqaga" tugmasi avval qidiruvni yopadi, ilovani emas
-   removeBackHandler = pushBackHandler(exitSearch);
-   setTelegramBackButton(true);
+const { products, total, hasMore, isLoadingInitial, isLoadingMore, loadMoreTrigger, load, onScroll: onFeedScroll } = useProductFeed();
+
+function onScroll(event: Event) {
+   // Qidiruv natijalarini varaqlaganda lenta yuklanmasin
+   if (!searching.value) onFeedScroll(event);
 }
 
-function exitSearch() {
-   if (!searching.value) return;
-   searching.value = false;
-   isFilterOpen.value = false;
-   search.reset();
-   searchBar.value?.blur();
+/* ================= XIZMATLAR VA QATNOVLAR ================= */
 
-   removeBackHandler?.();
-   removeBackHandler = null;
-   setTelegramBackButton(false);
+const vitrinas = ref<IVitrina[] | null>(null);
+const trips = ref<ITripsSummary | null>(null);
 
-   // Lenta qaytgach — avvalgi joyiga
-   nextTick(() => {
-      const container = scrollContainer();
-      if (container) container.scrollTop = feedScrollTop;
-   });
+async function loadVitrinas() {
+   try {
+      const { data } = await VitrinaRepo.index({ city_id: authStore.user?.active_district_id });
+      vitrinas.value = data;
+   } catch (error) {
+      vitrinas.value = [];
+      console.error("Xizmatlar yuklanmadi.", error);
+   }
 }
 
-// Bo'sh maydondan fokus ketsa — qidiruvdan chiqamiz (Telegram kabi); yozilgan bo'lsa natijalar qoladi
-function onSearchBlur() {
-   setTimeout(() => {
-      if (!search.searchText.trim() && !search.activeSearchText && !isFilterOpen.value && searching.value) {
-         exitSearch();
-      }
-   }, 120);
+async function loadTrips() {
+   try {
+      trips.value = (await ProductRepo.trips()).data;
+   } catch {
+      trips.value = null;
+   }
 }
 
-onBeforeUnmount(() => {
-   removeBackHandler?.();
+const tripText = computed(() => {
+   const latest = trips.value?.latest;
+   if (!latest?.from && !latest?.to) return "";
+   const route = [latest.from, latest.to].filter(Boolean).join(" → ");
+   return latest.time ? `${latest.time} · ${route}` : route;
 });
 
-const products = ref<IProduct[]>([]);
-const page = ref(1);
-const hasMore = ref(true);
-const isLoadingInitial = ref(true);
-const isLoadingMore = ref(false);
-const loadMoreTrigger = ref<HTMLElement | null>(null);
+/* Tezkor bo'limlar: admin tartibidagi birinchi 5 ta ota bo'lim, oxirida "Hammasi" */
+const quickCategories = computed(() => (categoryStore.parentCategories ?? []).slice(0, 5) as ICategory[]);
+const categoryLink = (category: ICategory) =>
+   category.is_page ? { name: "category", params: { id: category.id } } : { name: "categories", query: { category_id: category.id } };
 
-let observer: IntersectionObserver | null = null;
-
-async function loadProducts(reset: boolean = false) {
-   if (reset) {
-      page.value = 1;
-      hasMore.value = true;
-      isLoadingInitial.value = true;
-   } else {
-      if (isLoadingMore.value || !hasMore.value) return;
-      isLoadingMore.value = true;
-   }
-
-   try {
-      const response = await ProductRepo.feed(page.value, 12);
-      const newItems = response.data.data || [];
-
-      if (reset) {
-         products.value = newItems;
-      } else {
-         // Takroriy id'lar qo'shilib ketmasligi uchun filtrlash
-         const existingIds = new Set(products.value.map((p) => p.id));
-         const filtered = newItems.filter((p) => !existingIds.has(p.id));
-         products.value = [...products.value, ...filtered];
-      }
-
-      hasMore.value = response.data.current_page < response.data.last_page;
-      if (hasMore.value) {
-         page.value += 1;
-      }
-   } catch (error) {
-      console.error("E'lonlarni yuklashda xatolik:", error);
-   } finally {
-      isLoadingInitial.value = false;
-      isLoadingMore.value = false;
-      await nextTick();
-      setupIntersectionObserver();
-   }
-}
-
-function onDistrictChanged() {
-   loadProducts(true);
-   // Bo'limlardagi e'lonlar soni ham yangi shahar bo'yicha
+function loadAll() {
+   load(true);
+   loadVitrinas();
+   loadTrips();
    categoryStore.getCounts().catch((error) => console.error("Category counts failed.", error));
 }
 
-function onScroll(event: Event) {
-   const target = event.target as HTMLElement;
-   // Qidiruv natijalarini varaqlaganda lenta yuklanmasin
-   if (!target || searching.value) return;
-
-   const distanceToBottom = target.scrollHeight - target.scrollTop - target.clientHeight;
-   if (distanceToBottom < 350 && hasMore.value && !isLoadingMore.value && !isLoadingInitial.value) {
-      loadProducts(false);
-   }
-}
-
-function setupIntersectionObserver() {
-   if (observer) {
-      observer.disconnect();
-   }
-
-   if (!loadMoreTrigger.value) return;
-
-   observer = new IntersectionObserver(
-      (entries) => {
-         if (entries[0]?.isIntersecting && hasMore.value && !isLoadingMore.value && !isLoadingInitial.value) {
-            loadProducts(false);
-         }
-      },
-      {
-         rootMargin: "300px",
-      },
-   );
-
-   observer.observe(loadMoreTrigger.value);
-}
-
-watch(loadMoreTrigger, (el) => {
-   if (el) {
-      setupIntersectionObserver();
-   }
-});
+// Shahar almashsa — hammasi yangi shahar bo'yicha
+watch(() => authStore.user?.active_district_id, loadAll);
 
 /** Bot xabaridagi "Hammasini ko'rish" (startapp=ss_ID): kuzatuvni so'rovi va filtrlari bilan ochadi */
 async function openSavedSearch(id: string) {
@@ -290,7 +207,7 @@ async function openSavedSearch(id: string) {
 }
 
 onMounted(() => {
-   loadProducts(true);
+   loadAll();
    if (route.query.saved) {
       const id = String(route.query.saved);
       router.replace({ name: "home" });
@@ -299,13 +216,6 @@ onMounted(() => {
       // Eski /search havolasi (bot, tarix) bosh sahifaning qidiruv rejimini ochadi
       router.replace({ name: "home" });
       nextTick(() => searchBar.value?.focus());
-   }
-});
-
-onBeforeUnmount(() => {
-   if (observer) {
-      observer.disconnect();
-      observer = null;
    }
 });
 </script>
@@ -319,10 +229,10 @@ onBeforeUnmount(() => {
    display: grid;
    grid-template-rows: 1fr;
    transition:
-      grid-template-rows 0.28s var(--page-ease, ease),
-      opacity 0.2s ease;
+      grid-template-rows 0.25s ease-out,
+      opacity 0.2s ease-out;
 
-   /* -mx-4/px-4: ichidagi chiplar qatori (CategoriesSlider) ekran chetigacha cho'zilishi qirqilmasin */
+   /* -mx-4/px-4: ichidagi chiplar qatori ekran chetigacha cho'zilishi qirqilmasin */
    > div {
       min-height: 0;
       overflow: hidden;
@@ -337,11 +247,60 @@ onBeforeUnmount(() => {
    }
 }
 
-/* Qidiruv natijalari: kirishda yumshoq; chiqishda tez va joy band qilmaydi (lenta ostidan sakramasin) */
+.card {
+   overflow: hidden;
+   border: 1px solid var(--z-border);
+   border-radius: 16px;
+   background: var(--z-card);
+}
+
+.quick-link {
+   display: flex;
+   min-width: 0;
+   flex-direction: column;
+   align-items: center;
+   gap: 0.375rem;
+   padding: 0.25rem 0;
+   border-radius: 12px;
+   transition: transform 150ms ease-out;
+
+   &:active {
+      transform: scale(0.95);
+   }
+}
+
+.quick-icon {
+   display: grid;
+   width: 3rem;
+   height: 3rem;
+   place-items: center;
+   border: 1px solid var(--z-border);
+   border-radius: 14px;
+   background: var(--z-card);
+   color: var(--z-muted-text);
+}
+
+.trips-line {
+   display: flex;
+   min-height: 3.5rem;
+   align-items: center;
+   gap: 0.75rem;
+   padding: 0.5rem 0.875rem;
+   border: 1px solid var(--z-border);
+   border-radius: 14px;
+   background: var(--z-card);
+   transition: background-color 150ms ease-out;
+
+   &:active {
+      background: var(--z-muted);
+   }
+}
+
+/* Qidiruv natijalari: kirishda yumshoq; chiqishda tez va joy band qilmaydi */
 .search-swap-enter-active {
    transition:
-      opacity 0.22s var(--page-ease, ease),
-      transform 0.22s var(--page-ease, ease);
+      opacity 0.22s ease-out,
+      transform 0.22s ease-out;
 }
 .search-swap-leave-active {
    position: absolute;
@@ -356,11 +315,11 @@ onBeforeUnmount(() => {
    opacity: 0;
 }
 
-/* Lenta qaytishi: natijalar so'ngach pastdan ko'tariladi; ketishi esa darhol (qidiruv bilan ustma-ust turmasin) */
+/* Lenta qaytishi: natijalar so'ngach pastdan ko'tariladi; ketishi esa darhol */
 .feed-return-enter-active {
    transition:
-      opacity 0.3s var(--page-ease, ease) 0.08s,
-      transform 0.34s var(--page-ease, ease) 0.08s;
+      opacity 0.25s ease-out 0.08s,
+      transform 0.25s ease-out 0.08s;
 }
 .feed-return-enter-from {
    opacity: 0;

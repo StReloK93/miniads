@@ -1,13 +1,13 @@
 <template>
-   <section class="grid grid-rows-[auto_1fr]">
+   <section class="grid grid-rows-[auto_1fr_auto]">
       <aside class="pb-3 mb-3 border-b border-(--z-border) -mx-4 px-4">
          <div class="flex items-center gap-2">
             <PageBackButton :fallback="{ name: 'profile' }" />
-            <h3 class="grow font-extrabold text-xl">{{ $t("vitrina.mine") }}</h3>
+            <h1 class="grow text-[20px] font-bold">{{ $t("vitrina.mine") }}</h1>
             <RouterLink
                v-if="vitrina"
                :to="{ name: 'vitrina', params: { slug: vitrina.slug } }"
-               class="text-sm font-medium text-(--z-primary) inline-flex items-center gap-1"
+               class="min-h-10 px-1 text-[14px] font-semibold inline-flex items-center gap-1"
             >
                <Eye class="size-4" />
                {{ $t("vitrina.view") }}
@@ -46,11 +46,11 @@
                   <!-- Statistika: vitrina tasdiqlangach mazmunli bo'ladi -->
                   <section v-if="stats && vitrina.status === 'approved'">
                      <h4 class="section-title">{{ $t("vitrina.stats.title", { n: stats.days }) }}</h4>
-                     <div class="grid grid-cols-2 gap-2">
-                        <div v-for="tile in statTiles" :key="tile.key" class="stat-tile">
-                           <component :is="tile.icon" class="size-4 text-(--z-muted-text)" />
-                           <span class="text-xl font-bold tabular-nums leading-none">{{ tile.value.toLocaleString("ru-RU") }}</span>
-                           <span class="text-[11px] text-(--z-muted-text) leading-tight">{{ tile.label }}</span>
+                     <!-- Bitta qatorda 3 ta son -->
+                     <div class="card grid grid-cols-3 divide-x divide-(--z-border)">
+                        <div v-for="tile in statTiles" :key="tile.key" class="flex flex-col items-center gap-1 py-3 px-1 text-center">
+                           <span class="text-[20px] font-bold tabular-nums leading-none">{{ tile.value.toLocaleString("ru-RU") }}</span>
+                           <span class="text-[12px] text-(--z-muted-text) leading-tight">{{ tile.label }}</span>
                         </div>
                      </div>
                   </section>
@@ -70,7 +70,7 @@
                            <span class="opacity-60 tabular-nums">{{ countIn(section.id) }}</span>
                         </button>
                         <button type="button" class="chip chip-add" @click="startSection(null)">
-                           <Plus class="size-3.5" /> {{ $t("vitrina.addSection") }}
+                           <Plus class="size-4" /> {{ $t("vitrina.addSection") }}
                         </button>
                      </div>
 
@@ -117,10 +117,6 @@
                                  <component :is="reordering ? Check : ArrowUpDown" class="size-3.5" />
                               </template>
                               {{ reordering ? $t("vitrina.order.done") : $t("vitrina.order.button") }}
-                           </BaseButton>
-                           <BaseButton v-if="!reordering" size="xs" @click="openItem(null)">
-                              <template #icon><Plus class="size-3.5" /></template>
-                              {{ $t("vitrina.addItem") }}
                            </BaseButton>
                         </div>
                      </div>
@@ -243,6 +239,14 @@
          </BaseModal>
       </div>
 
+      <!-- Pastda doim: yangi mahsulot -->
+      <footer v-if="vitrina && tab === 'items' && !isLoading && !reordering" class="-mx-4 px-4 pt-3 border-t border-(--z-border) bg-(--z-card)">
+         <BaseButton class="w-full" @click="openItem(null)">
+            <template #icon><Plus class="size-4.5 mr-1.5" /></template>
+            {{ $t("vitrina.addProduct") }}
+         </BaseButton>
+      </footer>
+
       <VitrinaItemForm
          :open="itemFormOpen"
          :item="editingItem"
@@ -268,9 +272,6 @@ import {
    ChevronDown,
    ChevronRight,
    ChevronUp,
-   Megaphone,
-   MessageCircle,
-   Phone,
    CircleAlert,
    Clock,
    Eye,
@@ -591,10 +592,9 @@ const statTiles = computed(() => {
    const s = stats.value;
    if (!s) return [];
    return [
-      { key: "views", icon: Eye, value: s.views, label: t("vitrina.stats.views") },
-      { key: "phone", icon: Phone, value: s.phone, label: t("vitrina.stats.phone") },
-      { key: "telegram", icon: MessageCircle, value: s.telegram, label: t("vitrina.stats.telegram") },
-      { key: "ads", icon: Megaphone, value: s.ads_views, label: t("vitrina.stats.ads", { n: s.ads }, s.ads) },
+      { key: "views", value: s.views, label: t("vitrina.stats.views") },
+      { key: "phone", value: s.phone, label: t("vitrina.stats.phone") },
+      { key: "telegram", value: s.telegram, label: t("vitrina.stats.telegram") },
    ];
 });
 
@@ -686,21 +686,11 @@ onMounted(async () => {
    }
 }
 
-.stat-tile {
-   display: flex;
-   flex-direction: column;
-   gap: 0.375rem;
-   padding: 0.75rem;
-   border: 1px solid var(--z-glass-border);
-   border-radius: var(--z-rounded);
-   background: var(--z-card);
-}
-
 .move {
    display: grid;
    place-items: center;
-   width: 2.25rem;
-   height: 2.25rem;
+   width: 2.5rem;
+   height: 2.5rem;
    border: 1px solid var(--z-border);
    border-radius: 999px;
    background: var(--z-background);
@@ -713,12 +703,9 @@ onMounted(async () => {
 }
 
 .section-title {
-   margin: 0 0 0.5rem 0.25rem;
-   color: var(--z-muted-text);
-   font-size: 0.6875rem;
+   margin: 0 0 0.625rem 0.125rem;
+   font-size: 16px;
    font-weight: 700;
-   letter-spacing: 0.08em;
-   text-transform: uppercase;
 }
 
 /* BaseFormFields sarlavhasi bilan bir xil (tur, logo, muqova — forma maydonlari qatorida) */
@@ -734,24 +721,24 @@ onMounted(async () => {
 
 .card {
    overflow: hidden;
-   border: 1px solid var(--z-glass-border);
-   border-radius: var(--z-rounded);
+   border: 1px solid var(--z-border);
+   border-radius: 16px;
    background: var(--z-card);
-   box-shadow: var(--z-glass-edge, none);
 }
 
 .chip {
    display: inline-flex;
-   height: 2.125rem;
+   height: 2.5rem;
    align-items: center;
    gap: 0.375rem;
    border: 1px solid var(--z-border);
    border-radius: 999px;
    background: var(--z-card);
    padding: 0 0.875rem;
-   font-size: 0.8125rem;
-   font-weight: 500;
+   font-size: 13px;
+   font-weight: 600;
    cursor: pointer;
+   transition: background-color 150ms ease-out, color 150ms ease-out;
 
    &.is-active {
       border-color: var(--z-primary);
@@ -762,7 +749,7 @@ onMounted(async () => {
 
 .chip-add {
    border-style: dashed;
-   color: var(--z-primary);
+   color: var(--z-foreground);
 }
 
 .link {

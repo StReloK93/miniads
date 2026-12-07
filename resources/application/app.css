@@ -260,7 +260,13 @@ html.dark .skeleton::after {
 }
 
 .title {
-   @apply text-(--z-muted-text) uppercase;
+   @apply text-(--z-muted-text) font-medium;
+}
+
+/* Klaviatura / ekran o'quvchi: fokus doim ko'rinsin (WCAG 2.4.7) */
+:where(a, button, input, textarea, select, [tabindex]):focus-visible {
+   outline: 2px solid var(--z-foreground);
+   outline-offset: 2px;
 }
 
 input[type="search"]::-webkit-search-decoration,

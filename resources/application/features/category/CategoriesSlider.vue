@@ -12,6 +12,23 @@
       :aria-label="$t('categories.title')"
       @scroll.passive="updateFades"
    >
+      <!-- Har kuni kerakli bo'limlar (admin tanlaydi) shu qatorning boshida: alohida qator yo'q, tanlov bitta joyda -->
+      <template v-if="featured.length">
+         <RouterLink
+            v-for="category in featured"
+            :key="`f-${category.id}`"
+            :to="
+               category.is_page
+                  ? { name: 'category', params: { id: category.id } }
+                  : { name: 'categories', query: { category_id: category.id } }
+            "
+            class="relative shrink-0 h-9 pl-2.5 pr-3.5 inline-flex items-center gap-1.5 rounded-full bg-(--z-card) border border-(--z-border) text-xs font-semibold whitespace-nowrap select-none transition active:scale-95"
+         >
+            <component :is="icons[category.image as keyof typeof icons] ?? LayoutGrid" stroke-width="1.75" class="size-4" />
+            {{ category.name }}
+         </RouterLink>
+         <span class="shrink-0 w-px my-1.5 bg-(--z-border)" aria-hidden="true" />
+      </template>
       <RouterLink
          v-for="category in CategoryStore.parentCategories"
          :key="category.id"
@@ -24,18 +41,18 @@
       >
          <component :is="icons[category.image]" stroke-width="1.75" class="size-4 text-(--z-muted-text)" />
          {{ category.name }}
-         <CountBadge :count="CategoryStore.countFor(category.id)" class="-top-2 -right-1.5" />
       </RouterLink>
    </nav>
 </template>
 
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import icons from "@/features/category/icons";
-import CountBadge from "@/features/category/CountBadge.vue";
+import { LayoutGrid } from "lucide-vue-next";
 import { useCategory } from "@shared/entities/Category/useCategory";
 
 const CategoryStore = useCategory();
+const featured = computed(() => CategoryStore.featuredCategories ?? []);
 
 const scroller = ref<HTMLElement | null>(null);
 const canScrollBack = ref(false);
@@ -54,6 +71,7 @@ let resizeObserver: ResizeObserver | null = null;
 
 onMounted(() => {
    CategoryStore.getCounts().catch((error) => console.error("Category counts failed.", error));
+   CategoryStore.getFeaturedCategories().catch((error) => console.error("Featured categories failed.", error));
    updateFades();
    if (scroller.value && "ResizeObserver" in window) {
       resizeObserver = new ResizeObserver(updateFades);

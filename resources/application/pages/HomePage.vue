@@ -20,8 +20,6 @@
          <div class="home-collapse" :class="{ 'is-closed': searching }">
             <div>
                <CategoriesSlider />
-               <!-- Vitrinalar bo'limlar tagida: lenta aylantirilganda ham ko'rinib turadi -->
-               <VitrinaStrip />
             </div>
          </div>
       </template>
@@ -44,7 +42,11 @@
          <Transition name="feed-return">
          <div v-show="!searching" ref="feed">
          <!-- Tezkor bo'limlar: kategoriyalar qatori tagida, lenta bilan birga suriladi -->
-         <FeaturedCategories />
+         <!-- Vitrinalar lenta ichida, sarlavha bilan: nima ekani yozilgan, sarlavha (tepada) esa yengil -->
+         <section class="mb-3">
+            <h2 class="mb-1.5 text-sm font-semibold">{{ $t("vitrina.title") }}</h2>
+            <VitrinaStrip />
+         </section>
 
 
          <!-- Dastlabki yuklanish skeletlari -->
@@ -96,7 +98,6 @@
 import DistrictSwitcher from "@/features/district/DistrictSwitcher.vue";
 import ProductCardSkeleton from "@/features/product/ProductCardSkeleton.vue";
 import CategoriesSlider from "@/features/category/CategoriesSlider.vue";
-import FeaturedCategories from "@/features/category/FeaturedCategories.vue";
 import VitrinaStrip from "@/features/vitrina/VitrinaStrip.vue";
 import { useOnboardingTour } from "@/features/help/useOnboardingTour";
 import HomeSearchBar from "@/features/search/HomeSearchBar.vue";

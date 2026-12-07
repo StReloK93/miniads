@@ -39,6 +39,7 @@ const ru: MessageSchema = {
       myAds: "Мои",
       favorites: "Избранное",
       profile: "Профиль",
+      post: "Подать",
    },
    auth: {
       login: "Вход",
@@ -315,6 +316,7 @@ const ru: MessageSchema = {
       contactByPhone: "Связь по телефону",
       call: "Позвонить",
       writeTelegram: "Написать в Telegram",
+      write: "Написать",
       chatGreeting: "Здравствуйте, пишу по объявлению «{title}».",
       report: "Пожаловаться на объявление",
       sellerAds: "Другие объявления продавца",

@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<title>Bosh sahifa v6</title>
+<script src="icons.js"></script>
+<style>
+@font-face{font-family:Inter;src:url("../../public/fonts/InterVariable.woff2") format("woff2");font-weight:100 900}
+:root{--bg:#F3F5F9;--ink:#0F172A;--muted:#64748B;--line:#E2E8F0;--soft:#EEF1F6;--ok:#15803D}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,system-ui,sans-serif;background:#d9dee7;color:var(--ink);padding:40px;display:flex;gap:40px;align-items:flex-start;font-size:14px}
+.cap{font:600 15px Inter;margin:0 0 10px 4px;color:#334155;max-width:390px}
+.phone{width:390px;height:844px;background:var(--bg);border-radius:28px;overflow:hidden;position:relative;box-shadow:0 20px 50px -20px rgba(15,23,42,.35)}
+.scroll{position:absolute;inset:0;overflow:hidden}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+svg.s{width:16px;height:16px} svg.xs{width:13px;height:13px}
+.pad{padding:0 16px}
+.top{padding:14px 16px 0}
+.brandrow{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.brandrow b{font-size:18px;font-weight:700;letter-spacing:-.01em}
+.brandrow .help{width:36px;height:36px;border-radius:18px;background:#fff;border:1px solid var(--line);display:grid;place-items:center;color:var(--muted)}
+.cities{display:flex;gap:6px;overflow:hidden;margin:0 -16px;padding:0 16px 10px;white-space:nowrap}
+.city{height:34px;padding:0 13px;border-radius:17px;border:1px solid var(--line);background:#fff;display:flex;align-items:center;gap:5px;font-weight:500;font-size:13px;flex-shrink:0}
+.city.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.search{height:46px;border-radius:14px;background:#fff;border:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:0 6px 0 14px;color:var(--muted);font-size:15px}
+.search .f{margin-left:auto;width:36px;height:36px;border-radius:10px;background:var(--soft);display:grid;place-items:center;color:var(--ink)}
+/* directory row */
+.dir{display:flex;gap:4.4px;margin:12px -16px 0;padding:0 16px;overflow:hidden}
+.d{width:56px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11px;font-weight:600;text-align:center;line-height:1.15}
+.d .ic{width:48px;height:48px;border-radius:16px;background:#fff;border:1px solid var(--line);display:grid;place-items:center}
+.d.more .ic{background:var(--soft);border-color:var(--soft)}
+/* ride strip */
+.ride{margin-top:12px;height:52px;border-radius:14px;background:var(--ink);color:#fff;display:flex;align-items:center;gap:10px;padding:0 12px}
+.ride .tag{font-size:11px;color:#94A3B8;font-weight:500}
+.ride b{font-size:14px;display:flex;align-items:center;gap:5px}
+.ride .n{margin-left:auto;font-size:12px;color:#CBD5E1;display:flex;align-items:center;gap:2px;white-space:nowrap}
+/* ads section */
+.sect{display:flex;align-items:baseline;justify-content:space-between;margin:16px 0 8px}
+.sect h2{font-size:17px;font-weight:700;letter-spacing:-.01em}
+.sect a{font-size:13px;color:var(--muted)}
+.chips{display:flex;gap:6px;overflow:hidden;margin:0 -16px 10px;padding:0 16px}
+.chip{height:32px;padding:0 12px;border-radius:16px;background:#fff;border:1px solid var(--line);display:flex;align-items:center;gap:6px;font-size:13px;font-weight:500;white-space:nowrap;flex-shrink:0}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.chip svg{color:var(--muted)} .chip.on svg{color:#fff}
+.feed{display:flex;flex-direction:column;gap:8px}
+.ad{background:#fff;border:1px solid var(--line);border-radius:14px;padding:8px;display:flex;gap:12px}
+.ad .ph{width:96px;height:96px;border-radius:10px;flex-shrink:0;display:grid;place-items:center;color:#475569;background:var(--soft)}
+.ad .ph.img{background:linear-gradient(135deg,#cbd5e1,#94a3b8);color:#fff}
+.ad .c{display:flex;flex-direction:column;flex:1;min-width:0}
+.ad b{font-size:14px;font-weight:600;line-height:1.3}
+.ad .pr{font-size:16px;font-weight:700;margin-top:4px}
+.ad .sp{font-size:12px;color:#475569;margin-top:3px}
+.ad p{font-size:12px;color:var(--muted);margin-top:auto;display:flex;align-items:center;gap:4px}
+.ad .h{margin-left:auto;color:var(--muted)}
+/* places strip inside feed */
+.places{margin:4px 0}
+.places .hd{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.places .hd b{font-size:15px}
+.places .hd a{font-size:13px;color:var(--muted)}
+.prow{display:flex;gap:8px;overflow:hidden;margin:0 -16px;padding:0 16px}
+.pc{width:220px;flex-shrink:0;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;gap:10px;align-items:center}
+.pc .av{width:40px;height:40px;border-radius:20px;background:var(--soft);display:grid;place-items:center;font-weight:700;font-size:13px;flex-shrink:0}
+.pc .t{flex:1;min-width:0}
+.pc .t b{font-size:14px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc .t small{font-size:12px;color:var(--muted)}
+.pc .call{width:40px;height:40px;border-radius:20px;background:var(--ink);color:#fff;display:grid;place-items:center;flex-shrink:0}
+.open{color:var(--ok);font-weight:600}
+.nav{position:absolute;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:space-around;align-items:flex-end;padding:8px 6px 20px}
+.nav div{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;font-weight:600;color:var(--muted);width:66px}
+.nav div.on{color:var(--ink)}
+.nav .fab{width:48px;height:48px;border-radius:24px;background:var(--ink);color:#fff;display:grid;place-items:center;margin-top:-26px;box-shadow:0 0 0 4px #fff}
+.fold{position:absolute;left:0;right:0;border-top:2px dashed #ef4444;font:600 11px Inter;color:#ef4444;text-align:right;padding-right:8px}
+.compact .top{padding-top:10px}
+.sticky{position:absolute;top:0;left:0;right:0;background:var(--bg);padding:10px 16px 10px;border-bottom:1px solid var(--line);z-index:2}
+/* v3 */
+.dir{gap:0;justify-content:space-between}
+.d{width:60px}
+.sect{margin:14px 0 8px}
+.sect h2{font-size:16px}
+.vrow{display:flex;gap:8px;overflow:hidden;margin:0 -16px;padding:0 16px}
+.vc{width:252px;flex-shrink:0;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.vc .h{display:flex;gap:10px;align-items:center}
+.av{width:44px;height:44px;border-radius:22px;display:grid;place-items:center;font-weight:700;font-size:14px;flex-shrink:0}
+.av.y{background:#FDF0D5;color:#B45309}.av.b{background:#DBEAFE;color:#1D4ED8}.av.v{background:#EDE9FE;color:#6D28D9}.av.g{background:#D1FAE5;color:#047857}.av.p{background:#FCE7F3;color:#BE185D}
+.vc .t{min-width:0;flex:1}
+.vc .t b{font-size:14px;display:flex;align-items:center;gap:4px;white-space:nowrap;overflow:hidden}
+.vc .t b svg{color:#2563EB}
+.vc .t small{font-size:12px;color:var(--muted);display:block;margin-top:2px}
+.vc .st{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.vc .acts{display:flex;gap:6px}
+.btn{height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;font-weight:600;flex:1}
+.btn.k{background:var(--ink);color:#fff}.btn.l{background:var(--soft);color:var(--ink)}
+.ride2{display:flex;align-items:center;gap:10px;margin-top:10px;padding:10px 12px;border-radius:14px;background:#fff;border:1px solid var(--line);font-size:13px}
+.ride2 .ic{width:32px;height:32px;border-radius:10px;background:var(--soft);display:grid;place-items:center}
+.ride2 span{color:var(--muted)}
+.ride2 .n{margin-left:auto;color:var(--muted);display:flex;align-items:center}
+.ttl{padding:14px 16px 10px;font-size:20px;font-weight:700;letter-spacing:-.01em;display:flex;justify-content:space-between;align-items:center}
+.ttl small{font-size:13px;font-weight:500;color:var(--muted)}
+.lrow{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;gap:12px;align-items:center}
+.lrow .t{flex:1;min-width:0}
+.lrow .t b{font-size:14px;display:flex;align-items:center;gap:4px}
+.lrow .t b svg{color:#2563EB}
+.lrow .t small{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.lrow .t p{font-size:12px;color:#475569;margin-top:4px;line-height:1.35}
+.lrow .call{width:44px;height:44px;border-radius:22px;background:var(--ink);color:#fff;display:grid;place-items:center;flex-shrink:0}
+.list{display:flex;flex-direction:column;gap:8px}
+.menu{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.mi{display:flex;align-items:center;gap:12px;padding:14px;border-bottom:1px solid var(--line);font-size:15px;font-weight:500}
+.mi:last-child{border-bottom:0}
+.mi .ic{width:36px;height:36px;border-radius:10px;background:var(--soft);display:grid;place-items:center}
+.mi .r{margin-left:auto;color:var(--muted);font-size:13px;display:flex;align-items:center;gap:4px}
+.badge{background:#FEE2E2;color:#B91C1C;border-radius:10px;padding:2px 8px;font-size:12px;font-weight:600}
+.prof{display:flex;gap:12px;align-items:center;padding:6px 16px 16px}
+.prof .av{width:56px;height:56px;border-radius:28px;background:var(--ink);color:#fff;font-size:18px}
+.prof b{font-size:17px}.prof small{display:block;color:var(--muted);font-size:13px}
+.note{font-size:12px;color:var(--muted);padding:8px 4px 0}
+
+.crow{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.cr{display:flex;align-items:center;gap:10px;padding:9px 10px 9px 12px;border-bottom:1px solid var(--line)}
+.cr:last-child{border-bottom:0}
+.cr .av{width:40px;height:40px;border-radius:20px;font-size:13px}
+.cr .t{flex:1;min-width:0}
+.cr .t b{font-size:14px;display:flex;align-items:center;gap:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cr .t b svg{color:#2563EB}
+.cr .t small{font-size:12px;color:var(--muted)}
+.cr .call{width:40px;height:40px;border-radius:20px;background:var(--ink);color:#fff;display:grid;place-items:center;flex-shrink:0}
+.cpill{height:36px;padding:0 10px 0 11px;border-radius:18px;background:#fff;box-shadow:0 1px 2px rgba(15,23,42,.08),0 2px 8px -2px rgba(15,23,42,.08);display:flex;align-items:center;gap:5px;font-size:14px;font-weight:600}
+.ttl2{padding:14px 16px 10px;display:flex;justify-content:space-between;align-items:center}
+.ttl2 b{font-size:20px;letter-spacing:-.01em}
+.hint{margin-top:10px;padding:12px;border-radius:14px;background:var(--soft);font-size:13px;color:#334155;display:flex;align-items:center;gap:8px}
+.hint u{font-weight:600;text-decoration:none;color:var(--ink);margin-left:auto;white-space:nowrap}
+.dim{position:absolute;inset:0;background:rgba(15,23,42,.45)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:22px 22px 0 0;padding:8px 16px 28px}
+.grab{width:36px;height:4px;border-radius:2px;background:#CBD5E1;margin:0 auto 10px}
+.sh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.sh b{font-size:17px}
+.x{width:36px;height:36px;border-radius:18px;background:var(--soft);display:grid;place-items:center;font-size:18px;color:#334155}
+.opt{display:flex;align-items:center;justify-content:space-between;padding:13px 4px;border-bottom:1px solid var(--line);font-size:15px}
+.opt small{color:var(--muted);font-size:13px}
+.opt.on{font-weight:700}
+.opt .ck{width:22px;height:22px;border-radius:11px;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:13px}
+.cpill svg:first-child{color:#DC2626}
+.open-v{margin-top:10px;padding:12px;border-radius:16px;background:#fff;border:1px dashed #94A3B8;display:flex;align-items:center;gap:12px}
+.open-v .ic{width:40px;height:40px;border-radius:12px;background:var(--soft);display:grid;place-items:center}
+.open-v b{font-size:14px;display:block}.open-v small{font-size:12px;color:var(--muted)}
+.open-v .go{margin-left:auto;height:36px;padding:0 14px;border-radius:12px;background:var(--ink);color:#fff;font-size:13px;font-weight:600;display:flex;align-items:center;white-space:nowrap}
+
+.bar{display:flex;align-items:center;gap:10px;padding:12px 16px}
+.bar .bk{width:36px;height:36px;border-radius:18px;background:#fff;border:1px solid var(--line);display:grid;place-items:center}
+.bar b{font-size:18px}
+.bar .sp2{margin-left:auto;display:flex;gap:8px}
+.lbl{font-size:13px;font-weight:600;color:#334155;margin:14px 0 6px}
+.lbl i2{font-weight:400;color:var(--muted)}
+.inp{height:46px;border-radius:12px;background:#fff;border:1px solid var(--line);display:flex;align-items:center;padding:0 12px;font-size:15px;color:#94A3B8;gap:8px}
+.inp.v{color:var(--ink)}
+.ta{height:84px;align-items:flex-start;padding-top:12px}
+.photos{display:flex;gap:8px}
+.ph2{width:76px;height:76px;border-radius:12px;background:#fff;border:1.5px dashed #94A3B8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;color:var(--muted)}
+.ph2.f{border:0;background:linear-gradient(135deg,#cbd5e1,#94a3b8)}
+.help2{font-size:12px;color:var(--muted);margin-top:5px}
+.cta{position:absolute;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 16px 24px;display:flex;gap:8px}
+.cta .btn{height:50px;font-size:15px;border-radius:14px}
+.steps{display:flex;gap:4px;padding:0 16px}
+.steps div{flex:1;height:4px;border-radius:2px;background:var(--line)} .steps div.on{background:var(--ink)}
+.quick{background:var(--ink);color:#fff;border-radius:16px;padding:14px;display:flex;gap:12px;align-items:center}
+.quick .ic{width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.12);display:grid;place-items:center}
+.quick b{font-size:15px;display:block}.quick small{font-size:12px;color:#CBD5E1}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.gc{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600}
+.gc .ic{width:36px;height:36px;border-radius:10px;background:var(--soft);display:grid;place-items:center;flex-shrink:0}
+.gc small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.kind{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kind div{border-radius:14px;padding:12px;border:1px solid var(--line);background:#fff;font-size:13px;color:var(--muted)}
+.kind div b{display:block;color:var(--ink);font-size:15px;margin:6px 0 2px}
+.kind div.on{border:2px solid var(--ink)}
+.hero{margin:0 16px;border-radius:18px;background:#E8EDF5;height:170px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;color:#475569;font-size:13px;font-weight:600}
+.hero .ic{width:64px;height:64px;border-radius:20px;background:#fff;display:grid;place-items:center}
+.hero .ic svg{width:30px;height:30px}
+.pt{padding:14px 16px 0}
+.pt .cat{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:5px}
+.pt h1{font-size:21px;font-weight:700;margin-top:6px;letter-spacing:-.01em}
+.pt .pr{font-size:24px;font-weight:800;margin-top:6px}
+.pt .meta{font-size:13px;color:var(--muted);margin-top:8px;display:flex;gap:12px}
+.box{margin:14px 16px 0;background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px}
+.box h3{font-size:13px;color:var(--muted);font-weight:600;margin-bottom:6px}
+.box p{font-size:15px;line-height:1.45}
+.seller{display:flex;gap:10px;align-items:center}
+.seller .av{width:44px;height:44px}
+.seller small{display:block;font-size:12px;color:var(--muted)}
+.vcover{height:96px;background:#FDF0D5}
+.vhead{padding:0 16px;margin-top:-30px}
+.vhead .av{width:64px;height:64px;border-radius:32px;font-size:20px;border:3px solid var(--bg)}
+.vhead h1{font-size:21px;font-weight:700;margin-top:8px;display:flex;gap:6px;align-items:center}
+.vhead h1 svg{color:#2563EB}
+.vhead .m{font-size:13px;color:var(--muted);margin-top:3px}
+.info{display:flex;gap:8px;margin-top:10px}
+.info div{flex:1;background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:12px;color:var(--muted)}
+.info b{display:block;color:var(--ink);font-size:13px}
+.mrow{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.mrow b{font-size:14px;display:block}.mrow small{font-size:12px;color:var(--muted)}
+.mrow .p{font-weight:700;font-size:14px;white-space:nowrap}
+.stats{display:flex;background:#fff;border:1px solid var(--line);border-radius:16px}
+.stats div{flex:1;padding:12px;text-align:center;border-right:1px solid var(--line);font-size:11px;color:var(--muted)}
+.stats div:last-child{border:0}
+.stats b{display:block;font-size:19px;color:var(--ink)}
+.tabs{display:flex;background:var(--soft);border-radius:12px;padding:3px}
+.tabs div{flex:1;height:36px;border-radius:10px;display:grid;place-items:center;font-size:14px;font-weight:600;color:var(--muted)}
+.tabs div.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(15,23,42,.08)}
+.my{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px;margin-top:8px}
+.my .top2{display:flex;gap:10px}
+.my .th{width:64px;height:64px;border-radius:10px;background:linear-gradient(135deg,#cbd5e1,#94a3b8);flex-shrink:0}
+.my b{font-size:14px;display:block}.my .p{font-weight:700;font-size:15px;margin-top:2px}
+.my small{font-size:12px;color:var(--muted);display:flex;gap:10px;margin-top:4px}
+.my .warn{color:#B45309;font-weight:600}
+.my .acts{display:flex;gap:6px;margin-top:10px}
+.my .acts .btn{height:34px;font-size:12px}
+.tiles{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 10px;font-size:13px;font-weight:600;position:relative}
+.tile .ic{width:36px;height:36px;border-radius:10px;background:var(--soft);display:grid;place-items:center;margin-bottom:8px}
+.tile small{display:block;font-weight:400;color:var(--muted);font-size:12px;margin-top:2px}
+.tile .dot{position:absolute;top:10px;right:10px;width:8px;height:8px;border-radius:4px;background:#DC2626}
+.tg{width:42px;height:24px;border-radius:12px;background:var(--ink);position:relative;flex-shrink:0}
+.tg:after{content:"";position:absolute;right:3px;top:3px;width:18px;height:18px;border-radius:9px;background:#fff}
+.hrow{display:flex;gap:8px;overflow:hidden;margin:0 -16px;padding:0 16px}
+.mc{width:160px;flex-shrink:0;background:#fff;border:1px solid var(--line);border-radius:14px;padding:8px}
+.mc .im{height:110px;border-radius:10px;background:linear-gradient(135deg,#cbd5e1,#94a3b8);margin-bottom:8px}
+.mc b{font-size:13px;display:block}.mc .p{font-weight:700;font-size:14px;margin-top:2px}.mc small{font-size:11px;color:var(--muted)}
+.mi small{display:block;font-size:12px;color:var(--muted);font-weight:400}
+</style>
+</head>
+<body><div style="width:100%;font:600 14px Inter;color:#334155">Telegram ichida &quot;Orqaga&quot; tugmasi Telegramning o'zida (yuqori chapda) chiqadi, shuning uchun sahifalarda o'z tugmamiz yo'q.</div><div><div class="cap">1. Profil: hammasi bir joyda</div><div class="phone"><div class="scroll">
+<div class="ttl">Profil</div>
+<div class="prof"><div class="av">RM</div><div><b>Rustam Mebel</b><small>@mebel_lux_navoiy · Navoiy</small></div></div>
+<div class="pad">
+ <div class="tiles">
+  <div class="tile"><span class="dot"></span><div class="ic"><i data-i="megaphone" class="s"></i></div>E'lonlarim<small>3 faol</small></div>
+  <div class="tile"><div class="ic"><i data-i="heart" class="s"></i></div>Sevimlilar<small>5 ta</small></div>
+  <div class="tile"><div class="ic"><i data-i="store" class="s"></i></div>Vitrinam<small>Ochiq</small></div>
+ </div>
+ <div class="lbl">Xabarlar</div>
+ <div class="menu">
+  <div class="mi"><div class="ic"><i data-i="bell" class="s"></i></div><div>Yangi e'lonlar<small>Kuzatuvlarga mos chiqqanda</small></div><div class="r"><span class="tg"></span></div></div>
+  <div class="mi"><div class="ic"><i data-i="clock" class="s"></i></div><div>Muddat tugayotganda<small>2 kun oldin eslatadi</small></div><div class="r"><span class="tg"></span></div></div>
+  <div class="mi"><div class="ic"><i data-i="trending-up" class="s"></i></div><div>Narx tushganda<small>Sevimli e'lonlar uchun</small></div><div class="r"><span class="tg"></span></div></div>
+ </div>
+ <div class="lbl">Sozlamalar</div>
+ <div class="menu">
+  <div class="mi"><div class="ic"><i data-i="phone" class="s"></i></div><div>Telefon raqam</div><div class="r">93-123-45-67<i data-i="chevron-right" class="s"></i></div></div>
+  <div class="mi"><div class="ic"><i data-i="languages" class="s"></i></div><div>Til</div><div class="r">O'zbekcha<i data-i="chevron-right" class="s"></i></div></div>
+  <div class="mi"><div class="ic"><i data-i="circle-question-mark" class="s"></i></div><div>Yordam</div><div class="r"><i data-i="chevron-right" class="s"></i></div></div>
+ </div>
+</div><div class="nav"><div><i data-i="house"></i>Asosiy</div><div><i data-i="megaphone"></i>E'lonlar</div><div><span class="fab"><i data-i="plus"></i></span>Joylash</div><div><i data-i="store"></i>Xizmatlar</div><div class=on><i data-i="user"></i>Profil</div></div></div></div></div><div><div class="cap">2. Joylash, 1-qadam: faqat e'lon</div><div class="phone"><div class="scroll">
+<div class="bar"><b>Joylash</b><div class="sp2"><div class="cpill"><i data-i="map-pin" class="s"></i>Navoiy<i data-i="chevron-down" class="s"></i></div></div></div>
+<div class="steps"><div class="on"></div><div></div></div>
+<div class="pad">
+ <div class="lbl">Tez yo'l</div>
+ <div class="quick"><div class="ic"><i data-i="sparkles"></i></div><div><b>Matn bilan joylash</b><small>Guruhga qanday yozsangiz, shunday yozing</small></div><i data-i="chevron-right" class="s" style="margin-left:auto"></i></div>
+ <div class="lbl">Yoki bo'limni tanlang</div>
+ <div class="grid2">
+  <div class="gc"><div class="ic"><i data-i="house" class="s"></i></div><div>Uy-joy<small>2 bo'lim</small></div></div>
+  <div class="gc"><div class="ic"><i data-i="monitor-smartphone" class="s"></i></div><div>Texnika<small>4 bo'lim</small></div></div>
+  <div class="gc"><div class="ic"><i data-i="car-front" class="s"></i></div><div>Avto<small>4 bo'lim</small></div></div>
+  <div class="gc"><div class="ic"><i data-i="car-front" class="s"></i></div><div>Yo'lovchi<small>Taksi, yuk</small></div></div>
+  <div class="gc"><div class="ic"><i data-i="briefcase" class="s"></i></div><div>Ish<small>4 bo'lim</small></div></div>
+  <div class="gc"><div class="ic"><i data-i="sofa" class="s"></i></div><div>Mebel<small>4 bo'lim</small></div></div>
+  <div class="gc"><div class="ic"><i data-i="dog" class="s"></i></div><div>Hayvonlar<small>4 bo'lim</small></div></div>
+  <div class="gc"><div class="ic"><i data-i="layout-grid" class="s"></i></div><div>Yana 5 ta<small>Ta'lim, kiyim…</small></div></div>
+ </div>
+</div></div></div></div><div><div class="cap">3. Joylash, 2-qadam: qisqa forma</div><div class="phone"><div class="scroll">
+<div class="bar"><b>Uy-joy · Sotuv</b><div class="sp2"><div class="cpill"><i data-i="map-pin" class="s"></i>Navoiy<i data-i="chevron-down" class="s"></i></div></div></div>
+<div class="steps"><div class="on"></div><div class="on"></div></div>
+<div class="pad">
+ <div class="lbl">Rasmlar <i2>· 7 tagacha</i2></div>
+ <div class="photos"><div class="ph2 f"></div><div class="ph2 f"></div><div class="ph2"><i data-i="camera" class="s"></i>Qo'shish</div></div>
+ <div class="help2">Birinchi rasm muqova bo'ladi</div>
+ <div class="lbl">Sarlavha</div>
+ <div class="inp v">2 xonali kvartira, 3-qavat</div>
+ <div class="lbl">Narx</div>
+ <div class="inp v">32 000<span style="margin-left:auto;color:var(--muted);font-size:14px">$ ▾</span></div>
+ <div class="lbl">Izoh <i2>· ixtiyoriy</i2></div>
+ <div class="inp ta">Holati, hujjatlari, mebel…</div>
+ <div class="lbl">Bog'lanish</div>
+ <div class="inp v"><i data-i="phone" class="s"></i>93-123-45-67<span style="margin-left:auto;color:var(--muted);font-size:13px">+ Telegram</span></div>
+ <div class="help2">E'lon 7 kun turadi va kanalga ham chiqadi</div>
+</div>
+<div class="cta"><div class="btn k"><i data-i="check" class="s"></i>E'lonni joylash</div></div></div></div></div><div><div class="cap">4. E'lon sahifasi (to'liq, pastga surib)</div><div class="phone" style=height:1110px><div class="scroll">
+<div class="bar"><div class="sp2"><div class="bk"><i data-i="share-2" class="s"></i></div><div class="bk"><i data-i="heart" class="s"></i></div></div></div>
+<div class="hero"><div class="ic"><i data-i="house"></i></div>Uy-joy · Sotuv</div>
+<div class="pt"><h1>2 xonali kvartira, 3-qavat</h1><div class="pr">$ 32 000</div>
+ <div class="meta"><span>Navoiy</span><span>8 kun oldin</span><span>278 ko'rish</span></div></div>
+<div class="box"><h3>Izoh</h3><p>Ta'mirlangan, mebeli bilan. Hujjatlari tayyor.</p></div>
+<div class="box"><div class="seller"><div class="av b">JK</div><div><b>Jasur Karimov</b><small>4 ta e'lon · 2024 dan beri</small></div><i data-i="chevron-right" class="s" style="margin-left:auto;color:var(--muted)"></i></div></div>
+<div class="pad"><div class="note"><i data-i="flag" class="xs"></i> Shikoyat qilish</div>
+ <div class="sect"><h2>Jasurning boshqa e'lonlari</h2><a>Hammasi · 4</a></div>
+ <div class="hrow"><div class="mc"><div class="im"></div><b>iPhone 11, 128 GB</b><div class="p">3 300 000 so'm</div><small>Qiziltepa · kecha</small></div><div class="mc"><div class="im"></div><b>Velosiped Stels</b><div class="p">900 000 so'm</div><small>Navoiy · 3 kun</small></div></div>
+ <div class="sect"><h2>O'xshash e'lonlar</h2><a>Hammasi</a></div>
+ <div class="hrow"><div class="mc"><div class="im"></div><b>3 xonali kvartira</b><div class="p">$ 45 000</div><small>Navoiy · bugun</small></div><div class="mc"><div class="im"></div><b>2 xonali, 5-qavat</b><div class="p">$ 29 500</div><small>Navoiy · kecha</small></div></div>
+ <div style="height:110px"></div></div>
+<div class="cta"><div class="btn l"><i data-i="send" class="s"></i>Yozish</div><div class="btn k" style="flex:1.6"><i data-i="phone" class="s"></i>Qo'ng'iroq qilish</div></div></div></div></div><div><div class="cap">5. Vitrina sahifasi (kafe menyusi)</div><div class="phone"><div class="scroll">
+<div class="vcover"><div class="bar"><div class="sp2"><div class="bk"><i data-i="share-2" class="s"></i></div></div></div></div>
+<div class="vhead"><div class="av y">NO</div><h1>Navoiy Osh Markazi <i data-i="badge-check" class="s"></i></h1><div class="m">Kafe · Navoiy, Markaziy bozor yonida</div>
+ <div class="info"><div><b class="open">Ochiq</b>07:00–15:00</div><div><b>Yetkazish</b>100 000 dan bepul</div></div>
+ <div class="chips" style="margin-top:12px"><div class="chip on">Hammasi</div><div class="chip">Osh · 3</div><div class="chip">Salatlar · 2</div><div class="chip">Ichimliklar · 3</div></div>
+ <div class="mrow"><div><b>To'y oshi</b><small>Devzira guruch, qazi, bedana tuxum</small></div><div class="p">45 000</div></div>
+ <div class="mrow"><div><b>Choyxona palov</b><small>Mol go'shti, sabzi, no'xat</small></div><div class="p">38 000</div></div>
+ <div class="mrow"><div><b>Osh 1 kg (olib ketish)</b><small>Oila uchun</small></div><div class="p">120 000</div></div>
+</div>
+<div class="cta"><div class="btn l"><i data-i="send" class="s"></i>Telegram</div><div class="btn k" style="flex:1.6"><i data-i="phone" class="s"></i>Qo'ng'iroq qilish</div></div></div></div></div><div><div class="cap">6. E'lonlarim (Profil ichida)</div><div class="phone"><div class="scroll">
+<div class="bar"><b>E'lonlarim</b><div class="sp2"><div class="bk"><i data-i="plus" class="s"></i></div></div></div>
+<div class="pad">
+ <div class="tabs"><div class="on">Faol · 3</div><div>O'chiq · 1</div></div>
+ <div class="my"><div class="top2"><div class="th"></div><div><b>Oshxona garnituri "Klassik"</b><div class="p">6 500 000 so'm</div><small><span class="warn">Ertaga tugaydi</span><span>124 ko'rish</span></small></div></div>
+  <div class="acts"><div class="btn k"><i data-i="arrow-up" class="s"></i>7 kunga uzaytirish</div><div class="btn l"><i data-i="pencil" class="s"></i>Tahrirlash</div></div></div>
+ <div class="my"><div class="top2"><div class="th"></div><div><b>Shkaf-kupe 3 eshikli</b><div class="p">4 800 000 so'm</div><small><span>5 kun qoldi</span><span>61 ko'rish · 4 qo'ng'iroq</span></small></div></div>
+  <div class="acts"><div class="btn l"><i data-i="arrow-up" class="s"></i>Ko'tarish</div><div class="btn l"><i data-i="pencil" class="s"></i>Tahrirlash</div></div></div>
+ <div class="my"><div class="top2"><div class="th"></div><div><b>Oshxona burchagi</b><div class="p">3 900 000 so'm</div><small><span>6 kun qoldi</span><span>33 ko'rish</span></small></div></div>
+  <div class="acts"><div class="btn l"><i data-i="arrow-up" class="s"></i>Ko'tarish</div><div class="btn l"><i data-i="pencil" class="s"></i>Tahrirlash</div></div></div>
+</div><div class="nav"><div><i data-i="house"></i>Asosiy</div><div><i data-i="megaphone"></i>E'lonlar</div><div><span class="fab"><i data-i="plus"></i></span>Joylash</div><div><i data-i="store"></i>Xizmatlar</div><div class=on><i data-i="user"></i>Profil</div></div></div></div></div><div><div class="cap">7. Mening vitrinam (egasi uchun)</div><div class="phone"><div class="scroll">
+<div class="bar"><b>Mening vitrinam</b><div class="sp2"><div class="bk"><i data-i="eye" class="s"></i></div></div></div>
+<div class="pad">
+ <div class="tabs"><div class="on">Mahsulotlar · 8</div><div>Ma'lumotlar</div></div>
+ <div class="lbl">Oxirgi 30 kun</div>
+ <div class="stats"><div><b>40</b>ko'rish</div><div><b>6</b>qo'ng'iroq</div><div><b>3</b>Telegram</div></div>
+ <div class="lbl" style="display:flex;justify-content:space-between">Bo'limlar<span style="font-weight:600;color:var(--ink)">+ Bo'lim</span></div>
+ <div class="chips"><div class="chip on">Hammasi</div><div class="chip">Oshxona mebeli · 3</div><div class="chip">Shkaflar · 3</div></div>
+ <div class="menu">
+  <div class="mi"><div class="ic"><i data-i="image" class="s"></i></div><div>Oshxona "Klassik"<small>6 500 000 so'mdan / metr</small></div><div class="r"><i data-i="chevron-right" class="s"></i></div></div>
+  <div class="mi"><div class="ic"><i data-i="image" class="s"></i></div><div>Oshxona "Modern"<small>8 200 000 so'mdan / metr</small></div><div class="r"><i data-i="chevron-right" class="s"></i></div></div>
+  <div class="mi"><div class="ic"><i data-i="image" class="s"></i></div><div>Shkaf-kupe 3 eshikli<small>4 800 000 so'm</small></div><div class="r"><i data-i="chevron-right" class="s"></i></div></div>
+ </div>
+</div>
+<div class="cta"><div class="btn k"><i data-i="plus" class="s"></i>Mahsulot qo'shish</div></div></div></div></div><script>
+document.querySelectorAll('i[data-i]').forEach(el=>{const n=el.dataset.i;const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('class','i '+el.className);s.innerHTML=ICONS[n]||'';el.replaceWith(s)});
+</script>
+</body></html>

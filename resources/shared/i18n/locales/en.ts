@@ -39,6 +39,7 @@ const en: MessageSchema = {
       myAds: "My ads",
       favorites: "Saved",
       profile: "Profile",
+      post: "Post ad",
    },
    auth: {
       login: "Sign in",
@@ -315,6 +316,7 @@ const en: MessageSchema = {
       contactByPhone: "Contact by phone",
       call: "Call",
       writeTelegram: "Message on Telegram",
+      write: "Message",
       chatGreeting: "Hello, I'm writing about your ad «{title}».",
       report: "Report this ad",
       sellerAds: "More from this seller",

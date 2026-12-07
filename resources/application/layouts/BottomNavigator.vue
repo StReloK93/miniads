@@ -29,11 +29,18 @@
             </span>
             {{ $t(item.label ?? "") }}
          </button>
+         <!-- Asosiy amal: belgi + doimiy yozuv (yozuvsiz "+" yangi foydalanuvchiga tushunarsiz) -->
          <button
             v-else
-            class="z-fab flex items-center justify-center size-13 rounded-full aspect-square -translate-y-4 transition-transform active:scale-90 cursor-pointer"
+            :aria-label="$t('nav.post')"
+            class="flex flex-col items-center gap-1 -mt-5 cursor-pointer group"
          >
-            <component :is="item.icon" class="size-5" stroke-width="2.5" />
+            <span
+               class="z-fab flex items-center justify-center size-12 rounded-full transition-transform group-active:scale-90"
+            >
+               <component :is="item.icon" class="size-5" stroke-width="2.5" />
+            </span>
+            <span class="text-[11px] font-semibold leading-none text-(--z-foreground)">{{ $t("nav.post") }}</span>
          </button>
       </RouterLink>
    </nav>
@@ -49,7 +56,7 @@ const items = [
    { name: "home", label: "nav.home", icon: House },
    // Sotuvchi o'z e'lonlarini tez-tez ochadi; qidiruv va bo'limlar bosh sahifaning yuqorisida
    { name: "my-ads", label: "nav.myAds", icon: Megaphone },
-   { name: "create-select-category", icon: Plus, iconOnly: true },
+   { name: "create-select-category", icon: Plus, iconOnly: true, label: "nav.post" },
    { name: "favorites", label: "nav.favorites", icon: Heart },
    { name: "profile", label: "nav.profile", icon: User },
 ];

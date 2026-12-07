@@ -48,20 +48,8 @@
                   <Expand class="size-3.5" />
                   {{ heroIndex + 1 }} / {{ product.images.length }}
                </button>
-               <div
-                  v-else
-                  class="w-full aspect-21/9 flex flex-col items-center justify-center bg-slate-50 dark:bg-zinc-800/50 border-b border-(--z-border)/30 select-none py-6"
-               >
-                  <div
-                     :class="[categoryVisual.tile, categoryVisual.text]"
-                     class="size-13 rounded-full flex items-center justify-center mb-2 shadow-xs"
-                  >
-                     <component :is="categoryVisual.icon" class="size-6" />
-                  </div>
-                  <span class="text-xs font-medium text-slate-500 dark:text-zinc-400">
-                     {{ product.category?.name || $t("product.noPhoto") }}
-                  </span>
-               </div>
+               <!-- Rasmsiz e'lon: bo'sh kulrang maydon o'rniga faqat "orqaga" tugmasi uchun joy — sarlavha va narx darhol ko'rinadi -->
+               <div v-else class="h-[calc(var(--safe-area-top)+3.5rem)]" />
                <!-- <img
 
                   class="h-64 w-full bg-(--z-border) rounded-tl-[10px] rounded-tr-[10px]"
@@ -76,9 +64,10 @@
                      v-if="product?.category"
                      type="button"
                      @click="router.push({ name: 'category', params: { id: product.category.id } })"
-                     class="min-w-0 truncate text-xs text-(--z-muted-text)"
+                     class="min-w-0 h-8 -ml-1 px-1 inline-flex items-center gap-1.5 truncate text-xs text-(--z-muted-text) cursor-pointer"
                   >
-                     <span>{{ product.category.name }}</span>
+                     <component :is="categoryVisual.icon" class="size-4 shrink-0" />
+                     <span class="truncate">{{ product.category.name }}</span>
                   </button>
                   <span v-else />
                   <BaseButton
@@ -98,7 +87,7 @@
                   O'qish tartibi "nima → qancha": sarlavha birinchi, narx ostida.
                   Ierarxiyani o'lcham emas, qalinlik beradi — ko'z baribir avval narxga tushadi.
                -->
-               <h1 class="text-lg font-medium leading-snug" :class="product?.price || showNegotiable ? 'mb-1.5' : 'mb-4'">
+               <h1 class="text-xl font-semibold leading-snug" :class="product?.price || showNegotiable ? 'mb-1.5' : 'mb-4'">
                   {{ product?.title }}
                </h1>
 
@@ -121,7 +110,7 @@
 
                <!--  -->
                <div class="text-(--z-muted-text) text-xs flex gap-2 items-center mb-6">
-                  <span class="capitalize">
+                  <span class="first-letter:uppercase">
                      {{ timeAgo((product?.published_at || product?.created_at)!) }}
                   </span>
                   <span class="inline-block w-1 h-1 rounded-full bg-(--z-muted-text)"> </span>
@@ -340,18 +329,18 @@
          <div class="py-2"></div>
       </aside>
 
-      <aside v-if="product" class="px-4 pt-4 border-t border-(--z-border) flex gap-4">
+      <aside v-if="product" class="px-4 pt-3 border-t border-(--z-border) flex gap-2.5">
          <template v-if="phoneNumber">
             <BaseButton
                v-if="chatUsername"
                severity="secondary"
                @click="openSellerChat(product)"
-               iconOnly
-               class="aspect-square"
+               class="px-4"
             >
                <template #icon>
-                  <MessageCircle class="size-5 inline" />
+                  <MessageCircle class="size-4 inline" />
                </template>
+               {{ $t("product.write") }}
             </BaseButton>
             <BaseButton @click="callPhone(phoneNumber)" severity="primary" class="grow" :title="phoneTitle">
                <template #icon>
@@ -384,7 +373,7 @@
             </template>
          </BaseButton>
       </aside>
-      <aside v-else-if="isFirstLoading" class="px-4 pt-4 border-t border-(--z-border) flex gap-4">
+      <aside v-else-if="isFirstLoading" class="px-4 pt-3 border-t border-(--z-border) flex gap-2.5">
          <div class="skeleton h-12 grow"></div>
          <div class="skeleton size-12"></div>
       </aside>

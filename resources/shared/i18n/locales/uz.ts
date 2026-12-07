@@ -43,6 +43,7 @@ const uz = {
       myAds: "E'lonlarim",
       favorites: "Sevimli",
       profile: "Profil",
+      post: "Joylash",
    },
    auth: {
       login: "Kirish",
@@ -320,6 +321,7 @@ const uz = {
       contactByPhone: "Telefon orqali bog'laning",
       call: "Qo'ng'iroq qilish",
       writeTelegram: "Telegram orqali bog'lanish",
+      write: "Yozish",
       chatGreeting: "Assalomu alaykum, «{title}» e'loni bo'yicha yozyapman.",
       report: "E'lon ustidan shikoyat qilish",
       sellerAds: "Sotuvchining boshqa e'lonlari",

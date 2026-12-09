@@ -19,7 +19,21 @@
                <ProductCardSkeleton v-for="n in 3" :key="n" />
             </main>
             <main v-else-if="favorites?.length" class="flex flex-col gap-2.5">
-               <ProductCard v-for="product in favorites" :product="product" :key="product.id" />
+               <!-- Muddati tugagan / sotilgan e'lon ro'yxatda qoladi: xira, ochilmaydi, yurakcha bilan olib tashlash mumkin -->
+               <ProductCard
+                  v-for="product in favorites"
+                  :key="product.id"
+                  :product="product"
+                  :inactive="product.is_expired"
+                  :linkable="!product.is_expired"
+               >
+                  <template v-if="product.is_expired" #footer>
+                     <p class="mt-2 pt-2 border-t border-(--z-border) inline-flex items-center gap-1 text-xs font-medium text-(--z-muted-text)">
+                        <component :is="product.sold_at ? CircleCheck : CircleOff" class="size-3.5" />
+                        {{ product.sold_at ? $t("myAds.soldBadge") : $t("listing.expired") }}
+                     </p>
+                  </template>
+               </ProductCard>
             </main>
             <div v-else class="flex flex-col justify-center items-center py-14 text-center">
                <div class="size-14 mb-3 rounded-full grid place-items-center bg-(--z-card) border border-(--z-border)">
@@ -42,7 +56,7 @@ import { preloadImages } from "@shared/modules/helpers";
 import { useFetchDecorator } from "@shared/composables/useFetch";
 import FavoriteRepo from "@shared/entities/Favorite/FavoriteRepo";
 import { IProduct } from "@shared/types";
-import { Heart } from "lucide-vue-next";
+import { CircleCheck, CircleOff, Heart } from "lucide-vue-next";
 import { onMounted, ref } from "vue";
 
 const imagesReady = ref(false);

@@ -76,6 +76,16 @@ class Product extends Model
             }
         });
 
+        // Narx so'mda: dollar va so'mdagi e'lonlar bir xil o'lchovda saralanadi/filtrlanadi.
+        // Kurs o'zgarganda hamma e'lonlar CurrencyRates::recalculate() bilan qayta hisoblanadi
+        static::saving(function (Product $product): void {
+            if ($product->isDirty(['price', 'price_type_id']) || ! $product->exists) {
+                $product->price_uzs = $product->price === null
+                    ? null
+                    : round((float) $product->price * PriceType::rateFor($product->price_type_id), 2);
+            }
+        });
+
         // Bo'limlardagi e'lonlar soni (har shahar uchun alohida keshlangan) — e'lon qo'shilsa/o'zgarsa darhol yangilansin.
         // Ko'rishlar soni to'g'ridan-to'g'ri so'rov bilan yoziladi (hodisasiz) — keshni bekorga tozalamaydi
         $flushCounts = fn () => Cache::forever(self::COUNTS_VERSION_KEY, (int) Cache::get(self::COUNTS_VERSION_KEY, 0) + 1);

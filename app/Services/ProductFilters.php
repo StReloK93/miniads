@@ -19,8 +19,9 @@ class ProductFilters
     {
         $query
             ->when($request->integer('city_id'), fn (Builder $q, int $cityId) => self::inCity($q, $cityId))
-            ->when($request->integer('price_from'), fn (Builder $q, int $from) => $q->where('products.price', '>=', $from))
-            ->when($request->integer('price_to'), fn (Builder $q, int $to) => $q->where('products.price', '<=', $to))
+            // Narx oralig'i so'mda: dollardagi e'lon ham kurs bo'yicha so'mga keltirilib solishtiriladi
+            ->when($request->integer('price_from'), fn (Builder $q, int $from) => $q->where('products.price_uzs', '>=', $from))
+            ->when($request->integer('price_to'), fn (Builder $q, int $to) => $q->where('products.price_uzs', '<=', $to))
             ->when($request->boolean('with_image'), fn (Builder $q) => $q->has('images'))
             ->when($request->integer('root_category_id'), function (Builder $q, int $rootId): void {
                 $ids = array_keys(array_filter(Category::rootIdMap(), fn (int $root) => $root === $rootId));
@@ -74,9 +75,9 @@ class ProductFilters
     public static function sort(Builder $query, ?string $sort): Builder
     {
         match ($sort) {
-            // Narxsiz e'lonlar ("kelishiladi") har doim oxirida
-            'cheap' => $query->orderByRaw('products.price IS NULL')->orderBy('products.price'),
-            'expensive' => $query->orderByRaw('products.price IS NULL')->orderByDesc('products.price'),
+            // So'mdagi narx bo'yicha (valyuta kurs bilan keltirilgan); narxsiz e'lonlar ("kelishiladi") har doim oxirida
+            'cheap' => $query->orderByRaw('products.price_uzs IS NULL')->orderBy('products.price_uzs'),
+            'expensive' => $query->orderByRaw('products.price_uzs IS NULL')->orderByDesc('products.price_uzs'),
             'popular' => $query->orderByDesc('products.views_count'),
             default => $query->latest('products.published_at'),
         };

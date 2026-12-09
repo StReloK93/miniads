@@ -1,7 +1,8 @@
 <template>
    <article
-      class="flex flex-col p-2 bg-(--z-card) border border-(--z-border) rounded-(--z-rounded) cursor-pointer select-none transition active:scale-[0.99]"
-      @click="$router.push({ name: 'product-id', params: { id: product.id } })"
+      class="flex flex-col p-2 bg-(--z-card) border border-(--z-border) rounded-(--z-rounded) select-none transition"
+      :class="{ 'cursor-pointer active:scale-[0.99]': linkable }"
+      @click="linkable && $router.push({ name: 'product-id', params: { id: product.id } })"
    >
       <!-- Faol bo'lmagan e'lon ma'lumoti xiralashadi; footer'dagi tugmalar esa aniq qoladi -->
       <div class="flex gap-3" :class="{ 'opacity-50': inactive }">
@@ -128,6 +129,8 @@ const props = withDefaults(
       /** Ko'rishlar soni (E'lonlarim sahifasi) */
       showViews?: boolean;
       inactive?: boolean;
+      /** Bosilganda e'lon sahifasi ochiladi (sevimlilardagi muddati tugagan e'lonni boshqalar ocholmaydi) */
+      linkable?: boolean;
       timeField?: "published_at" | "created_at";
    }>(),
    {
@@ -135,6 +138,7 @@ const props = withDefaults(
       showCategory: true,
       showViews: false,
       inactive: false,
+      linkable: true,
       timeField: "published_at",
    },
 );

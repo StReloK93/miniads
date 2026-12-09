@@ -59,6 +59,11 @@ Schedule::command('instagram:refresh-token')
     ->dailyAt('03:30')
     ->withoutOverlapping();
 
+// Valyuta kursi (Markaziy bank): har soat tekshiriladi, o'zgarganda e'lonlarning so'mdagi narxi qayta hisoblanadi
+Schedule::command('currency:refresh')
+    ->hourly()
+    ->withoutOverlapping(10);
+
 // Eski arxiv va muddati ancha o'tgan e'lonlar rasmlari bilan o'chiriladi (disk to'lmasin) — tunda
 Schedule::command('products:prune')
     ->dailyAt('04:00')

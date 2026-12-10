@@ -21,8 +21,28 @@ function newSessionId() {
    }
 }
 
-/** Ilova ochilgan har safar yangi: mehmonlarni ham "kishi" sifatida sanash uchun */
-export const sessionId = newSessionId();
+const SESSION_KEY = "activity_session";
+
+/**
+ * Mehmonlarni "kishi" sifatida sanash uchun: bir kun davomida bitta (brauzer xotirasida).
+ * Sahifani yangilagan yoki kun ichida qaytgan mehmon yangi odam bo'lib sanalmaydi; ertasiga — yangi.
+ */
+function dailySessionId() {
+   const now = new Date();
+   const today = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+   try {
+      const saved = JSON.parse(localStorage.getItem(SESSION_KEY) ?? "null");
+      if (saved?.date === today && typeof saved.id === "string") return saved.id as string;
+      const id = newSessionId();
+      localStorage.setItem(SESSION_KEY, JSON.stringify({ id, date: today }));
+      return id;
+   } catch {
+      // Xotira yopiq (maxfiy rejim) — shu ochilish uchun
+      return newSessionId();
+   }
+}
+
+export const sessionId = dailySessionId();
 
 export function track(event: ActivityEvent["e"], ref?: string | number | null) {
    queue.push({ e: event, r: ref == null ? null : String(ref) });

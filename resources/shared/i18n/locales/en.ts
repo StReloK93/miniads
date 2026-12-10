@@ -126,6 +126,9 @@ const en: MessageSchema = {
    },
    search: {
       placeholder: "What are you looking for?",
+      adIntentTitle: "Want to post an ad?",
+      adIntentText: "Search only finds ads. We can turn your text into an ad.",
+      adIntentAction: "Make an ad from this text",
       exit: "Exit search",
       searching: "Searching…",
       found: "{n} ad found | {n} ads found",
@@ -191,8 +194,8 @@ const en: MessageSchema = {
       stats: {
          title: "Stats · last {n} days",
          views: "Views (total)",
-         phone: "Call taps",
-         telegram: "Telegram taps",
+         phone: "People who called",
+         telegram: "People who messaged",
          ads: "Views of ads from the showcase ({n})",
       },
       order: {
@@ -356,6 +359,8 @@ const en: MessageSchema = {
       copied: "Link copied",
       details: "Details",
       contactByPhone: "Contact by phone",
+      inactiveExpired: "This ad has expired, but you can still contact the seller",
+      inactiveSold: "The seller marked this as sold. The number is still here",
       call: "Call",
       writeTelegram: "Message on Telegram",
       chatGreeting: "Hello, I'm writing about your ad «{title}».",

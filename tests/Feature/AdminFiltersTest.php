@@ -26,9 +26,9 @@ test('admin users list separates one-time and returning visitors', function () {
     ]);
 
     $response = $this->getJson('/api/admin/users')->assertOk();
-    // admin (0 kun) ham "bir marta" qatorida
+    // Adminlar statistikaga kirmaydi: jami 2 (bir marta + qaytuvchi)
     expect($response->json('visit_summary'))->toMatchArray([
-        'total' => 3, 'once' => 2, 'returning' => 1, 'returned_week' => 1,
+        'total' => 2, 'once' => 1, 'returning' => 1, 'returned_week' => 1,
     ]);
 
     $this->getJson('/api/admin/users?visits=returning')

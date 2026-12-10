@@ -1,5 +1,5 @@
 <template>
-   <nav class="admin-tabs" role="tablist">
+   <nav ref="nav" class="admin-tabs" role="tablist">
       <button
          v-for="tab in tabs"
          :key="tab.value"
@@ -17,7 +17,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted } from "vue";
+import { nextTick, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 
 /**
@@ -40,10 +40,19 @@ function select(value: string) {
    window.scrollTo({ top: 0 });
 }
 
+// Telefonda tablar gorizontal suriladi: tanlangani doim ko'rinib tursin
+const nav = ref<HTMLElement | null>(null);
+async function revealActive() {
+   await nextTick();
+   nav.value?.querySelector<HTMLElement>(".is-active")?.scrollIntoView({ block: "nearest", inline: "center" });
+}
+watch(() => props.modelValue, revealActive);
+
 onMounted(() => {
    const fromUrl = route.query.tab;
    if (typeof fromUrl === "string" && props.tabs.some((tab) => tab.value === fromUrl)) {
       emit("update:modelValue", fromUrl);
    }
+   revealActive();
 });
 </script>

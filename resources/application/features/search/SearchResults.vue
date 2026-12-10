@@ -23,6 +23,20 @@
          </div>
       </div>
 
+      <!-- Qidiruvga e'lon matnini yozgan ("Nexia sotiladi 93…"): e'lon joylashni taklif qilamiz, matni bilan -->
+      <div v-if="adIntent" class="mb-3 rounded-2xl border border-(--z-border) bg-(--z-card) p-3.5" @mousedown.prevent>
+         <div class="flex items-start gap-2.5">
+            <Megaphone class="size-4 mt-0.5 shrink-0 text-(--z-muted-text)" />
+            <div class="min-w-0">
+               <p class="text-sm font-semibold leading-snug">{{ $t("search.adIntentTitle") }}</p>
+               <p class="mt-0.5 text-xs leading-snug text-(--z-muted-text)">{{ $t("search.adIntentText") }}</p>
+            </div>
+         </div>
+         <BaseButton size="sm" class="mt-3 w-full" @click="postFromSearch">
+            {{ $t("search.adIntentAction") }}
+         </BaseButton>
+      </div>
+
       <!-- Vitrinalardagi mos mahsulotlar: e'lon topilmasa ham foydali (do'konda bor bo'lishi mumkin) -->
       <VitrinaSearchBlock v-if="search.activeSearchText" :query="search.activeSearchText" :city-id="search.filters.city_id" />
 
@@ -141,7 +155,9 @@
 <script setup lang="ts">
 import { computed, type UnwrapNestedRefs } from "vue";
 import { useI18n } from "vue-i18n";
-import { History, MapPin, SearchX, Sparkles, X } from "lucide-vue-next";
+import { History, MapPin, Megaphone, SearchX, Sparkles, X } from "lucide-vue-next";
+import { useRouter } from "vue-router";
+import { looksLikeAd } from "@/features/search/adIntent";
 import ProductCard from "@/features/product/ProductCard.vue";
 import ProductCardSkeleton from "@/features/product/ProductCardSkeleton.vue";
 import BaseButton from "@shared/ui/BaseButton.vue";
@@ -151,6 +167,14 @@ import type { ProductSearch } from "@/features/search/useProductSearch";
 import { useAuth } from "@shared/store/useAuth";
 
 const props = defineProps<{ search: UnwrapNestedRefs<ProductSearch> }>();
+const router = useRouter();
+
+// Matn e'longa o'xshasa — "E'lon joylash" kartasi (yozgan matni AI qoralamaga o'tadi)
+const adIntent = computed(() => looksLikeAd(props.search.activeSearchText ?? ""));
+
+function postFromSearch() {
+   router.push({ name: "create-select-category", query: { text: props.search.activeSearchText } });
+}
 
 // Har tilda o'z ro'yxati: ruscha "Квартира" ham o'zbekcha e'lonlarni topadi (qidiruv kirillni lotinga o'giradi)
 const { t } = useI18n();

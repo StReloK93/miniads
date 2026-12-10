@@ -149,7 +149,7 @@
 
 <script setup lang="ts">
 import { nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from "vue";
-import { useRouter } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
 import { ChevronRight, Eye, ImagePlus, Sparkles, X } from "lucide-vue-next";
 import BaseDrawer from "@shared/ui/BaseDrawer.vue";
@@ -164,6 +164,7 @@ const MAX_LENGTH = 1500;
 
 const { t } = useI18n();
 const router = useRouter();
+const route = useRoute();
 const aiDraft = useAiDraft();
 
 const open = ref(false);
@@ -186,7 +187,21 @@ onMounted(async () => {
    } catch {
       // Ko'rsatilmasa ham bo'ladi: server baribir limitni tekshiradi
    }
+   openWithSearchText();
 });
+
+/**
+ * Qidiruvga e'lon matnini yozgan odam "Shu matndan e'lon tayyorlash"ni bosib keladi (?text=...):
+ * oyna o'sha matn bilan ochiladi. Parametr olib tashlanadi — orqaga qaytganda qayta ochilmasin.
+ */
+function openWithSearchText() {
+   const incoming = typeof route.query.text === "string" ? route.query.text.slice(0, MAX_LENGTH) : "";
+   if (!incoming) return;
+   router.replace({ query: { ...route.query, text: undefined } });
+   if (remaining.value === 0 || pending.value) return;
+   text.value = incoming;
+   open.value = true;
+}
 
 /* ---------- Rasmlar ---------- */
 

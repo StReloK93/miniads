@@ -141,6 +141,7 @@ import {
    SunMoon,
    Tags,
    Users,
+   Waypoints,
    Workflow,
    X,
 } from "lucide-vue-next";
@@ -160,8 +161,9 @@ const groups: { title: string; links: NavLink[] }[] = [
    {
       title: "Tahlil",
       links: [
+         { name: "admin-process", label: "Jarayon", hint: "Voronka, qaysi soatda kirishadi, sodiq foydalanuvchilar", icon: Waypoints },
          { name: "admin-activity", label: "Faollik", hint: "Kim nima ko'rdi, qayerdan keldi", icon: Activity },
-         { name: "admin-search-stats", label: "Qidiruvlar", hint: "Nimani qidirishdi, nima topilmadi", icon: SearchCheck },
+         { name: "admin-search-stats", label: "Qidiruvlar", hint: "Kim nimani qidirdi, nima topilmadi, kuzatuvlar", icon: SearchCheck },
       ],
    },
    {

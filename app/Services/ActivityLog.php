@@ -2,7 +2,9 @@
 
 namespace App\Services;
 
+use App\Models\User;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 
@@ -12,6 +14,7 @@ use Illuminate\Support\Facades\File;
  * 2) cron (va admin sahifasi ochilganda) faylni o'qib `activity_stats` ga kunlik yig'indi yozadi.
  *
  * Tashrifchi: ro'yxatdan o'tgan bo'lsa user id, mehmon bo'lsa ilova sessiyasi (X-Session).
+ * Adminlar hech qayerda sanalmaydi: yozilmaydi, eski fayllardagi yozuvlari ham o'qishda tashlab ketiladi.
  */
 class ActivityLog
 {
@@ -25,13 +28,13 @@ class ActivityLog
      */
     public static function record(array $events, ?int $userId, ?string $session, ?string $client, ?string $locale): void
     {
-        if (! $events || app()->runningUnitTests()) {
+        if (! $events || app()->runningUnitTests() || self::isAdmin($userId)) {
             return;
         }
 
         $base = [
             'u' => $userId,
-            's' => $session && preg_match('/^[A-Za-z0-9-]{8,40}$/', $session) ? $session : null,
+            's' => self::session($session),
             'c' => in_array($client, ['telegram', 'browser'], true) ? $client : null,
             'l' => in_array($locale, ['uz', 'ru', 'en'], true) ? $locale : null,
             // Vaqt: admin foydalanuvchining ilovadagi yo'lini ketma-ket ko'radi
@@ -57,6 +60,43 @@ class ActivityLog
         }
     }
 
+    private const ADMIN_IDS_CACHE = 'activity:admin_ids';
+
+    /**
+     * Admin ID'lari (statistikadan chiqariladi). Har hodisada bazaga bormaslik uchun keshda;
+     * rol o'zgarganda forgetAdmins() chaqiriladi.
+     *
+     * @return array<int, int>
+     */
+    public static function adminIds(bool $fresh = false): array
+    {
+        $load = fn () => User::where('role', 'admin')->pluck('id')->map(fn ($id) => (int) $id)->all();
+
+        return $fresh ? $load() : Cache::remember(self::ADMIN_IDS_CACHE, 600, $load);
+    }
+
+    public static function isAdmin(?int $userId): bool
+    {
+        return $userId !== null && in_array($userId, self::adminIds(), true);
+    }
+
+    public static function forgetAdmins(): void
+    {
+        Cache::forget(self::ADMIN_IDS_CACHE);
+    }
+
+    /** Ilova sessiyasi (X-Session) — faqat to'g'ri ko'rinishdagisi */
+    public static function session(?string $session): ?string
+    {
+        return $session && preg_match('/^[A-Za-z0-9-]{8,40}$/', $session) ? $session : null;
+    }
+
+    /** Tashrifchi kaliti: "u12" — ro'yxatdan o'tgan, "s…" — mehmon sessiyasi */
+    private static function visitor(array $row): ?string
+    {
+        return ! empty($row['u']) ? "u{$row['u']}" : (! empty($row['s']) ? "s{$row['s']}" : null);
+    }
+
     /** Bir kunlik faylni yig'ib, shu kun yozuvlarini qaytadan yozadi (qayta-qayta chaqirish xavfsiz) */
     public static function aggregate(string $date): int
     {
@@ -68,6 +108,8 @@ class ActivityLog
         $buckets = [];
         // Shu kuni kirgan ro'yxatdan o'tgan foydalanuvchilar (user_visits uchun)
         $userIds = [];
+        // Telefon / Telegram bosishlar: (nishon, tur, kishi) — bir kishi necha marta bossa ham bitta
+        $contacts = [];
         $add = function (string $event, ?string $ref, ?string $visitor) use (&$buckets) {
             $key = $event . "\0" . $ref;
             $buckets[$key] ??= ['event' => $event, 'ref' => $ref, 'hits' => 0, 'visitors' => []];
@@ -77,15 +119,27 @@ class ActivityLog
             }
         };
 
+        $admins = array_flip(self::adminIds(fresh: true));
         $handle = fopen($path, 'r');
         while (($line = fgets($handle)) !== false) {
             $row = json_decode($line, true);
-            if (! is_array($row) || empty($row['e'])) {
+            if (! is_array($row) || empty($row['e']) || isset($admins[(int) ($row['u'] ?? 0)])) {
                 continue;
             }
-            $visitor = ! empty($row['u']) ? "u{$row['u']}" : (! empty($row['s']) ? "s{$row['s']}" : null);
+            $visitor = self::visitor($row);
             if (! empty($row['u'])) {
                 $userIds[(int) $row['u']] = true;
+            }
+            if (in_array($row['e'], ['contact_phone', 'contact_telegram'], true) && $visitor && ! empty($row['r'])) {
+                $key = "{$row['r']}\0{$row['e']}\0{$visitor}";
+                $contacts[$key] ??= [
+                    'target' => mb_substr((string) $row['r'], 0, 16),
+                    'type' => $row['e'] === 'contact_phone' ? 'phone' : 'telegram',
+                    'visitor' => $visitor,
+                    'user_id' => ! empty($row['u']) ? (int) $row['u'] : null,
+                    'created_at' => Carbon::createFromTimestamp((int) ($row['t'] ?? 0) ?: strtotime($date))
+                        ->setTimezone(config('app.timezone'))->toDateTimeString(),
+                ];
             }
 
             $add($row['e'], $row['r'] ?? null, $visitor);
@@ -116,6 +170,7 @@ class ActivityLog
         });
 
         self::recordVisits($date, array_keys($userIds));
+        self::recordContacts(array_values($contacts));
 
         return count($rows);
     }
@@ -134,6 +189,92 @@ class ActivityLog
                 $existing->map(fn ($id) => ['user_id' => $id, 'date' => $date])->all(),
             );
         }
+    }
+
+    /**
+     * Kim qaysi e'lonning telefon/Telegram tugmasini bosgani (birinchi bosish vaqti bilan).
+     * Unikal kalit takrorni o'zi tashlaydi — fayl qayta yig'ilsa ham, ertasi kuni yana bossa ham.
+     *
+     * @param  array<int, array{target: string, type: string, visitor: string, user_id: ?int, created_at: string}>  $rows
+     */
+    private static function recordContacts(array $rows): void
+    {
+        foreach (array_chunk($rows, 500) as $chunk) {
+            $userIds = array_values(array_unique(array_filter(array_column($chunk, 'user_id'))));
+            $existing = $userIds ? DB::table('users')->whereIn('id', $userIds)->pluck('id')->flip() : collect();
+            DB::table('contact_clicks')->insertOrIgnore(array_map(fn (array $row) => [
+                ...$row,
+                'user_id' => $row['user_id'] && $existing->has($row['user_id']) ? $row['user_id'] : null,
+            ], $chunk));
+        }
+    }
+
+    /**
+     * Jarayon (xom fayllardan, oxirgi $days kun): har bosqichga yetgan NOYOB odamlar soni va
+     * hafta kuni × soat bo'yicha kirganlar (bir soatda bir kishi bir marta).
+     *
+     * @return array{funnel: array<string, int>, guests: int, registered: int, heatmap: array<int, array<int, int>>, hours: array<int, int>, days: int}
+     */
+    public static function process(int $days, ?string $until = null): array
+    {
+        $days = max(1, min($days, self::KEEP_RAW_DAYS));
+        $end = $until ? Carbon::parse($until) : now();
+
+        $stages = [
+            'visited' => [], 'viewed' => [], 'searched' => [], 'contacted' => [],
+            'favorited' => [], 'watched' => [], 'create_started' => [], 'created' => [],
+        ];
+        // [hafta kuni 1–7][soat 0–23] => kishilar soni (har kun-soat alohida noyob)
+        $heatmap = array_fill(1, 7, array_fill(0, 24, 0));
+        $hours = array_fill(0, 24, 0);
+
+        for ($i = 0; $i < $days; $i++) {
+            $date = $end->copy()->subDays($i)->toDateString();
+            $weekday = (int) Carbon::parse($date)->format('N');
+            $perHour = [];
+
+            self::eachRow($date, function (array $row) use (&$stages, &$perHour) {
+                $visitor = self::visitor($row);
+                if (! $visitor) {
+                    return;
+                }
+                $stages['visited'][$visitor] = true;
+                $stage = match ($row['e']) {
+                    'product_view' => 'viewed',
+                    'search' => 'searched',
+                    'contact_phone', 'contact_telegram' => 'contacted',
+                    'favorite_add' => 'favorited',
+                    'saved_search_add' => 'watched',
+                    'ai_draft' => 'create_started',
+                    'ad_created' => 'created',
+                    'page' => ($row['r'] ?? null) === 'create-product' ? 'create_started' : null,
+                    default => null,
+                };
+                if ($stage) {
+                    $stages[$stage][$visitor] = true;
+                }
+                if (! empty($row['t'])) {
+                    $perHour[(int) date('G', (int) $row['t'])][$visitor] = true;
+                }
+            });
+
+            foreach ($perHour as $hour => $visitors) {
+                $heatmap[$weekday][$hour] += count($visitors);
+                $hours[$hour] += count($visitors);
+            }
+        }
+
+        $registered = count(array_filter(array_keys($stages['visited']), fn ($key) => str_starts_with($key, 'u')));
+
+        return [
+            'days' => $days,
+            'funnel' => array_map('count', $stages),
+            'registered' => $registered,
+            'guests' => count($stages['visited']) - $registered,
+            // 0 — dushanba … 6 — yakshanba
+            'heatmap' => array_values(array_map('array_values', $heatmap)),
+            'hours' => array_values($hours),
+        ];
     }
 
     /** Xom fayllar saqlanadigan kunlar (yo'l va "qiynalganlar" faqat shu oraliqda ko'rinadi) */
@@ -225,10 +366,11 @@ class ActivityLog
         if (! is_file($path)) {
             return;
         }
+        $admins = array_flip(self::adminIds());
         $handle = fopen($path, 'r');
         while (($line = fgets($handle)) !== false) {
             $row = json_decode($line, true);
-            if (is_array($row) && ! empty($row['e'])) {
+            if (is_array($row) && ! empty($row['e']) && ! isset($admins[(int) ($row['u'] ?? 0)])) {
                 $callback($row);
             }
         }

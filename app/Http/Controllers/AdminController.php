@@ -302,8 +302,8 @@ class AdminController extends Controller
     }
 
     /**
-     * E'lonlar bo'yicha bosishlar (activity_stats, ref = e'lon ID). Bitta so'rov — sahifadagi barcha e'lonlar uchun.
-     * Bugungi bosishlar cron (activity:aggregate, 10 daqiqada) yig'gach qo'shiladi.
+     * E'lonlar bo'yicha bosgan ODAMLAR (contact_clicks, target = e'lon ID): bir kishi necha marta bossa ham bitta.
+     * Bitta so'rov — sahifadagi barcha e'lonlar uchun. Bugungilari cron (activity:aggregate, 10 daqiqada) yig'gach qo'shiladi.
      *
      * @return array<int, array<string, int>>
      */
@@ -314,14 +314,13 @@ class AdminController extends Controller
         }
 
         $result = [];
-        DB::table('activity_stats')
-            ->whereIn('event', ['contact_phone', 'contact_telegram'])
-            ->whereIn('ref', $ids->map(fn ($id) => (string) $id)->all())
-            ->groupBy('ref', 'event')
-            ->selectRaw('ref, event, SUM(hits) as hits')
+        DB::table('contact_clicks')
+            ->whereIn('target', $ids->map(fn ($id) => (string) $id)->all())
+            ->groupBy('target', 'type')
+            ->selectRaw('target, type, COUNT(*) as people')
             ->get()
             ->each(function ($row) use (&$result) {
-                $result[(int) $row->ref][$row->event] = (int) $row->hits;
+                $result[(int) $row->target]["contact_{$row->type}"] = (int) $row->people;
             });
 
         return $result;
@@ -452,10 +451,6 @@ class AdminController extends Controller
     }
 
     /**
-     * Qidiruv statistikasi: eng ko'p qidirilgan so'zlar va natija bermaganlari (talab bor, e'lon yo'q).
-     * Bir so'rovni bir foydalanuvchi ko'p marta yozsa ham "odamlar soni" alohida ko'rinadi.
-     */
-    /**
      * Davr: ?date=YYYY-MM-DD — bitta kun (istalgan), aks holda ?days=1|7|30 — bugun bilan tugaydigan oxirgi kunlar.
      *
      * @return array{0: Carbon, 1: Carbon, 2: int, 3: ?string} [boshi, oxiri, kunlar soni, tanlangan kun]
@@ -474,28 +469,6 @@ class AdminController extends Controller
         $days = (int) ($validated['days'] ?? 7);
 
         return [now()->subDays($days - 1)->startOfDay(), now()->endOfDay(), $days, null];
-    }
-
-    public function searchStats(Request $request)
-    {
-        [$from, $to, $days, $date] = $this->period($request);
-
-        $aggregate = fn ($query) => $query
-            ->whereBetween('created_at', [$from, $to])
-            ->selectRaw('query, COUNT(*) as searches, COUNT(DISTINCT user_id) as users, MAX(created_at) as last_at')
-            ->groupBy('query')
-            ->orderByDesc('searches')
-            ->limit(30)
-            ->get();
-
-        return response()->json([
-            'days' => $days,
-            'date' => $date,
-            'total' => DB::table('search_logs')->whereBetween('created_at', [$from, $to])->count(),
-            'top' => $aggregate(DB::table('search_logs')->selectRaw('ROUND(AVG(results_count)) as avg_results')),
-            // So'nggi marta ham natija bermagan so'rovlar
-            'not_found' => $aggregate(DB::table('search_logs')->where('results_count', 0)),
-        ]);
     }
 
     /**
@@ -522,6 +495,11 @@ class AdminController extends Controller
         $users = fn (string $event, ?string $ref = null) => (int) $base()->where('event', $event)
             ->when($ref !== null, fn ($q) => $q->where('ref', $ref))->sum('users');
 
+        // Bog'langanlar: kishi + e'lon juftligi bir marta (bir odam bir raqamni 5 marta bossa ham 1)
+        $contactClicks = DB::table('contact_clicks')->whereBetween('created_at', [$from, $to])
+            ->groupBy('type')->selectRaw('type, COUNT(*) as clicks, COUNT(DISTINCT visitor) as people')->get()->keyBy('type');
+        $contactPeople = (int) DB::table('contact_clicks')->whereBetween('created_at', [$from, $to])->distinct()->count('visitor');
+
         $daily = $base()->where('event', 'visitors')->orderBy('date')->get(['date', 'hits', 'users'])
             ->map(fn ($row) => ['date' => (string) $row->date, 'users' => (int) $row->users, 'hits' => (int) $row->hits]);
 
@@ -541,7 +519,8 @@ class AdminController extends Controller
                 'app_opens' => $hits('app_open'),
                 'page_views' => $hits('page'),
                 'product_views' => $hits('product_view'),
-                'contacts' => $hits('contact_phone') + $hits('contact_telegram'),
+                'contacts' => (int) ($contactClicks['phone']->clicks ?? 0) + (int) ($contactClicks['telegram']->clicks ?? 0),
+                'contact_people' => $contactPeople,
                 'favorites' => $hits('favorite_add'),
                 'saved_searches' => $hits('saved_search_add'),
                 'reports' => $hits('report'),
@@ -560,8 +539,10 @@ class AdminController extends Controller
             'categories' => $categories->map(fn ($row) => [...$row, 'label' => $categoryNames[$row['ref']] ?? "#{$row['ref']}"]),
             'products' => $products->map(fn ($row) => [...$row, 'label' => $productTitles[$row['ref']] ?? "#{$row['ref']}"]),
             'contacts' => [
-                'phone' => $hits('contact_phone'),
-                'telegram' => $hits('contact_telegram'),
+                'phone' => (int) ($contactClicks['phone']->clicks ?? 0),
+                'telegram' => (int) ($contactClicks['telegram']->clicks ?? 0),
+                'phone_people' => (int) ($contactClicks['phone']->people ?? 0),
+                'telegram_people' => (int) ($contactClicks['telegram']->people ?? 0),
             ],
             'sources' => $grouped('app_open'),
             'clients' => $grouped('client'),
@@ -814,6 +795,12 @@ class AdminController extends Controller
                     ->where('tokenable_type', User::class)
                     ->whereColumn('tokenable_id', 'users.id')
                     ->where('last_used_at', '>=', now()->startOfDay()))),
+            // Sodiq: 2 kundan ko'p kirgan va bugun yoki kecha kirgan
+            'loyal' => fn ($query) => $query
+                ->whereRaw('(SELECT COUNT(*) FROM user_visits WHERE user_visits.user_id = users.id) >= 3')
+                ->whereExists(fn ($sub) => $sub->from('user_visits')
+                    ->whereColumn('user_visits.user_id', 'users.id')
+                    ->where('user_visits.date', '>=', now()->subDay()->toDateString())),
             'posters' => fn ($query) => $query->whereHas('products', $withArchived),
             'city_only' => fn ($query) => $query->whereNotNull('active_district_id')->whereDoesntHave('products', $withArchived),
             'idle' => fn ($query) => $query->whereNull('active_district_id')->whereDoesntHave('products', $withArchived),
@@ -937,7 +924,8 @@ class AdminController extends Controller
             ])
             ->first();
 
-        $total = User::count();
+        // Adminlar hisobga kirmaydi (ularning kirishlari user_visits'ga yozilmaydi)
+        $total = User::where(fn ($query) => $query->whereNull('role')->orWhere('role', '!=', 'admin'))->count();
         $returning = (int) ($row->returning_users ?? 0);
 
         return [
@@ -970,6 +958,8 @@ class AdminController extends Controller
 
             $user->update(['role' => $validated['role']]);
         });
+        // Adminlar statistikaga kirmaydi — ro'yxat yangilansin
+        ActivityLog::forgetAdmins();
 
         return response()->json(['message' => 'Foydalanuvchi roli yangilandi.']);
     }

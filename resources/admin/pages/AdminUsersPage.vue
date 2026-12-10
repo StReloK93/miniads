@@ -452,10 +452,11 @@ const router = useRouter();
 const authStore = useAuth();
 const currentUserId = authStore.user?.id ?? 0;
 
-type Segment = "" | "today" | "posters" | "city_only" | "idle" | "bot";
+type Segment = "" | "today" | "loyal" | "posters" | "city_only" | "idle" | "bot";
 const segmentChips: { value: Segment; label: string; hint: string }[] = [
    { value: "", label: "Hammasi", hint: "Barcha foydalanuvchilar" },
    { value: "today", label: "Bugun kirgan", hint: "Bugun ilovani ochganlar — oxirgi kirgan birinchi" },
+   { value: "loyal", label: "Sodiq", hint: "3+ kun kirgan va bugun yoki kecha ham kirgan" },
    { value: "posters", label: "E'lon qo'ygan", hint: "Kamida bitta e'lon joylagan (arxivdagisi ham)" },
    { value: "city_only", label: "Faqat shahar tanlagan", hint: "Shaharni tanlagan, lekin e'lon qo'ymagan" },
    { value: "idle", label: "Hech narsa qilmagan", hint: "Shahar ham tanlamagan, e'lon ham qo'ymagan" },
@@ -492,7 +493,7 @@ function clearDateFilter() {
 // "all" — FieldSelect bo'sh qiymatni "Tanlang" deb ko'rsatadi
 const roleFilter = ref("all");
 const segment = ref<Segment>(
-   (["today", "posters", "city_only", "idle", "bot"] as const).find((value) => value === route.query.segment) ?? "",
+   (["today", "loyal", "posters", "city_only", "idle", "bot"] as const).find((value) => value === route.query.segment) ?? "",
 );
 const segmentCounts = ref<Record<string, number>>({});
 // "Ilovadagi yo'li" oynasi ochilgan foydalanuvchi

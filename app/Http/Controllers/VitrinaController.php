@@ -306,7 +306,7 @@ class VitrinaController extends Controller
     }
 
     /**
-     * Egasi uchun statistika: jami ko'rishlar, so'nggi 30 kunda qo'ng'iroq va Telegram bosishlar
+     * Egasi uchun statistika: jami ko'rishlar, so'nggi 30 kunda qo'ng'iroq va Telegram bosgan odamlar (bir kishi — bir marta)
      * (ilova track("contact_*", "v<id>") yozadi, activity:aggregate har 10 daqiqada yig'adi),
      * vitrinadan chiqarilgan e'lonlar va ularning ko'rishlari.
      */
@@ -316,21 +316,21 @@ class VitrinaController extends Controller
         abort_unless($vitrina, 404, __('messages.vitrina_not_found'));
 
         $days = 30;
-        $contacts = DB::table('activity_stats')
-            ->where('ref', "v{$vitrina->id}")
-            ->whereIn('event', ['contact_phone', 'contact_telegram'])
-            ->where('date', '>=', now()->subDays($days - 1)->toDateString())
-            ->groupBy('event')
-            ->selectRaw('event, SUM(hits) as hits')
-            ->pluck('hits', 'event');
+        // Bosgan odamlar: bir kishi necha marta bossa ham bitta
+        $contacts = DB::table('contact_clicks')
+            ->where('target', "v{$vitrina->id}")
+            ->where('created_at', '>=', now()->subDays($days - 1)->startOfDay())
+            ->groupBy('type')
+            ->selectRaw('type, COUNT(*) as people')
+            ->pluck('people', 'type');
 
         $ads = Product::where('vitrina_id', $vitrina->id)->setEagerLoads([]);
 
         return [
             'days' => $days,
             'views' => (int) $vitrina->views_count,
-            'phone' => (int) ($contacts['contact_phone'] ?? 0),
-            'telegram' => (int) ($contacts['contact_telegram'] ?? 0),
+            'phone' => (int) ($contacts['phone'] ?? 0),
+            'telegram' => (int) ($contacts['telegram'] ?? 0),
             'ads' => (clone $ads)->count(),
             'ads_views' => (int) (clone $ads)->sum('views_count'),
         ];
@@ -355,7 +355,7 @@ class VitrinaController extends Controller
 
     /**
      * Admin ro'yxati. Har vitrina uchun: jami ko'rishlar (views_count) va so'nggi 30 kunda
-     * qo'ng'iroq / Telegram tugmasini bosishlar (activity_stats, ref = "v<id>").
+     * qo'ng'iroq / Telegram tugmasini bosgan odamlar (contact_clicks, target = "v<id>").
      */
     public function adminIndex(Request $request)
     {
@@ -369,20 +369,19 @@ class VitrinaController extends Controller
         // Bugungi bosishlar ham ko'rinsin
         ActivityLog::aggregate(now()->toDateString());
 
-        $clicks = DB::table('activity_stats')
-            ->whereIn('ref', $vitrinas->map(fn (Vitrina $v) => "v{$v->id}"))
-            ->whereIn('event', ['contact_phone', 'contact_telegram'])
-            ->where('date', '>=', now()->subDays(29)->toDateString())
-            ->groupBy('ref', 'event')
-            ->selectRaw('ref, event, SUM(hits) as hits')
+        $clicks = DB::table('contact_clicks')
+            ->whereIn('target', $vitrinas->map(fn (Vitrina $v) => "v{$v->id}"))
+            ->where('created_at', '>=', now()->subDays(29)->startOfDay())
+            ->groupBy('target', 'type')
+            ->selectRaw('target, type, COUNT(*) as people')
             ->get()
-            ->groupBy('ref');
+            ->groupBy('target');
 
         return $vitrinas->map(function (Vitrina $vitrina) use ($clicks) {
-            $rows = $clicks->get("v{$vitrina->id}", collect())->pluck('hits', 'event');
+            $rows = $clicks->get("v{$vitrina->id}", collect())->pluck('people', 'type');
 
-            return $vitrina->setAttribute('phone_clicks', (int) ($rows['contact_phone'] ?? 0))
-                ->setAttribute('telegram_clicks', (int) ($rows['contact_telegram'] ?? 0));
+            return $vitrina->setAttribute('phone_clicks', (int) ($rows['phone'] ?? 0))
+                ->setAttribute('telegram_clicks', (int) ($rows['telegram'] ?? 0));
         });
     }
 

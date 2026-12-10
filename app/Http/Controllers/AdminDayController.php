@@ -77,10 +77,12 @@ class AdminDayController extends Controller
             'new_users' => User::whereBetween('created_at', [$from, $to])->count(),
             'visitors' => (int) ($activity['visitors']->users ?? 0),
             'product_views' => $hits('product_view'),
-            'contacts' => $hits('contact_phone') + $hits('contact_telegram'),
+            // E'lon + kishi juftligi bir marta: bir odam bir raqamni necha marta bossa ham 1
+            'contacts' => DB::table('contact_clicks')->whereBetween('created_at', [$from, $to])->count(),
             'favorites' => $hits('favorite_add'),
-            'searches' => (clone $searches)->count(),
-            'searches_empty' => (clone $searches)->where('results_count', 0)->count(),
+            // Qidiruvlar — odamlar soni; "topilmadi" — hech narsa topa olmagan odamlar
+            'searches' => (clone $searches)->distinct()->count('visitor'),
+            'searches_empty' => (clone $searches)->where('results_count', 0)->distinct()->count('visitor'),
             'sold' => Product::withTrashed()->whereBetween('sold_at', [$from, $to])->count(),
             'reports' => DB::table('product_reports')->whereBetween('created_at', [$from, $to])->count(),
         ];
@@ -106,7 +108,7 @@ class AdminDayController extends Controller
         // Faollik: kirganlar (kishi), e'lon ko'rishlar va sotuvchiga murojaatlar (bosishlar)
         $activity = [];
         DB::table('activity_stats')
-            ->whereIn('event', ['visitors', 'product_view', 'contact_phone', 'contact_telegram'])
+            ->whereIn('event', ['visitors', 'product_view'])
             ->whereBetween('date', [$start->toDateString(), $end->toDateString()])
             ->selectRaw('date, event, SUM(users) as users, SUM(hits) as hits')
             ->groupBy('date', 'event')
@@ -115,9 +117,15 @@ class AdminDayController extends Controller
                 $day = substr((string) $row->date, 0, 10);
                 $activity[$day][$row->event] = $row->event === 'visitors' ? (int) $row->users : (int) $row->hits;
             });
-        $searches = DB::table('search_logs')
+        $contacts = DB::table('contact_clicks')
             ->whereBetween('created_at', [$start, $end])
             ->selectRaw('DATE(created_at) as d, COUNT(*) as total')
+            ->groupBy('d')
+            ->pluck('total', 'd');
+        // Qidirganlar: odamlar (bir kishi 10 ta so'z yozsa ham bitta)
+        $searches = DB::table('search_logs')
+            ->whereBetween('created_at', [$start, $end])
+            ->selectRaw('DATE(created_at) as d, COUNT(DISTINCT visitor) as total')
             ->groupBy('d')
             ->pluck('total', 'd');
 
@@ -132,7 +140,7 @@ class AdminDayController extends Controller
                 'new_users' => (int) ($users[$key] ?? 0),
                 'visitors' => $activity[$key]['visitors'] ?? 0,
                 'product_views' => $activity[$key]['product_view'] ?? 0,
-                'contacts' => ($activity[$key]['contact_phone'] ?? 0) + ($activity[$key]['contact_telegram'] ?? 0),
+                'contacts' => (int) ($contacts[$key] ?? 0),
                 'searches' => (int) ($searches[$key] ?? 0),
             ];
         }
@@ -224,7 +232,7 @@ class AdminDayController extends Controller
     {
         return DB::table('search_logs')
             ->whereBetween('created_at', [$day->copy()->startOfDay(), $day->copy()->endOfDay()])
-            ->selectRaw('query, COUNT(*) as count, MIN(results_count) as min_results')
+            ->selectRaw('query, COUNT(DISTINCT visitor) as count, MIN(results_count) as min_results')
             ->groupBy('query')
             ->orderByDesc('count')
             ->limit(5)

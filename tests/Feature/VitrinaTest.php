@@ -270,10 +270,12 @@ test('the owner reorders items; foreign ids are ignored', function () {
 test('stats count contact clicks of the last 30 days and ads made from the vitrina', function () {
     $vitrina = approvedVitrina($this);
     $vitrina->forceFill(['views_count' => 42])->save();
-    \Illuminate\Support\Facades\DB::table('activity_stats')->insert([
-        ['date' => now()->toDateString(), 'event' => 'contact_phone', 'ref' => "v{$vitrina->id}", 'hits' => 3, 'users' => 2],
-        ['date' => now()->subDays(40)->toDateString(), 'event' => 'contact_phone', 'ref' => "v{$vitrina->id}", 'hits' => 9, 'users' => 9],
-        ['date' => now()->toDateString(), 'event' => 'contact_telegram', 'ref' => "v{$vitrina->id}", 'hits' => 5, 'users' => 4],
+    // Bosgan odamlar: 30 kundan eskisi hisobga kirmaydi
+    $click = fn (string $type, string $visitor, $at) => ['target' => "v{$vitrina->id}", 'type' => $type, 'visitor' => $visitor, 'created_at' => $at];
+    \Illuminate\Support\Facades\DB::table('contact_clicks')->insert([
+        $click('phone', 'u1', now()), $click('phone', 'u2', now()), $click('phone', 'u3', now()),
+        $click('phone', 'u9', now()->subDays(40)),
+        ...array_map(fn ($i) => $click('telegram', "s{$i}", now()), range(1, 5)),
     ]);
 
     $this->actingAs($this->owner)->getJson('/api/my-vitrina/stats')

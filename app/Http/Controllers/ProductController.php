@@ -99,14 +99,18 @@ class ProductController extends Controller
 
         $user = auth()->user();
         $isOwnerOrAdmin = $user && ($user->id === $product->user_id || $user->role === 'admin');
-        if ($product->expires_at && $product->expires_at < now() && !$isOwnerOrAdmin) {
+        $isExpired = $product->expires_at && $product->expires_at < now();
+        // Sevimliga qo'shgan odam muddati o'tgan e'lonni ham ochadi: raqami kerak bo'lib qolishi mumkin
+        if ($isExpired && !$isOwnerOrAdmin && !$product->is_favorite) {
             return response()->json([
                 'message' => __('messages.ad_not_found'),
                 'is_expired' => true,
             ], 404);
         }
+        $product->setAttribute('is_expired', (bool) $isExpired);
 
-        if (auth()->id() !== $product->user_id) {
+        // Egasi va adminlarning ko'rishi sanalmaydi
+        if (auth()->id() !== $product->user_id && $user?->role !== 'admin') {
             $viewService->record($product, auth()->id());
         }
 

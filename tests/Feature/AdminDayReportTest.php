@@ -33,13 +33,18 @@ test('admin sees any single day with the previous day for comparison', function 
     dayAd($admin, $category, $day->toDateTimeString());
     dayAd($admin, $category, $day->copy()->setTime(15, 0)->toDateTimeString(), bot: true);
     dayAd($admin, $category, $day->copy()->subDay()->toDateTimeString());
-    DB::table('search_logs')->insert(['query' => 'iphone', 'results_count' => 0, 'created_at' => $day]);
+    // Bir odam ikki marta qidirdi — "qidirganlar" 1 kishi
+    DB::table('search_logs')->insert([
+        ['query' => 'iphone', 'results_count' => 0, 'visitor' => 'u1', 'created_at' => $day],
+        ['query' => 'iphone 13', 'results_count' => 0, 'visitor' => 'u1', 'created_at' => $day],
+    ]);
 
     $response = $this->getJson('/api/admin/day?date=' . $day->toDateString())->assertOk();
 
     expect($response->json('metrics.ads'))->toBe(2)
         ->and($response->json('metrics.ads_ai'))->toBe(1)
         ->and($response->json('previous.ads'))->toBe(1)
+        ->and($response->json('metrics.searches'))->toBe(1)
         ->and($response->json('metrics.searches_empty'))->toBe(1)
         ->and($response->json('hours.14'))->toBe(1)
         ->and($response->json('trend'))->toHaveCount(14)
@@ -72,10 +77,11 @@ test('activity and search stats accept a single date', function () {
 test('admin products list shows calls, telegram clicks and favorites per ad', function () {
     Sanctum::actingAs($admin = User::create(['name' => 'Admin', 'role' => 'admin']));
     $product = dayAd($admin, Category::create(['name' => 'Telefonlar']), now()->toDateTimeString());
-    DB::table('activity_stats')->insert([
-        ['date' => now()->subDays(2)->toDateString(), 'event' => 'contact_phone', 'ref' => (string) $product->id, 'hits' => 3, 'users' => 2],
-        ['date' => now()->toDateString(), 'event' => 'contact_phone', 'ref' => (string) $product->id, 'hits' => 1, 'users' => 1],
-        ['date' => now()->toDateString(), 'event' => 'contact_telegram', 'ref' => (string) $product->id, 'hits' => 2, 'users' => 2],
+    // Bosgan odamlar (bir kishi necha marta bossa ham bitta qator)
+    $click = fn (string $type, string $visitor) => ['target' => (string) $product->id, 'type' => $type, 'visitor' => $visitor, 'created_at' => now()];
+    DB::table('contact_clicks')->insert([
+        $click('phone', 'u1'), $click('phone', 'u2'), $click('phone', 'sguest-1'), $click('phone', 'u3'),
+        $click('telegram', 'u1'), $click('telegram', 'u4'),
     ]);
 
     $row = collect($this->getJson('/api/admin/products')->assertOk()->json('data'))->firstWhere('id', $product->id);

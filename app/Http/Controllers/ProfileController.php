@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Favorite;
 use App\Models\Product;
 use App\Models\SearchLog;
+use App\Services\ActivityLog;
 use App\Support\UzbekText;
 use Illuminate\Http\Request;
 
@@ -71,12 +72,23 @@ class ProfileController extends Controller
         ]);
 
         $query = UzbekText::normalize($validated['query']);
-        if (mb_strlen($query) >= 2) {
-            SearchLog::create([
+        // Adminning qidiruvlari statistikaga kirmaydi
+        if (mb_strlen($query) >= 2 && $request->user()?->role !== 'admin') {
+            $userId = $request->user()?->id;
+            $session = ActivityLog::session($request->header('X-Session'));
+            $log = SearchLog::create([
                 'query' => mb_substr($query, 0, 120),
                 'results_count' => $validated['results_count'],
-                'user_id' => $request->user()?->id,
+                'user_id' => $userId,
+                // Kim qidirdi: bir odamning 10 ta so'rovi "qidirganlar" sonida bitta
+                'visitor' => $userId ? "u{$userId}" : ($session ? "s{$session}" : null),
             ]);
+            // Sessiyasiz mehmon — kimligi noma'lum, alohida kishi sanaladi
+            if (! $log->visitor) {
+                $log->update(['visitor' => "g{$log->id}"]);
+            }
+            // Foydalanuvchi yo'lida va "jarayon" voronkasida ham ko'rinsin
+            ActivityLog::record([['e' => 'search', 'r' => $query]], $userId, $session, $request->header('X-Client'), app()->getLocale());
         }
 
         return response()->noContent();

@@ -130,6 +130,9 @@ const uz = {
    },
    search: {
       placeholder: "Nima qidiryapsiz?",
+      adIntentTitle: "E'lon joylamoqchimisiz?",
+      adIntentText: "Qidiruv faqat e'lonlarni topadi. Yozgan matningizdan e'lon tayyorlab beramiz.",
+      adIntentAction: "Shu matndan e'lon tayyorlash",
       exit: "Qidiruvdan chiqish",
       searching: "Qidirilmoqda…",
       found: "{n} ta e'lon topildi",
@@ -196,8 +199,8 @@ const uz = {
       stats: {
          title: "Statistika · so'nggi {n} kun",
          views: "Ko'rishlar (jami)",
-         phone: "Qo'ng'iroq bosishlar",
-         telegram: "Telegram bosishlar",
+         phone: "Qo'ng'iroq qilganlar",
+         telegram: "Telegramda yozganlar",
          ads: "Vitrinadan e'lonlar ko'rildi ({n} ta e'lon)",
       },
       order: {
@@ -361,6 +364,8 @@ const uz = {
       copied: "Havola nusxalandi",
       details: "Qo'shimcha ma'lumot",
       contactByPhone: "Telefon orqali bog'laning",
+      inactiveExpired: "E'lon muddati tugagan — lekin sotuvchi bilan hali bog'lanishingiz mumkin",
+      inactiveSold: "Sotuvchi buni sotildi deb belgilagan — raqami saqlanib qoldi",
       call: "Qo'ng'iroq qilish",
       writeTelegram: "Telegram orqali bog'lanish",
       chatGreeting: "Assalomu alaykum, «{title}» e'loni bo'yicha yozyapman.",

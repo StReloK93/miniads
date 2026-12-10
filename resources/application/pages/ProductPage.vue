@@ -102,6 +102,15 @@
                   </p>
                </div>
 
+               <!-- Muddati tugagan / sotilgan: sevimlidan ochilgan — raqami kerak bo'lishi mumkin, sokin eslatma -->
+               <p
+                  v-if="product.is_expired"
+                  class="-mt-1 flex items-start gap-2 rounded-xl border border-(--z-border) bg-(--z-card) px-3 py-2.5 text-[13px] leading-snug text-(--z-muted-text)"
+               >
+                  <component :is="product.sold_at ? CircleCheck : CircleOff" class="size-4 mt-px shrink-0" />
+                  {{ $t(product.sold_at ? "product.inactiveSold" : "product.inactiveExpired") }}
+               </p>
+
                <!-- Xususiyatlar -->
                <section v-if="product.parameter_values.length" class="card divide-y divide-(--z-border)">
                   <div v-for="v in product.parameter_values" :key="v.id" class="flex justify-between gap-4 px-4 py-2.5 text-[14px]">
@@ -330,6 +339,8 @@ import {
    ArrowLeft,
    Check,
    ChevronRight,
+   CircleCheck,
+   CircleOff,
    Expand,
    Flag,
    Heart,

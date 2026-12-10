@@ -112,6 +112,8 @@ export function describeEvent(event: { e: string; r: string | null; label?: stri
          return { title: "Shahar tanladi", detail: name, tone: "default" };
       case "favorite_add":
          return { title: "Sevimliga qo'shdi", detail: "", tone: "default" };
+      case "search":
+         return { title: "Qidirdi", detail: `«${ref}»`, tone: "default" };
       case "saved_search_add":
          return { title: "Qidiruvni kuzatuvga qo'ydi", detail: "", tone: "default" };
       case "report":

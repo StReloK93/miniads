@@ -33,6 +33,79 @@ export type BroadcastItem = {
    finished_at: string | null;
 };
 
+/** Kim (foydalanuvchi bo'lsa); mehmon — null */
+export type InsightUser = { id: number; name: string; username: string | null } | null;
+
+/** Qidiruv statistikasi: "necha kishi" asosiy, "necha marta" ikkinchi darajali */
+export type SearchQueryRow = { query: string; people: number; searches: number; avg_results: number | null; last_at: string };
+export type SearcherRow = {
+   visitor: string;
+   user: InsightUser;
+   searches: number;
+   queries: number;
+   empty: number;
+   last_at: string;
+   recent: { query: string; found: boolean; at: string }[];
+};
+export type AdLikeRow = { query: string; visitor: string; user: InsightUser; at: string; posted_after: boolean };
+export type SearchStats = {
+   days: number;
+   date: string | null;
+   total: number;
+   people: number;
+   people_registered: number;
+   people_empty: number;
+   daily: { date: string; people: number; searches: number }[];
+   top: SearchQueryRow[];
+   not_found: SearchQueryRow[];
+   searchers: SearcherRow[];
+   ad_like: AdLikeRow[];
+   ad_like_people: number;
+};
+
+/** Kuzatuvlar (saqlangan qidiruvlar) — kim nimani kuzatyapti */
+export type SavedSearchStats = {
+   summary: { searches: number; people: number; active: number; paused: number; unreachable: number; notified_week: number };
+   top: { query: string; people: number }[];
+   people: {
+      user: NonNullable<InsightUser>;
+      reachable: boolean;
+      last_at: string | null;
+      items: { id: number; label: string; query: string; is_paused: boolean; created_at: string | null; last_notified_at: string | null }[];
+   }[];
+};
+
+/** Jarayon voronkasi (noyob odamlar) va hafta kuni × soat */
+export type ProcessStats = {
+   days: number;
+   raw_days: number;
+   funnel: Record<"visited" | "viewed" | "searched" | "contacted" | "favorited" | "watched" | "create_started" | "created", number>;
+   registered: number;
+   guests: number;
+   /** [0 — dushanba … 6 — yakshanba][soat 0–23] */
+   heatmap: number[][];
+   hours: number[];
+};
+
+/** Ro'yxatdan o'tganlar faolligi: kunlar, necha kun kirgani, sodiqlar */
+export type AudienceStats = {
+   summary: { users: number; today: number; yesterday: number; week: number; loyal: number; loyal_min_days: number };
+   daily: { date: string; new: number; returning: number }[];
+   frequency: { label: string; value: number }[];
+   loyal: {
+      id: number;
+      name: string;
+      username: string | null;
+      district: string | null;
+      visit_days: number;
+      week_days: number;
+      first_date: string;
+      last_date: string;
+      last_active_at: string | null;
+      products_count: number;
+   }[];
+};
+
 export default {
    sendMessage(payload: { product_id?: number; user_id?: number; type: "warning" | "info"; body: string }) {
       return api.post<{ message: string; item: AdminMessageItem }>("admin/messages", payload);
@@ -87,7 +160,16 @@ export default {
       return api.delete(`admin/vitrinas/${id}`);
    },
    searchStats(params: { date?: string; days?: number }) {
-      return api.get("admin/search-stats", { params });
+      return api.get<SearchStats>("admin/search-stats", { params });
+   },
+   savedSearches() {
+      return api.get<SavedSearchStats>("admin/saved-searches");
+   },
+   process(days: number) {
+      return api.get<ProcessStats>("admin/process", { params: { days } });
+   },
+   audience() {
+      return api.get<AudienceStats>("admin/audience");
    },
    activity(params: { date?: string; days?: number }) {
       return api.get("admin/activity", { params });

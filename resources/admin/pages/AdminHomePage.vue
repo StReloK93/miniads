@@ -109,7 +109,7 @@
             <span>Sotildi <b>{{ num(data.metrics.sold) }}</b></span>
             <span>Sevimlilarga <b>{{ num(data.metrics.favorites) }}</b></span>
             <span>Shikoyat <b>{{ num(data.metrics.reports) }}</b></span>
-            <span>Natijasiz qidiruv <b>{{ num(data.metrics.searches_empty) }}</b></span>
+            <span>Topa olmaganlar <b>{{ num(data.metrics.searches_empty) }}</b> kishi</span>
          </p>
 
          <!-- Soatlar bo'yicha: kun ichida qachon e'lon ko'p tushdi -->
@@ -219,7 +219,7 @@
                      <Search class="size-4 shrink-0 opacity-50" aria-hidden="true" />
                      <span class="adm-row-main"><span class="adm-row-title">{{ search.query }}</span></span>
                      <span v-if="search.empty" class="admin-badge admin-badge-warning">topilmadi</span>
-                     <span class="adm-count">{{ search.count }}</span>
+                     <span class="adm-count" :title="`${search.count} kishi`">{{ search.count }}</span>
                   </li>
                </ul>
             </section>
@@ -378,14 +378,14 @@ const metrics = computed(() => {
          to: { name: "admin-activity", query: dateQuery.value },
       },
       { key: "product_views", label: "Ko'rishlar", icon: Eye, value: m.product_views, previous: p.product_views, note: "", to: null },
-      { key: "contacts", label: "Bog'lanish", icon: PhoneCall, value: m.contacts, previous: p.contacts, note: "qo'ng'iroq + Telegram", to: null },
+      { key: "contacts", label: "Bog'lanish", icon: PhoneCall, value: m.contacts, previous: p.contacts, note: "kishi · bir odam bir e'longa bir marta", to: null },
       {
          key: "searches",
-         label: "Qidiruvlar",
+         label: "Qidirganlar",
          icon: Search,
          value: m.searches,
          previous: p.searches,
-         note: m.searches_empty ? `${m.searches_empty} natijasiz` : "",
+         note: m.searches_empty ? `kishi · ${m.searches_empty} tasi topa olmadi` : "kishi",
          to: { name: "admin-search-stats", query: dateQuery.value },
       },
    ];

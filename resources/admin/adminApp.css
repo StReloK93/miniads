@@ -52,6 +52,9 @@
    --chart-a: #3b82f6;
    --chart-b: #8b5cf6;
    --chart-track: color-mix(in srgb, var(--z-foreground) 6%, transparent);
+   /* Ikki qatlamli grafik (qaytgan / yangi): ko'k + amber — rang ko'rlikda ham ajraladi (validator: yorug' va qorong'i) */
+   --chart-returning: #3b82f6;
+   --chart-new: #d97706;
 
    --admin-control: 44px;
    --r-lg: 20px;

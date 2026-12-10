@@ -19,13 +19,12 @@
                <ProductCardSkeleton v-for="n in 3" :key="n" />
             </main>
             <main v-else-if="favorites?.length" class="flex flex-col gap-2.5">
-               <!-- Muddati tugagan / sotilgan e'lon ro'yxatda qoladi: xira, ochilmaydi, yurakcha bilan olib tashlash mumkin -->
+               <!-- Muddati tugagan / sotilgan e'lon ro'yxatda qoladi: xira, lekin ochiladi (raqami kerak bo'lishi mumkin) -->
                <ProductCard
                   v-for="product in favorites"
                   :key="product.id"
                   :product="product"
                   :inactive="product.is_expired"
-                  :linkable="!product.is_expired"
                >
                   <template v-if="product.is_expired" #footer>
                      <p class="mt-2 pt-2 border-t border-(--z-border) inline-flex items-center gap-1 text-xs font-medium text-(--z-muted-text)">

@@ -133,7 +133,7 @@
                   <dd class="tabular-nums">{{ openItem.views_count ?? 0 }}</dd>
                </div>
                <div>
-                  <dt>Qo'ng'iroq · Telegram (30 kun)</dt>
+                  <dt>Qo'ng'iroq · Telegram (30 kun, kishi)</dt>
                   <dd class="tabular-nums">{{ openItem.phone_clicks ?? 0 }} · {{ openItem.telegram_clicks ?? 0 }}</dd>
                </div>
                <div>

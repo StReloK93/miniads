@@ -30,8 +30,8 @@
                </article>
                <article class="admin-stat-card">
                   <span class="admin-stat-label">Sotuvchiga murojaat</span>
-                  <strong>{{ num(stats.summary.contacts) }}</strong>
-                  <span class="admin-stat-detail">qo'ng'iroq {{ num(stats.contacts.phone) }} · TG {{ num(stats.contacts.telegram) }}</span>
+                  <strong>{{ num(stats.summary.contact_people) }}</strong>
+                  <span class="admin-stat-detail">kishi · {{ num(stats.contacts.phone) }} ta e'longa qo'ng'iroq · {{ num(stats.contacts.telegram) }} ta TG</span>
                </article>
                <article class="admin-stat-card">
                   <span class="admin-stat-label">E'lon qo'yish</span>
@@ -188,6 +188,7 @@ type Stats = {
       | "page_views"
       | "product_views"
       | "contacts"
+      | "contact_people"
       | "favorites"
       | "saved_searches"
       | "reports",
@@ -198,7 +199,7 @@ type Stats = {
    pages: Group[];
    categories: Group[];
    products: Group[];
-   contacts: { phone: number; telegram: number };
+   contacts: { phone: number; telegram: number; phone_people: number; telegram_people: number };
    sources: Group[];
    clients: Group[];
    locales: Group[];

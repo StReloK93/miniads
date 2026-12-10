@@ -80,7 +80,11 @@ Route::middleware(['auth:sanctum', 'admin'])->group(function () {
         Route::delete('products/{id}/force', 'forceDeleteProduct');
         Route::post('products/{id}/reports/resolve', 'resolveReports');
         Route::post('products/bulk', 'bulkProducts');
-        Route::get('search-stats', 'searchStats');
+        // Tahlil: "necha kishi" va "kim" bo'yicha
+        Route::get('search-stats', [App\Http\Controllers\AdminInsightsController::class, 'searchStats']);
+        Route::get('saved-searches', [App\Http\Controllers\AdminInsightsController::class, 'savedSearches']);
+        Route::get('process', [App\Http\Controllers\AdminInsightsController::class, 'process']);
+        Route::get('audience', [App\Http\Controllers\AdminInsightsController::class, 'audience']);
         Route::get('activity', 'activity');
         Route::get('moderation', 'moderationSettings');
         Route::post('moderation', 'updateModerationSettings');

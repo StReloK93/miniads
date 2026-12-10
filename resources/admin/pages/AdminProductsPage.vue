@@ -188,8 +188,8 @@
                         <!-- Ko'rishlar · qo'ng'iroq · Telegram · sevimli -->
                         <span class="adm-item-stats">
                            <span title="Ko'rishlar"><Eye class="size-3.5" aria-hidden="true" />{{ num(product.views_count) }}<span class="sr-only"> ko'rish</span></span>
-                           <span title="Qo'ng'iroq tugmasini bosishgan"><Phone class="size-3.5" aria-hidden="true" />{{ num(product.phone_clicks) }}<span class="sr-only"> qo'ng'iroq</span></span>
-                           <span title="Telegram tugmasini bosishgan"><Send class="size-3.5" aria-hidden="true" />{{ num(product.telegram_clicks) }}<span class="sr-only"> Telegram</span></span>
+                           <span title="Qo'ng'iroq tugmasini bosgan odamlar (bir kishi — bir marta)"><Phone class="size-3.5" aria-hidden="true" />{{ num(product.phone_clicks) }}<span class="sr-only"> qo'ng'iroq</span></span>
+                           <span title="Telegram tugmasini bosgan odamlar (bir kishi — bir marta)"><Send class="size-3.5" aria-hidden="true" />{{ num(product.telegram_clicks) }}<span class="sr-only"> Telegram</span></span>
                            <span title="Sevimlilarga qo'shganlar"><Heart class="size-3.5" aria-hidden="true" />{{ num(product.favorites_count) }}<span class="sr-only"> sevimli</span></span>
                         </span>
                      </span>
@@ -237,8 +237,8 @@
                <!-- Qiziqish: necha kishi ko'rdi, bog'landi, saqlab qo'ydi -->
                <div class="adm-detail-stats">
                   <div><Eye class="size-4" aria-hidden="true" /><b>{{ num(openProduct.views_count) }}</b><small>ko'rish</small></div>
-                  <div><Phone class="size-4" aria-hidden="true" /><b>{{ num(openProduct.phone_clicks) }}</b><small>qo'ng'iroq</small></div>
-                  <div><Send class="size-4" aria-hidden="true" /><b>{{ num(openProduct.telegram_clicks) }}</b><small>Telegram</small></div>
+                  <div><Phone class="size-4" aria-hidden="true" /><b>{{ num(openProduct.phone_clicks) }}</b><small>kishi qo'ng'iroq qildi</small></div>
+                  <div><Send class="size-4" aria-hidden="true" /><b>{{ num(openProduct.telegram_clicks) }}</b><small>kishi Telegramda yozdi</small></div>
                   <div><Heart class="size-4" aria-hidden="true" /><b>{{ num(openProduct.favorites_count) }}</b><small>sevimli</small></div>
                </div>
 

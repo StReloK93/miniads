@@ -8,5 +8,5 @@ class SearchLog extends Model
 {
     public const UPDATED_AT = null;
 
-    protected $fillable = ['query', 'results_count', 'user_id'];
+    protected $fillable = ['query', 'results_count', 'user_id', 'visitor'];
 }

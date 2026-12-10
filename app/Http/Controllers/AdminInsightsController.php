@@ -107,7 +107,7 @@ class AdminInsightsController extends Controller
         $people = (clone $logs)
             ->whereNotNull('visitor')
             ->selectRaw('visitor, MAX(user_id) as user_id, COUNT(*) as searches, COUNT(DISTINCT query) as queries,
-                SUM(CASE WHEN results_count = 0 THEN 1 ELSE 0 END) as empty, MAX(created_at) as last_at')
+                SUM(CASE WHEN results_count = 0 THEN 1 ELSE 0 END) as empty_count, MAX(created_at) as last_at')
             ->groupBy('visitor')
             ->orderByDesc('last_at')
             ->limit(60)
@@ -125,7 +125,8 @@ class AdminInsightsController extends Controller
             'user' => $users[$row->user_id] ?? null,
             'searches' => (int) $row->searches,
             'queries' => (int) $row->queries,
-            'empty' => (int) $row->empty,
+            // "empty" MySQL 8 da band so'z — SQL'da empty_count
+            'empty' => (int) $row->empty_count,
             'last_at' => self::iso($row->last_at),
             // Bir xil so'z qayta yozilsa — bir marta, eng yangisi birinchi
             'recent' => $recent->get($row->visitor, collect())

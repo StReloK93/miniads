@@ -56,7 +56,7 @@
                      {{ $t(`vitrina.status.${vitrina.status}`) }}
                      <template v-if="vitrina.reject_reason">— {{ vitrina.reject_reason }}</template>
                   </p>
-                  <BaseButton size="xs" severity="secondary" @click="router.push({ name: 'my-vitrina' })">
+                  <BaseButton size="xs" severity="secondary" @click="router.push({ name: 'my-vitrina', params: { id: vitrina.id } })">
                      <template #icon><Pencil class="size-3.5" /></template>
                      {{ $t("vitrina.edit") }}
                   </BaseButton>

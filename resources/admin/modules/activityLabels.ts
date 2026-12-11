@@ -18,7 +18,8 @@ export const PAGES: Record<string, string> = {
    login: "Kirish sahifasi",
    vitrinas: "Vitrinalar",
    vitrina: "Vitrina sahifasi",
-   "my-vitrina": "Mening vitrinam",
+   "my-vitrinas": "Mening vitrinalarim",
+   "my-vitrina": "Vitrinani tahrirlash",
    help: "Yordam",
 };
 

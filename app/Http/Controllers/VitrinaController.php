@@ -18,7 +18,7 @@ use Illuminate\Validation\Rule;
 
 /**
  * Vitrinalar: ommaviy katalog va sahifa, egasi uchun tahrirlash (o'z vitrinasi, bo'limlar, mahsulotlar),
- * admin uchun tasdiqlash. Bir foydalanuvchi — bitta vitrina.
+ * admin uchun tasdiqlash. Bir foydalanuvchi — Vitrina::MAX_PER_USER tagacha vitrina.
  */
 class VitrinaController extends Controller
 {
@@ -171,18 +171,45 @@ class VitrinaController extends Controller
 
     /* ================= Egasi ================= */
 
-    /** O'z vitrinam (bo'limlar va mahsulotlar bilan) yoki null */
-    public function mine(Request $request)
+    /** O'z vitrinalarim (qisqa): ro'yxat sahifasi uchun, yaratilgan tartibda */
+    public function mineIndex(Request $request)
     {
-        // Obyekt ichida: json(null) "{}" bo'lib ketadi va frontend uni vitrina deb o'ylaydi
-        return ['vitrina' => $request->user()->vitrina()->with(['sections', 'items'])->withCount('items')->first()];
+        return [
+            'vitrinas' => $request->user()->vitrinas()->setEagerLoads([])->withCount('items')
+                ->get(['id', 'name', 'slug', 'type', 'logo', 'status', 'reject_reason', 'is_verified']),
+            'max' => Vitrina::MAX_PER_USER,
+        ];
+    }
+
+    /** Bitta o'z vitrinam (bo'limlar va mahsulotlar bilan) */
+    public function mine(Request $request, int $id)
+    {
+        return $this->ownVitrina($request, $id, check: false)->load(['sections', 'items'])->loadCount('items');
+    }
+
+    /** Yangi vitrina: chegaradan oshsa — 422 */
+    public function store(Request $request)
+    {
+        abort_if($request->user()->isBlocked(), 403, __('messages.blocked'));
+        abort_if(
+            $request->user()->vitrinas()->count() >= Vitrina::MAX_PER_USER,
+            422,
+            __('messages.vitrina_limit', ['max' => Vitrina::MAX_PER_USER]),
+        );
+
+        return $this->save($request, new Vitrina());
+    }
+
+    /** O'z vitrinasini yangilash */
+    public function update(Request $request, int $id)
+    {
+        return $this->save($request, $this->ownVitrina($request, $id));
     }
 
     /** Yaratish yoki yangilash (multipart: logo, cover — rasm; remove_logo / remove_cover — o'chirish) */
-    public function save(Request $request)
+    private function save(Request $request, Vitrina $vitrina)
     {
         $user = $request->user();
-        abort_if($user->isBlocked(), 403, __('messages.blocked'));
 
         // "Barcha shaharlar" (0) — butun viloyat: bazada null (aks holda "Shahar topilmadi" xatosi)
         if ((int) $request->input('district_id') === 0) {
@@ -210,7 +237,6 @@ class VitrinaController extends Controller
         $data['telegram'] = $this->handle($data['telegram'] ?? null);
         $data['instagram'] = $this->handle($data['instagram'] ?? null);
 
-        $vitrina = $user->vitrina()->first() ?? new Vitrina();
         $isNew = !$vitrina->exists;
         $vitrina->fill(collect($data)->except(['logo', 'cover'])->all());
 
@@ -240,9 +266,9 @@ class VitrinaController extends Controller
         return response()->json($vitrina->load(['sections', 'items'])->loadCount('items'), $isNew ? 201 : 200);
     }
 
-    public function storeSection(Request $request)
+    public function storeSection(Request $request, int $id)
     {
-        $vitrina = $this->ownVitrina($request);
+        $vitrina = $this->ownVitrina($request, $id);
         $data = $request->validate(['name' => ['required', 'string', 'max:40']]);
 
         $section = $vitrina->sections()->create([
@@ -253,25 +279,25 @@ class VitrinaController extends Controller
         return response()->json($section, 201);
     }
 
-    public function updateSection(Request $request, int $id)
+    public function updateSection(Request $request, int $id, int $sectionId)
     {
-        $section = $this->ownVitrina($request)->sections()->findOrFail($id);
+        $section = $this->ownVitrina($request, $id)->sections()->findOrFail($sectionId);
         $section->update($request->validate(['name' => ['required', 'string', 'max:40']]));
 
         return $section;
     }
 
     /** Bo'lim o'chsa mahsulotlari o'chmaydi — "Boshqa" ga tushadi (section_id = null) */
-    public function destroySection(Request $request, int $id)
+    public function destroySection(Request $request, int $id, int $sectionId)
     {
-        $this->ownVitrina($request)->sections()->findOrFail($id)->delete();
+        $this->ownVitrina($request, $id)->sections()->findOrFail($sectionId)->delete();
 
         return response()->noContent();
     }
 
-    public function storeItem(Request $request)
+    public function storeItem(Request $request, int $id)
     {
-        $vitrina = $this->ownVitrina($request);
+        $vitrina = $this->ownVitrina($request, $id);
         $item = new VitrinaItem(['position' => (int) $vitrina->items()->max('position') + 1]);
         $item->vitrina()->associate($vitrina);
 
@@ -279,17 +305,17 @@ class VitrinaController extends Controller
     }
 
     /** POST + multipart (PHP PUT'da fayllarni o'qimaydi) */
-    public function updateItem(Request $request, int $id)
+    public function updateItem(Request $request, int $id, int $itemId)
     {
-        $vitrina = $this->ownVitrina($request);
+        $vitrina = $this->ownVitrina($request, $id);
 
-        return $this->fillItem($request, $vitrina, $vitrina->items()->findOrFail($id));
+        return $this->fillItem($request, $vitrina, $vitrina->items()->findOrFail($itemId));
     }
 
     /** Mahsulotlar tartibi: ids — yangi tartibdagi id'lar (begona id'lar e'tiborsiz qoladi) */
-    public function orderItems(Request $request)
+    public function orderItems(Request $request, int $id)
     {
-        $vitrina = $this->ownVitrina($request);
+        $vitrina = $this->ownVitrina($request, $id);
         $data = $request->validate([
             'ids' => ['required', 'array', 'max:1000'],
             'ids.*' => ['integer'],
@@ -310,10 +336,9 @@ class VitrinaController extends Controller
      * (ilova track("contact_*", "v<id>") yozadi, activity:aggregate har 10 daqiqada yig'adi),
      * vitrinadan chiqarilgan e'lonlar va ularning ko'rishlari.
      */
-    public function stats(Request $request)
+    public function stats(Request $request, int $id)
     {
-        $vitrina = $request->user()->vitrina()->first();
-        abort_unless($vitrina, 404, __('messages.vitrina_not_found'));
+        $vitrina = $this->ownVitrina($request, $id, check: false);
 
         $days = 30;
         // Bosgan odamlar: bir kishi necha marta bossa ham bitta
@@ -336,17 +361,17 @@ class VitrinaController extends Controller
         ];
     }
 
-    public function destroyItem(Request $request, int $id)
+    public function destroyItem(Request $request, int $id, int $itemId)
     {
-        $this->ownVitrina($request)->items()->findOrFail($id)->purge();
+        $this->ownVitrina($request, $id)->items()->findOrFail($itemId)->purge();
 
         return response()->noContent();
     }
 
-    /** Egasi o'z vitrinasini o'chiradi (rasmlari bilan); keyin yangisini yaratishi mumkin */
-    public function destroy(Request $request)
+    /** Egasi o'z vitrinasini o'chiradi (rasmlari bilan); o'rniga yangisini yaratishi mumkin */
+    public function destroy(Request $request, int $id)
     {
-        $request->user()->vitrina()->firstOrFail()->purge();
+        $this->ownVitrina($request, $id, check: false)->purge();
 
         return response()->noContent();
     }
@@ -431,7 +456,7 @@ class VitrinaController extends Controller
                 . ($vitrina->reject_reason ? "\n\n" . __('bot.vitrina_reason', ['reason' => e($vitrina->reject_reason)]) : '');
         $button = $approved
             ? [__('bot.vitrina_open'), TelegramNotifier::appLink("v_{$vitrina->slug}")]
-            : [__('bot.vitrina_edit'), TelegramNotifier::appLink('my_vitrina')];
+            : [__('bot.vitrina_edit'), TelegramNotifier::appLink("my_vitrina_{$vitrina->id}")];
 
         $notifier->toUser($vitrina->user, $text, [$button]);
 
@@ -440,11 +465,15 @@ class VitrinaController extends Controller
 
     /* ================= Yordamchilar ================= */
 
-    private function ownVitrina(Request $request): Vitrina
+    /**
+     * Foydalanuvchining shu id'li vitrinasi; begonasi — 404 (borligi ham bilinmasin).
+     * check — o'zgartiradigan amallar: bloklangan foydalanuvchiga ruxsat yo'q.
+     */
+    private function ownVitrina(Request $request, int $id, bool $check = true): Vitrina
     {
-        abort_if($request->user()->isBlocked(), 403, __('messages.blocked'));
-        $vitrina = $request->user()->vitrina()->first();
-        abort_unless($vitrina, 422, __('messages.vitrina_create_first'));
+        abort_if($check && $request->user()->isBlocked(), 403, __('messages.blocked'));
+        $vitrina = $request->user()->vitrinas()->find($id);
+        abort_unless($vitrina, 404, __('messages.vitrina_not_found'));
 
         return $vitrina;
     }

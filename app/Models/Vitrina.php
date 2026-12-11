@@ -15,6 +15,9 @@ class Vitrina extends Model
 {
     public const TYPES = ['shop', 'menu', 'portfolio', 'pricelist', 'realty'];
 
+    /** Bir foydalanuvchiga ko'pi bilan shuncha vitrina */
+    public const MAX_PER_USER = 3;
+
     /** Mahsulotlar ko'rinishi (null — turidan): grid — rasmli plitkalar, list — matnli ro'yxat */
     public const LAYOUTS = ['grid', 'list'];
 

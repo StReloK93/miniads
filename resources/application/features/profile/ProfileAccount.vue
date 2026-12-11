@@ -238,6 +238,7 @@ import { useSavedSearches } from "@/features/notifications/useSavedSearches";
 import { useBotAccess } from "@/features/notifications/useBotAccess";
 import ProfileRepo from "@shared/entities/Profile/ProfileRepo";
 import { useProfileSummary } from "@/features/profile/useProfileSummary";
+import { VITRINA_STATUS } from "@/features/vitrina/vitrinaKit";
 import { preloadImages } from "@shared/modules/helpers";
 import { useAuth } from "@shared/store/useAuth";
 
@@ -270,17 +271,18 @@ const cityName = computed(() => authStore.user?.active_district?.name ?? null);
 
 const { summary, hasExpiring, load: loadSummary } = useProfileSummary();
 
-// Hisob kartasidagi uchta qator: E'lonlarim, Sevimlilar, Vitrinam — o'ngda son yoki holat
+// Hisob kartasidagi uchta qator: E'lonlarim, Sevimlilar, Vitrinalarim — o'ngda son yoki holat
 const shortcuts = computed(() => {
    const counts = summary.value?.stats;
-   const vitrina = summary.value?.vitrina;
-   const vitrinaValue = !vitrina
+   const vitrinas = summary.value?.vitrinas ?? [];
+   // Bittasi — uning holati; bir nechta — muhimi oldin (rad etilgan, tekshiruvdagi), hammasi ochiq bo'lsa — soni
+   const status = (["rejected", "pending"] as const).find((s) => vitrinas.some((v) => v.status === s))
+      ?? (vitrinas.length === 1 ? "approved" : null);
+   const vitrinaValue = !vitrinas.length
       ? { value: t("profile.tiles.vitrinaCreate"), valueClass: "text-(--z-foreground) font-medium" }
-      : vitrina.status === "approved"
-        ? { value: t("profile.tiles.vitrinaOpen"), valueClass: "text-[#15803D] font-semibold" }
-        : vitrina.status === "rejected"
-          ? { value: t("profile.tiles.vitrinaRejected"), valueClass: "text-(--z-danger) font-medium" }
-          : { value: t("profile.tiles.vitrinaPending"), valueClass: "text-[#B45309] font-medium" };
+      : status
+        ? { value: t(VITRINA_STATUS[status].label), valueClass: VITRINA_STATUS[status].class }
+        : { value: String(vitrinas.length) };
 
    return [
       {
@@ -291,7 +293,13 @@ const shortcuts = computed(() => {
          alert: hasExpiring.value ? t("profile.tiles.expiring") : null,
       },
       { to: "favorites", icon: Heart, label: t("profile.tiles.favorites"), value: String(counts?.favorites ?? 0) },
-      { to: "my-vitrina", icon: Store, label: t("profile.tiles.vitrina"), ...vitrinaValue },
+      {
+         // Hali yo'q — to'g'ridan-to'g'ri yaratishga; bor bo'lsa — ro'yxat (u yerdan yana ochish mumkin)
+         to: vitrinas.length ? "my-vitrinas" : "my-vitrina",
+         icon: Store,
+         label: vitrinas.length > 1 ? t("vitrina.mineList") : t("profile.tiles.vitrina"),
+         ...vitrinaValue,
+      },
    ] as { to: string; icon: typeof Store; label: string; value: string; valueClass?: string; alert?: string | null }[];
 });
 

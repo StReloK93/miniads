@@ -26,38 +26,42 @@ export default {
       });
    },
 
-   /* ----- O'z vitrinam ----- */
-   mine() {
-      return api.get<{ vitrina: IVitrina | null }>("my-vitrina");
+   /* ----- O'z vitrinalarim (max tagacha) ----- */
+   mineList() {
+      return api.get<{ vitrinas: IVitrina[]; max: number }>("my-vitrinas");
    },
-   save(form: FormData) {
-      return api.post<IVitrina>("my-vitrina", form, multipart);
+   mine(vitrinaId: number) {
+      return api.get<IVitrina>(`my-vitrinas/${vitrinaId}`);
+   },
+   /** vitrinaId bo'lmasa — yangi vitrina (chegaradan oshsa 422) */
+   save(form: FormData, vitrinaId?: number | null) {
+      return api.post<IVitrina>(vitrinaId ? `my-vitrinas/${vitrinaId}` : "my-vitrinas", form, multipart);
    },
    /** O'z vitrinasini butunlay o'chirish (mahsulotlar va rasmlar bilan) */
-   destroy() {
-      return api.delete("my-vitrina");
+   destroy(vitrinaId: number) {
+      return api.delete(`my-vitrinas/${vitrinaId}`);
    },
-   storeSection(name: string) {
-      return api.post<IVitrinaSection>("my-vitrina/sections", { name });
+   storeSection(vitrinaId: number, name: string) {
+      return api.post<IVitrinaSection>(`my-vitrinas/${vitrinaId}/sections`, { name });
    },
-   updateSection(id: number, name: string) {
-      return api.patch<IVitrinaSection>(`my-vitrina/sections/${id}`, { name });
+   updateSection(vitrinaId: number, id: number, name: string) {
+      return api.patch<IVitrinaSection>(`my-vitrinas/${vitrinaId}/sections/${id}`, { name });
    },
-   deleteSection(id: number) {
-      return api.delete(`my-vitrina/sections/${id}`);
+   deleteSection(vitrinaId: number, id: number) {
+      return api.delete(`my-vitrinas/${vitrinaId}/sections/${id}`);
    },
    /** id bo'lsa — tahrirlash (POST + multipart: fayllar PUT'da o'qilmaydi) */
-   saveItem(form: FormData, id?: number) {
-      return api.post<IVitrinaItem>(id ? `my-vitrina/items/${id}` : "my-vitrina/items", form, multipart);
+   saveItem(vitrinaId: number, form: FormData, id?: number) {
+      return api.post<IVitrinaItem>(`my-vitrinas/${vitrinaId}/items${id ? `/${id}` : ""}`, form, multipart);
    },
-   deleteItem(id: number) {
-      return api.delete(`my-vitrina/items/${id}`);
+   deleteItem(vitrinaId: number, id: number) {
+      return api.delete(`my-vitrinas/${vitrinaId}/items/${id}`);
    },
    /** Mahsulotlar tartibi: barcha id'lar yangi tartibda */
-   orderItems(ids: number[]) {
-      return api.post<{ id: number; position: number }[]>("my-vitrina/items/order", { ids });
+   orderItems(vitrinaId: number, ids: number[]) {
+      return api.post<{ id: number; position: number }[]>(`my-vitrinas/${vitrinaId}/items/order`, { ids });
    },
-   stats() {
-      return api.get<IVitrinaStats>("my-vitrina/stats");
+   stats(vitrinaId: number) {
+      return api.get<IVitrinaStats>(`my-vitrinas/${vitrinaId}/stats`);
    },
 };

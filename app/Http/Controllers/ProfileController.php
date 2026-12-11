@@ -27,8 +27,8 @@ class ProfileController extends Controller
                 'expiring' => (clone $products)->whereNotNull('expires_at')
                     ->whereBetween('expires_at', [now(), now()->addDays(2)])->count(),
             ],
-            // "Vitrinam" plitkasi: bor-yo'qligi va holati (pending / approved / rejected)
-            'vitrina' => $user->vitrina()->setEagerLoads([])->first(['id', 'slug', 'status']),
+            // "Vitrinalarim" plitkasi: nechtasi bor va holatlari (pending / approved / rejected)
+            'vitrinas' => $user->vitrinas()->setEagerLoads([])->get(['id', 'slug', 'status']),
             'saved_searches' => $user->savedSearches()->latest()->get(),
             'support_username' => config('services.telegram.support_username'),
         ]);

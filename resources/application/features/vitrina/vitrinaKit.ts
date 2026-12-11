@@ -18,6 +18,13 @@ export const VITRINA_TYPES: Record<VitrinaType, { icon: typeof Store; tone: stri
 
 export const VITRINA_TYPE_KEYS = Object.keys(VITRINA_TYPES) as VitrinaType[];
 
+/** Egasiga ko'rinadigan holat: so'z (i18n kaliti) va rangi — profil qatori va "Vitrinalarim" ro'yxatida */
+export const VITRINA_STATUS = {
+   approved: { label: "profile.tiles.vitrinaOpen", class: "text-[#15803D] font-semibold" },
+   pending: { label: "profile.tiles.vitrinaPending", class: "text-[#B45309] font-medium" },
+   rejected: { label: "profile.tiles.vitrinaRejected", class: "text-(--z-danger) font-medium" },
+} as const;
+
 export function storageUrl(path: string | null | undefined): string | null {
    return path ? `/storage/${path}` : null;
 }

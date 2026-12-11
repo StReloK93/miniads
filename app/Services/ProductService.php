@@ -54,7 +54,7 @@ class ProductService
 
                 // Vitrina mahsulotidan chiqarilgan e'lon — faqat o'z vitrinasiga bog'lanadi
                 if ($vitrinaId = $request->integer('vitrina_id')) {
-                    if ($request->user()->vitrina()->whereKey($vitrinaId)->exists()) {
+                    if ($request->user()->vitrinas()->whereKey($vitrinaId)->exists()) {
                         $product->forceFill(['vitrina_id' => $vitrinaId]);
                     }
                 }

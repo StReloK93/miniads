@@ -2,8 +2,9 @@
    <section class="grid grid-rows-[auto_1fr_auto]">
       <aside class="pb-3 mb-3 border-b border-(--z-border) -mx-4 px-4">
          <div class="flex items-center gap-2">
-            <PageBackButton :fallback="{ name: 'profile' }" />
-            <h1 class="grow text-[20px] font-bold">{{ $t("vitrina.mine") }}</h1>
+            <PageBackButton :fallback="{ name: 'my-vitrinas' }" />
+            <!-- Bir nechta vitrina bo'lishi mumkin: qaysi biri tahrirlanayotgani sarlavhada -->
+            <h1 class="grow min-w-0 truncate text-[20px] font-bold">{{ vitrina?.name ?? $t("vitrina.create") }}</h1>
             <RouterLink
                v-if="vitrina"
                :to="{ name: 'vitrina', params: { slug: vitrina.slug } }"
@@ -272,7 +273,9 @@
       </footer>
 
       <VitrinaItemForm
+         v-if="vitrina"
          :open="itemFormOpen"
+         :vitrina-id="vitrina.id"
          :item="editingItem"
          :sections="sections"
          :price-types="priceTypes"
@@ -325,6 +328,9 @@ import VitrinaLayoutPicker from "@/features/vitrina/VitrinaLayoutPicker.vue";
 import VitrinaImagesPicker from "@/features/vitrina/VitrinaImagesPicker.vue";
 import { VITRINA_TYPES, itemPrice, storageUrl } from "@/features/vitrina/vitrinaKit";
 import { errorMessage } from "@/features/vitrina/vitrinaForm";
+
+/** null — yangi vitrina (bosqichma-bosqich yaratish) */
+const props = defineProps<{ id: number | null }>();
 
 const router = useRouter();
 const authStore = useAuth();
@@ -465,32 +471,28 @@ async function saveInfo(values: unknown) {
    else if (removed.cover) data.append("remove_cover", "1");
 
    const isNew = !vitrina.value;
-   const { data: saved } = await VitrinaRepo.save(data);
+   const { data: saved } = await VitrinaRepo.save(data, vitrina.value?.id);
    vitrina.value = saved;
    files.logo = files.cover = null;
    removed.logo = removed.cover = false;
    infoSaved.value = true;
-   // Yaratilgach — darhol mahsulot qo'shishga
+   // Yaratilgach — darhol mahsulot qo'shishga; manzilda endi shu vitrina (sahifa qayta yuklanmaydi)
    if (isNew) {
+      router.replace({ name: "my-vitrina", params: { id: saved.id } });
       tab.value = "items";
       loadStats();
    }
 }
 
-/** Vitrinani o'chirish: keyin bosqichma-bosqich yangisini yaratish mumkin */
+/** Vitrinani o'chirish: keyin ro'yxatga qaytiladi (o'rniga yangisini ochish mumkin) */
 const confirmingDelete = ref(false);
 
 async function deleteVitrina() {
    confirmingDelete.value = false;
+   if (!vitrina.value) return;
    try {
-      await VitrinaRepo.destroy();
-      vitrina.value = null;
-      infoType.value = "shop";
-      infoLayout.value = null;
-      removeImage("logo");
-      removeImage("cover");
-      removed.logo = removed.cover = false;
-      tab.value = "info";
+      await VitrinaRepo.destroy(vitrina.value.id);
+      router.replace({ name: "my-vitrinas" });
    } catch (error) {
       alert(errorMessage(error));
    }
@@ -518,10 +520,10 @@ async function saveSection() {
    try {
       const name = sectionDraft.value.trim();
       if (editingSection.value) {
-         const { data } = await VitrinaRepo.updateSection(editingSection.value.id, name);
+         const { data } = await VitrinaRepo.updateSection(vitrina.value.id, editingSection.value.id, name);
          editingSection.value.name = data.name;
       } else {
-         const { data } = await VitrinaRepo.storeSection(name);
+         const { data } = await VitrinaRepo.storeSection(vitrina.value.id, name);
          vitrina.value.sections = [...sections.value, data];
          selectedSectionId.value = data.id;
       }
@@ -536,7 +538,7 @@ async function saveSection() {
 async function removeSection(section: IVitrinaSection) {
    if (!vitrina.value) return;
    try {
-      await VitrinaRepo.deleteSection(section.id);
+      await VitrinaRepo.deleteSection(vitrina.value.id, section.id);
       vitrina.value.sections = sections.value.filter((item) => item.id !== section.id);
       // Mahsulotlari o'chmaydi — "Boshqa" ga tushadi (serverdagidek)
       for (const item of vitrina.value.items ?? []) {
@@ -599,9 +601,10 @@ async function toggleReorder() {
       reordering.value = true;
       return;
    }
+   if (!vitrina.value) return;
    savingOrder.value = true;
    try {
-      await VitrinaRepo.orderItems((vitrina.value?.items ?? []).map((item) => item.id));
+      await VitrinaRepo.orderItems(vitrina.value.id, (vitrina.value.items ?? []).map((item) => item.id));
       reordering.value = false;
    } catch (e) {
       alert(errorMessage(e));
@@ -623,8 +626,9 @@ const statTiles = computed(() => {
 });
 
 async function loadStats() {
+   if (!vitrina.value) return;
    try {
-      stats.value = (await VitrinaRepo.stats()).data;
+      stats.value = (await VitrinaRepo.stats(vitrina.value.id)).data;
    } catch {
       // Statistika ixtiyoriy: yuklanmasa blok ko'rinmaydi
    }
@@ -676,12 +680,12 @@ async function publishItem(item: IVitrinaItem) {
 
 onMounted(async () => {
    try {
-      const [{ data }, types] = await Promise.all([
-         VitrinaRepo.mine(),
+      const [loaded, types] = await Promise.all([
+         props.id ? VitrinaRepo.mine(props.id) : null,
          getPriceTypes(),
          cityStore.cities?.length ? Promise.resolve() : cityStore.getCities(),
       ]);
-      vitrina.value = data.vitrina ?? null;
+      vitrina.value = loaded?.data ?? null;
       priceTypes.value = (types ?? []) as typeof priceTypes.value;
       infoType.value = vitrina.value?.type ?? "shop";
       infoLayout.value = vitrina.value?.layout ?? null;
@@ -689,7 +693,9 @@ onMounted(async () => {
       else loadStats();
    } catch (error) {
       alert(errorMessage(error));
-      tab.value = "info";
+      // Topilmagan (begona yoki o'chirilgan) vitrina — ro'yxatga; aks holda bo'sh forma yangi vitrina yaratib yuboradi
+      if (props.id) router.replace({ name: "my-vitrinas" });
+      else tab.value = "info";
    } finally {
       isLoading.value = false;
    }

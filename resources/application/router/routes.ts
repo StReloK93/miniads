@@ -67,8 +67,16 @@ export const routes: RouteRecordRaw[] = [
          { path: "login", component: () => import("@pages/LoginPage.vue"), meta: { guestOnly: true }, name: "login" },
          // "Qanday ishlaydi?": kirmagan foydalanuvchi ham o'qiy oladi
          { path: "help", component: () => import("@pages/HelpPage.vue"), name: "help" },
+         // O'z vitrinalarim ro'yxati; bittasini tahrirlash (id'siz — yangi vitrina)
          {
-            path: "my-vitrina",
+            path: "my-vitrinas",
+            component: () => import("@pages/MyVitrinasPage.vue"),
+            name: "my-vitrinas",
+            meta: { requiresAuth: true },
+         },
+         {
+            path: "my-vitrina/:id(\\d+)?",
+            props: (route) => ({ id: route.params.id ? Number(route.params.id) : null }),
             component: () => import("@pages/MyVitrinaPage.vue"),
             name: "my-vitrina",
             meta: { requiresAuth: true },

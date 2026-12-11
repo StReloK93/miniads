@@ -13,7 +13,7 @@ return [
     'image_invalid' => "Rasm formati qo'llab-quvvatlanmaydi (JPG, PNG yoki WEBP).",
     'vitrina_not_found' => 'Vitrina topilmadi.',
     'vitrina_too_many_images' => 'Bitta mahsulotga ko‘pi bilan :max ta rasm.',
-    'vitrina_create_first' => 'Avval vitrinani yarating.',
+    'vitrina_limit' => 'Ko‘pi bilan :max ta vitrina ochish mumkin.',
     // Vitrina havolasi kartasi (PageMeta::forVitrina)
     'vitrina_types' => ['shop' => "Do'kon", 'menu' => 'Menyu', 'portfolio' => 'Portfolio', 'pricelist' => 'Xizmatlar', 'realty' => "Ko'chmas mulk"],
     'vitrina_items' => ':count ta mahsulot',

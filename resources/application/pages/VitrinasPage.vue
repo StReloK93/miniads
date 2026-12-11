@@ -55,8 +55,8 @@
                   <span class="block text-[15px] font-semibold">{{ $t("services.ctaTitle") }}</span>
                   <span class="block mt-0.5 text-[13px] text-(--z-muted-text) leading-snug">{{ $t("services.ctaText") }}</span>
                </span>
-               <RouterLink :to="{ name: 'my-vitrina' }" class="cta-button">
-                  {{ summary?.vitrina ? $t("vitrina.mine") : $t("profile.tiles.vitrinaCreate") }}
+               <RouterLink :to="{ name: summary?.vitrinas.length ? 'my-vitrinas' : 'my-vitrina' }" class="cta-button">
+                  {{ summary?.vitrinas.length ? $t(summary.vitrinas.length > 1 ? "vitrina.mineList" : "vitrina.mine") : $t("profile.tiles.vitrinaCreate") }}
                </RouterLink>
             </div>
          </div>

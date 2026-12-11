@@ -27,7 +27,7 @@ class DemoVitrinaSeeder extends Seeder
                 ['username' => $data['owner']],
                 ['name' => $data['owner_name'], 'role' => 'user'],
             );
-            if ($owner->vitrina()->exists()) {
+            if ($owner->vitrinas()->exists()) {
                 continue;
             }
 

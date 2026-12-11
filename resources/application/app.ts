@@ -76,6 +76,8 @@ const initApp = async () => {
          const categoryTreeParam = /^cats_(\d+)$/.exec(startParam ?? "");
          // Ulashilgan vitrina: v_<slug> (slug — lotin harflari, raqam va "-")
          const vitrinaParam = /^v_([a-z0-9-]+)$/.exec(startParam ?? "");
+         // Bot xabaridan o'z vitrinasini tahrirlash: my_vitrina_ID
+         const myVitrinaParam = /^my_vitrina(?:_(\d+))?$/.exec(startParam ?? "");
          // Qayerdan kirildi: kanal/ulashilgan e'lon havolasi (product), bot xabari (ss, my_ads), vitrina (v), oddiy ochilish (direct)
          track("app_open", vitrinaParam ? "v" : startParam ? startParam.replace(/_\d+$/, "") : "direct");
          if (vitrinaParam) {
@@ -92,9 +94,9 @@ const initApp = async () => {
             startRoute = { name: "create-select-category" };
          } else if (startParam === "my_ads") {
             startRoute = { name: "my-ads" };
-         } else if (startParam === "my_vitrina") {
-            // Bot xabari: "Vitrinangiz tasdiqlanmadi" → tahrirlash
-            startRoute = { name: "my-vitrina" };
+         } else if (myVitrinaParam) {
+            // Bot xabari: "Vitrinangiz tasdiqlanmadi" → o'sha vitrinani tahrirlash (eski havola — ro'yxat)
+            startRoute = myVitrinaParam[1] ? { name: "my-vitrina", params: { id: myVitrinaParam[1] } } : { name: "my-vitrinas" };
          } else if (startParam === "admin_reported") {
             startUrl = "/admin/products?status=reported";
          }

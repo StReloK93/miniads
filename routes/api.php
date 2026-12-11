@@ -143,19 +143,21 @@ Route::middleware(['auth:sanctum'])->group(function () {
     Route::post('/products/{id}/activate', [App\Http\Controllers\ProductController::class, 'activate']);
     Route::post('/products/{id}/report', [App\Http\Controllers\ProductController::class, 'report'])->middleware('throttle:10,1');
     Route::get('/report-reasons', [App\Http\Controllers\ProductController::class, 'reportReasons']);
-    // O'z vitrinam: bo'limlar va mahsulotlar (multipart — POST bilan)
-    Route::prefix('my-vitrina')->controller(App\Http\Controllers\VitrinaController::class)->group(function () {
-        Route::get('/', 'mine');
-        Route::post('/', 'save');
-        Route::delete('/', 'destroy');
-        Route::post('/sections', 'storeSection');
-        Route::patch('/sections/{id}', 'updateSection');
-        Route::delete('/sections/{id}', 'destroySection');
-        Route::post('/items', 'storeItem');
-        Route::post('/items/order', 'orderItems');
-        Route::get('/stats', 'stats');
-        Route::post('/items/{id}', 'updateItem');
-        Route::delete('/items/{id}', 'destroyItem');
+    // O'z vitrinalarim (Vitrina::MAX_PER_USER tagacha): bo'limlar va mahsulotlar (multipart — POST bilan)
+    Route::prefix('my-vitrinas')->controller(App\Http\Controllers\VitrinaController::class)->group(function () {
+        Route::get('/', 'mineIndex');
+        Route::post('/', 'store');
+        Route::get('/{id}', 'mine')->whereNumber('id');
+        Route::post('/{id}', 'update')->whereNumber('id');
+        Route::delete('/{id}', 'destroy')->whereNumber('id');
+        Route::post('/{id}/sections', 'storeSection');
+        Route::patch('/{id}/sections/{sectionId}', 'updateSection');
+        Route::delete('/{id}/sections/{sectionId}', 'destroySection');
+        Route::post('/{id}/items', 'storeItem');
+        Route::post('/{id}/items/order', 'orderItems');
+        Route::get('/{id}/stats', 'stats');
+        Route::post('/{id}/items/{itemId}', 'updateItem')->whereNumber('itemId');
+        Route::delete('/{id}/items/{itemId}', 'destroyItem');
     });
 
     Route::controller(App\Http\Controllers\ProfileController::class)->group(function () {

@@ -154,6 +154,9 @@ const en: MessageSchema = {
       emptyItems: "This showcase has no products or services yet",
       notFound: "Showcase not found",
       mine: "My showcase",
+      mineList: "My showcases",
+      addAnother: "Open another showcase",
+      limitHint: "Up to {max} showcases per account",
       view: "View",
       edit: "Edit",
       create: "Create showcase",
@@ -621,7 +624,7 @@ const en: MessageSchema = {
          },
          vitrinaCreate: {
             q: "How do I open a showcase?",
-            a: "Profile → «My showcase». Each user has one showcase. Once an admin approves it, it appears on the home page and in the showcase catalog. Its link opens straight in the app.",
+            a: "Profile → «My showcases». Each account can open up to 3 showcases. Once an admin approves it, it appears on the home page and in the showcase catalog. Its link opens straight in the app.",
          },
          report: {
             q: "What if I see a suspicious ad?",

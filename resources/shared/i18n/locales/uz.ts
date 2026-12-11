@@ -159,6 +159,9 @@ const uz = {
       emptyItems: "Bu vitrinada hozircha mahsulot yoki xizmat yo'q",
       notFound: "Vitrina topilmadi",
       mine: "Mening vitrinam",
+      mineList: "Vitrinalarim",
+      addAnother: "Yana vitrina ochish",
+      limitHint: "Bitta hisobga {max} tagacha vitrina",
       view: "Ko'rish",
       edit: "Tahrirlash",
       create: "Vitrinani yaratish",
@@ -626,7 +629,7 @@ const uz = {
          },
          vitrinaCreate: {
             q: "Vitrinani qanday ochaman?",
-            a: "Profil → «Mening vitrinam». Har bir foydalanuvchiga bitta vitrina. Admin tekshirgach, u bosh sahifada va vitrinalar katalogida ko'rinadi. Havolasini ulashsangiz, ilovada to'g'ridan-to'g'ri ochiladi.",
+            a: "Profil → «Vitrinalarim». Bitta hisobga 3 tagacha vitrina ochish mumkin. Admin tekshirgach, u bosh sahifada va vitrinalar katalogida ko'rinadi. Havolasini ulashsangiz, ilovada to'g'ridan-to'g'ri ochiladi.",
          },
          report: {
             q: "Shubhali e'lonni ko'rsam nima qilaman?",

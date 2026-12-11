@@ -154,12 +154,13 @@ class ProductController extends Controller
         $product->setAttribute('seller_products_count', $product->is_bot ? 0 : Product::query()->setEagerLoads([])
             ->active()->where('user_id', $product->user_id)->whereKeyNot($product->id)->count());
 
-        // "Sotuvchining vitrinasi bor" — faqat tasdiqlangani; bot e'lonlari turli odamlarniki
-        $product->setRelation('seller_vitrina', $product->is_bot ? null : Vitrina::approved()
+        // "Sotuvchining vitrinalari" — faqat tasdiqlanganlari; bot e'lonlari turli odamlarniki
+        $product->setRelation('seller_vitrinas', $product->is_bot ? collect() : Vitrina::approved()
             ->without('district')
             ->withCount('items')
             ->where('user_id', $product->user_id)
-            ->first(['id', 'name', 'slug', 'logo', 'type', 'is_verified']));
+            ->orderBy('id')
+            ->get(['id', 'name', 'slug', 'logo', 'type', 'is_verified']));
 
         return response()->json($product);
     }

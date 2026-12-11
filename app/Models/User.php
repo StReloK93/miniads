@@ -53,9 +53,10 @@ class User extends Authenticatable
         return $this->belongsTo(District::class, 'active_district_id');
     }
 
-    public function vitrina()
+    /** Vitrinalari (Vitrina::MAX_PER_USER tagacha), yaratilgan tartibda */
+    public function vitrinas()
     {
-        return $this->hasOne(Vitrina::class);
+        return $this->hasMany(Vitrina::class)->orderBy('id');
     }
 
     public function products()

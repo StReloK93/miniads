@@ -12,7 +12,7 @@ return [
     'image_invalid' => 'Формат изображения не поддерживается (JPG, PNG или WEBP).',
     'vitrina_not_found' => 'Витрина не найдена.',
     'vitrina_too_many_images' => 'Не больше :max фото на товар.',
-    'vitrina_create_first' => 'Сначала создайте витрину.',
+    'vitrina_limit' => 'Можно открыть не больше :max витрин.',
     // Vitrina havolasi kartasi (PageMeta::forVitrina)
     'vitrina_types' => ['shop' => 'Магазин', 'menu' => 'Меню', 'portfolio' => 'Портфолио', 'pricelist' => 'Услуги', 'realty' => 'Недвижимость'],
     'vitrina_items' => ':count товар|:count товара|:count товаров',

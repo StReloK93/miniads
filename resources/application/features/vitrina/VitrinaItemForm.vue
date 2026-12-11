@@ -89,6 +89,8 @@ const PRICE_MODES: VitrinaPriceMode[] = ["fixed", "from", "negotiable", "none"];
 
 const props = defineProps<{
    open: boolean;
+   /** Qaysi vitrinaning mahsuloti */
+   vitrinaId: number;
    item: IVitrinaItem | null;
    sections: IVitrinaSection[];
    priceTypes: { id: number; name: string; type: string }[];
@@ -254,7 +256,7 @@ async function save(formValues: Record<string, unknown>) {
          data.append(`images[${index}][crop_scale]`, String(image.crop_scale));
       });
 
-      const { data: saved } = await VitrinaRepo.saveItem(data, props.item?.id);
+      const { data: saved } = await VitrinaRepo.saveItem(props.vitrinaId, data, props.item?.id);
       emit("saved", saved);
       emit("close");
    } catch (e) {
@@ -272,7 +274,7 @@ async function remove() {
    }
    deleting.value = true;
    try {
-      await VitrinaRepo.deleteItem(props.item.id);
+      await VitrinaRepo.deleteItem(props.vitrinaId, props.item.id);
       emit("deleted", props.item.id);
       emit("close");
    } catch (e) {

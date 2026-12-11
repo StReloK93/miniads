@@ -12,7 +12,7 @@ return [
     'image_invalid' => 'Unsupported image format (JPG, PNG or WEBP).',
     'vitrina_not_found' => 'Showcase not found.',
     'vitrina_too_many_images' => 'At most :max photos per item.',
-    'vitrina_create_first' => 'Create your showcase first.',
+    'vitrina_limit' => 'You can open up to :max showcases.',
     // Vitrina havolasi kartasi (PageMeta::forVitrina)
     'vitrina_types' => ['shop' => 'Shop', 'menu' => 'Menu', 'portfolio' => 'Portfolio', 'pricelist' => 'Services', 'realty' => 'Real estate'],
     'vitrina_items' => ':count item|:count items',

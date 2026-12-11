@@ -4,8 +4,8 @@ import { ISavedSearch, IUser, IVitrina } from "@shared/types";
 export interface IProfileSummary {
    /** expiring — 2 kun ichida tugaydigan faol e'lonlar */
    stats: { active: number; total: number; views: number; favorites: number; expiring: number };
-   /** O'z vitrinasi (qisqa): yo'q bo'lsa null */
-   vitrina: Pick<IVitrina, "id" | "slug" | "status"> | null;
+   /** O'z vitrinalari (qisqa), yaratilgan tartibda; yo'q bo'lsa bo'sh */
+   vitrinas: Pick<IVitrina, "id" | "slug" | "status">[];
    saved_searches: ISavedSearch[];
    support_username: string | null;
 }

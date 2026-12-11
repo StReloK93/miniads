@@ -20,12 +20,18 @@ beforeEach(function () {
 
 function createVitrina($test, array $data = []): Vitrina
 {
-    $test->actingAs($test->owner)->postJson('/api/my-vitrina', [
+    $id = $test->actingAs($test->owner)->postJson('/api/my-vitrinas', [
         'name' => 'Mebel Lux', 'type' => 'shop', 'district_id' => $test->city->id,
         'phone' => '+998 93 555 12 34', 'telegram' => 'https://t.me/mebel_lux', ...$data,
-    ])->assertCreated();
+    ])->assertCreated()->json('id');
 
-    return Vitrina::firstOrFail();
+    return Vitrina::findOrFail($id);
+}
+
+/** O'z vitrinasining API yo'li: /api/my-vitrinas/{id}/... */
+function mine(Vitrina $vitrina, string $path = ''): string
+{
+    return "/api/my-vitrinas/{$vitrina->id}{$path}";
 }
 
 test('a new vitrina waits for approval and is hidden from others until then', function () {
@@ -60,9 +66,9 @@ test('catalog follows the city: own city and region-wide vitrinas only', functio
     Vitrina::query()->update(['status' => 'approved']);
 
     $other = User::create(['name' => 'Boshqa', 'role' => 'user']);
-    $this->actingAs($other)->postJson('/api/my-vitrina', ['name' => 'Zarafshon Osh', 'type' => 'menu', 'district_id' => $this->otherCity->id]);
+    $this->actingAs($other)->postJson('/api/my-vitrinas', ['name' => 'Zarafshon Osh', 'type' => 'menu', 'district_id' => $this->otherCity->id]);
     $region = User::create(['name' => 'Viloyat', 'role' => 'user']);
-    $this->actingAs($region)->postJson('/api/my-vitrina', ['name' => 'Viloyat Usta', 'type' => 'portfolio']);
+    $this->actingAs($region)->postJson('/api/my-vitrinas', ['name' => 'Viloyat Usta', 'type' => 'portfolio']);
     Vitrina::query()->update(['status' => 'approved']);
 
     $this->getJson("/api/vitrinas?city_id={$this->city->id}")->assertJsonCount(2);
@@ -70,43 +76,47 @@ test('catalog follows the city: own city and region-wide vitrinas only', functio
 });
 
 test('items keep a price only when the mode needs one', function () {
-    createVitrina($this);
+    $vitrina = createVitrina($this);
 
-    $this->postJson('/api/my-vitrina/items', ['title' => 'Divan', 'price_mode' => 'fixed'])->assertUnprocessable();
+    $this->postJson(mine($vitrina, '/items'), ['title' => 'Divan', 'price_mode' => 'fixed'])->assertUnprocessable();
 
-    $this->postJson('/api/my-vitrina/items', ['title' => 'Oshxona', 'price_mode' => 'from', 'price' => 6500000, 'unit' => 'metr'])
+    $this->postJson(mine($vitrina, '/items'), ['title' => 'Oshxona', 'price_mode' => 'from', 'price' => 6500000, 'unit' => 'metr'])
         ->assertCreated()
         ->assertJsonPath('price', 6500000)
         ->assertJsonPath('price_type_id', 1);
 
-    $this->postJson('/api/my-vitrina/items', ['title' => "Ta'mir ishi", 'price_mode' => 'none', 'price' => 100])
+    $this->postJson(mine($vitrina, '/items'), ['title' => "Ta'mir ishi", 'price_mode' => 'none', 'price' => 100])
         ->assertCreated()
         ->assertJsonPath('price', null)
         ->assertJsonPath('price_type_id', null);
 });
 
 test('sections belong to their vitrina and deleting one keeps its items', function () {
-    createVitrina($this);
-    $section = $this->postJson('/api/my-vitrina/sections', ['name' => 'Divanlar'])->assertCreated()->json();
-    $item = $this->postJson('/api/my-vitrina/items', [
+    $vitrina = createVitrina($this);
+    $section = $this->postJson(mine($vitrina, '/sections'), ['name' => 'Divanlar'])->assertCreated()->json();
+    $item = $this->postJson(mine($vitrina, '/items'), [
         'title' => 'Divan', 'price_mode' => 'negotiable', 'vitrina_section_id' => $section['id'],
     ])->assertCreated()->json();
 
     // Boshqa odamning vitrinasi bo'limiga mahsulot qo'shib bo'lmaydi
     $stranger = User::create(['name' => 'Begona', 'role' => 'user']);
-    $this->actingAs($stranger)->postJson('/api/my-vitrina', ['name' => 'Begona', 'type' => 'shop']);
-    $this->postJson('/api/my-vitrina/items', ['title' => 'X', 'price_mode' => 'none', 'vitrina_section_id' => $section['id']])
+    $strangerVitrina = Vitrina::findOrFail(
+        $this->actingAs($stranger)->postJson('/api/my-vitrinas', ['name' => 'Begona', 'type' => 'shop'])->json('id'),
+    );
+    $this->postJson(mine($strangerVitrina, '/items'), ['title' => 'X', 'price_mode' => 'none', 'vitrina_section_id' => $section['id']])
         ->assertUnprocessable();
-    $this->deleteJson("/api/my-vitrina/items/{$item['id']}")->assertNotFound();
+    // Begona vitrinaning yo'li umuman ochilmaydi
+    $this->deleteJson(mine($vitrina, "/items/{$item['id']}"))->assertNotFound();
+    $this->deleteJson(mine($strangerVitrina, "/items/{$item['id']}"))->assertNotFound();
 
-    $this->actingAs($this->owner)->deleteJson("/api/my-vitrina/sections/{$section['id']}")->assertNoContent();
-    $this->getJson('/api/my-vitrina')->assertJsonPath('vitrina.items.0.vitrina_section_id', null);
+    $this->actingAs($this->owner)->deleteJson(mine($vitrina, "/sections/{$section['id']}"))->assertNoContent();
+    $this->getJson(mine($vitrina))->assertJsonPath('items.0.vitrina_section_id', null);
 });
 
 test('item photos keep their crop; kept ones stay in order, removed ones are deleted from disk', function () {
-    createVitrina($this);
+    $vitrina = createVitrina($this);
 
-    $item = $this->post('/api/my-vitrina/items', [
+    $item = $this->post(mine($vitrina, '/items'), [
         'title' => 'Divan', 'price_mode' => 'none',
         'images' => [
             ['file' => UploadedFile::fake()->image('a.jpg', 200, 200), 'crop_x' => 20, 'crop_y' => 80, 'crop_scale' => 1.5],
@@ -120,7 +130,7 @@ test('item photos keep their crop; kept ones stay in order, removed ones are del
         ->and(File::exists(public_path("storage/{$first['src']}")))->toBeTrue();
 
     // Ikkinchisi qoladi (crop o'zgartirildi), birinchisi olib tashlandi; begona yo'l e'tiborsiz
-    $this->post("/api/my-vitrina/items/{$item['id']}", [
+    $this->post(mine($vitrina, "/items/{$item['id']}"), [
         'title' => 'Divan', 'price_mode' => 'none',
         'images' => [
             ['src' => $second['src'], 'crop_x' => 10, 'crop_y' => 50, 'crop_scale' => 2],
@@ -131,7 +141,7 @@ test('item photos keep their crop; kept ones stay in order, removed ones are del
 
     expect(File::exists(public_path("storage/{$first['src']}")))->toBeFalse();
 
-    $this->deleteJson("/api/my-vitrina/items/{$item['id']}")->assertNoContent();
+    $this->deleteJson(mine($vitrina, "/items/{$item['id']}"))->assertNoContent();
     expect(File::exists(public_path("storage/{$second['src']}")))->toBeFalse();
 });
 
@@ -153,18 +163,18 @@ test('the owner removes the logo and cover; files are deleted from disk', functi
     expect(File::exists(public_path("storage/{$logo}")))->toBeTrue();
 
     // Faqat logo olib tashlanadi — muqova qoladi
-    $this->post('/api/my-vitrina', ['name' => 'Mebel Lux', 'type' => 'shop', 'remove_logo' => '1'], ['Accept' => 'application/json'])
+    $this->post(mine($vitrina), ['name' => 'Mebel Lux', 'type' => 'shop', 'remove_logo' => '1'], ['Accept' => 'application/json'])
         ->assertOk()->assertJsonPath('logo', null)->assertJsonPath('cover', $cover);
     expect(File::exists(public_path("storage/{$logo}")))->toBeFalse();
 
-    $this->post('/api/my-vitrina', ['name' => 'Mebel Lux', 'type' => 'shop', 'remove_cover' => '1'], ['Accept' => 'application/json'])
+    $this->post(mine($vitrina), ['name' => 'Mebel Lux', 'type' => 'shop', 'remove_cover' => '1'], ['Accept' => 'application/json'])
         ->assertOk()->assertJsonPath('cover', null);
     expect(File::exists(public_path("storage/{$cover}")))->toBeFalse();
 });
 
 test('the owner picks how items are shown; empty means "by type"', function () {
-    createVitrina($this);
-    $save = fn (array $extra) => $this->post('/api/my-vitrina', ['name' => 'Mebel Lux', 'type' => 'shop', ...$extra], ['Accept' => 'application/json']);
+    $vitrina = createVitrina($this);
+    $save = fn (array $extra) => $this->post(mine($vitrina), ['name' => 'Mebel Lux', 'type' => 'shop', ...$extra], ['Accept' => 'application/json']);
 
     expect(Vitrina::firstOrFail()->layout)->toBeNull();
     $save(['layout' => 'list'])->assertOk()->assertJsonPath('layout', 'list');
@@ -173,9 +183,8 @@ test('the owner picks how items are shown; empty means "by type"', function () {
 });
 
 test('the owner deletes the vitrina with all its photos; linked ads stay and a new one can be made', function () {
-    createVitrina($this, ['logo' => UploadedFile::fake()->image('logo.jpg', 200, 200)]);
-    $vitrina = Vitrina::firstOrFail();
-    $item = $this->post('/api/my-vitrina/items', [
+    $vitrina = createVitrina($this, ['logo' => UploadedFile::fake()->image('logo.jpg', 200, 200)]);
+    $item = $this->post(mine($vitrina, '/items'), [
         'title' => 'Divan', 'price_mode' => 'none',
         'images' => [['file' => UploadedFile::fake()->image('a.jpg', 200, 200)]],
     ], ['Accept' => 'application/json'])->assertCreated()->json();
@@ -184,7 +193,7 @@ test('the owner deletes the vitrina with all its photos; linked ads stay and a n
         ->assertSuccessful();
     $files = [$vitrina->logo, $item['images'][0]['src']];
 
-    $this->deleteJson('/api/my-vitrina')->assertNoContent();
+    $this->deleteJson(mine($vitrina))->assertNoContent();
 
     expect(Vitrina::count())->toBe(0)
         ->and(\App\Models\VitrinaItem::count())->toBe(0)
@@ -192,7 +201,8 @@ test('the owner deletes the vitrina with all its photos; linked ads stay and a n
     foreach ($files as $path) {
         expect(File::exists(public_path("storage/{$path}")))->toBeFalse();
     }
-    $this->getJson('/api/my-vitrina')->assertJsonPath('vitrina', null);
+    $this->getJson('/api/my-vitrinas')->assertJsonPath('vitrinas', []);
+    $this->getJson(mine($vitrina))->assertNotFound();
     createVitrina($this);
     expect(Vitrina::count())->toBe(1);
 });
@@ -208,7 +218,7 @@ test("only an admin deletes someone else's vitrina", function () {
 });
 
 test('"all cities" (0) saves the vitrina for the whole region', function () {
-    $this->actingAs($this->owner)->postJson('/api/my-vitrina', ['name' => 'Viloyat Usta', 'type' => 'portfolio', 'district_id' => 0])
+    $this->actingAs($this->owner)->postJson('/api/my-vitrinas', ['name' => 'Viloyat Usta', 'type' => 'portfolio', 'district_id' => 0])
         ->assertCreated()->assertJsonPath('district_id', null);
 });
 
@@ -217,13 +227,50 @@ test('a rejected vitrina goes back to review after the owner edits it', function
     $this->actingAs($this->admin)->patchJson("/api/admin/vitrinas/{$vitrina->id}", ['status' => 'rejected', 'reject_reason' => 'Rasm yomon'])
         ->assertJsonPath('reject_reason', 'Rasm yomon');
 
-    $this->actingAs($this->owner)->postJson('/api/my-vitrina', ['name' => 'Mebel Lux', 'type' => 'shop'])->assertOk();
+    $this->actingAs($this->owner)->postJson(mine($vitrina), ['name' => 'Mebel Lux', 'type' => 'shop'])->assertOk();
 
     expect($vitrina->fresh())->status->toBe('pending')->reject_reason->toBeNull();
 });
 
-test('a user without a vitrina gets an explicit null, not an empty object', function () {
-    $this->actingAs($this->owner)->getJson('/api/my-vitrina')->assertExactJson(['vitrina' => null]);
+test('a user without a vitrina gets an empty list with the limit', function () {
+    $this->actingAs($this->owner)->getJson('/api/my-vitrinas')->assertExactJson(['vitrinas' => [], 'max' => 3]);
+});
+
+test('a user opens up to three vitrinas and edits each one separately', function () {
+    $first = createVitrina($this);
+    $second = createVitrina($this, ['name' => 'Osh Markazi', 'type' => 'menu']);
+    $third = createVitrina($this, ['name' => 'Usta Rustam', 'type' => 'portfolio']);
+
+    $this->postJson('/api/my-vitrinas', ['name' => "To'rtinchi", 'type' => 'shop'])
+        ->assertUnprocessable()->assertJsonPath('message', __('messages.vitrina_limit', ['max' => 3]));
+
+    $this->getJson('/api/my-vitrinas')->assertJsonCount(3, 'vitrinas')
+        ->assertJsonPath('vitrinas.0.slug', 'mebel-lux')
+        ->assertJsonPath('vitrinas.1.slug', 'osh-markazi');
+
+    // Mahsulot faqat tanlangan vitrinaga tushadi
+    $this->postJson(mine($second, '/items'), ['title' => 'Palov', 'price_mode' => 'none'])->assertCreated();
+    expect($first->items()->count())->toBe(0)->and($second->items()->count())->toBe(1);
+
+    // Bittasi o'chsa — o'rniga yangisini ochish mumkin, qolganlari tegilmaydi
+    $this->deleteJson(mine($third))->assertNoContent();
+    createVitrina($this, ['name' => 'Yangi', 'type' => 'shop']);
+    expect($this->owner->vitrinas()->pluck('name')->all())->toBe(['Mebel Lux', 'Osh Markazi', 'Yangi']);
+});
+
+test('a product page lists all approved vitrinas of the seller', function () {
+    $first = approvedVitrina($this);
+    createVitrina($this, ['name' => 'Kutilmoqda']);
+    $third = approvedVitrina($this, ['name' => 'Osh Markazi', 'type' => 'menu']);
+    $category = \App\Models\Category::create(['name' => 'Mebel', 'is_page' => true]);
+    $this->postJson('/api/products', ['title' => 'Divan', 'category_id' => $category->id, 'phone' => '931234567', 'price' => 100])
+        ->assertSuccessful();
+    $id = \App\Models\Product::value('id');
+
+    $this->getJson("/api/products/{$id}")
+        ->assertJsonCount(2, 'seller_vitrinas')
+        ->assertJsonPath('seller_vitrinas.0.slug', $first->slug)
+        ->assertJsonPath('seller_vitrinas.1.slug', $third->slug);
 });
 
 /* ---------- Qidiruv, tartib, statistika, e'lon, xabar ---------- */
@@ -239,9 +286,9 @@ function approvedVitrina($test, array $data = []): Vitrina
 test('search finds available items of approved vitrinas in the chosen city', function () {
     $vitrina = approvedVitrina($this);
     $this->actingAs($this->owner);
-    $this->postJson('/api/my-vitrina/items', ['title' => 'Burchak divan', 'price_mode' => 'none'])->assertCreated();
-    $this->postJson('/api/my-vitrina/items', ['title' => 'Divan yotoqxona', 'price_mode' => 'none', 'is_available' => false]);
-    $this->postJson('/api/my-vitrina/items', ['title' => 'Stol', 'price_mode' => 'none']);
+    $this->postJson(mine($vitrina, '/items'), ['title' => 'Burchak divan', 'price_mode' => 'none'])->assertCreated();
+    $this->postJson(mine($vitrina, '/items'), ['title' => 'Divan yotoqxona', 'price_mode' => 'none', 'is_available' => false]);
+    $this->postJson(mine($vitrina, '/items'), ['title' => 'Stol', 'price_mode' => 'none']);
 
     $this->getJson('/api/vitrina-items/search?search=divan')
         ->assertOk()->assertJsonCount(1)
@@ -257,14 +304,14 @@ test('search finds available items of approved vitrinas in the chosen city', fun
 });
 
 test('the owner reorders items; foreign ids are ignored', function () {
-    approvedVitrina($this);
+    $vitrina = approvedVitrina($this);
     $this->actingAs($this->owner);
-    $a = $this->postJson('/api/my-vitrina/items', ['title' => 'A', 'price_mode' => 'none'])->json('id');
-    $b = $this->postJson('/api/my-vitrina/items', ['title' => 'B', 'price_mode' => 'none'])->json('id');
+    $a = $this->postJson(mine($vitrina, '/items'), ['title' => 'A', 'price_mode' => 'none'])->json('id');
+    $b = $this->postJson(mine($vitrina, '/items'), ['title' => 'B', 'price_mode' => 'none'])->json('id');
 
-    $this->postJson('/api/my-vitrina/items/order', ['ids' => [$b, $a, 99999]])->assertOk();
+    $this->postJson(mine($vitrina, '/items/order'), ['ids' => [$b, $a, 99999]])->assertOk();
 
-    $this->getJson('/api/my-vitrina')->assertJsonPath('vitrina.items.0.title', 'B')->assertJsonPath('vitrina.items.1.title', 'A');
+    $this->getJson(mine($vitrina))->assertJsonPath('items.0.title', 'B')->assertJsonPath('items.1.title', 'A');
 });
 
 test('stats count contact clicks of the last 30 days and ads made from the vitrina', function () {
@@ -278,7 +325,7 @@ test('stats count contact clicks of the last 30 days and ads made from the vitri
         ...array_map(fn ($i) => $click('telegram', "s{$i}", now()), range(1, 5)),
     ]);
 
-    $this->actingAs($this->owner)->getJson('/api/my-vitrina/stats')
+    $this->actingAs($this->owner)->getJson(mine($vitrina, '/stats'))
         ->assertOk()
         ->assertJson(['views' => 42, 'phone' => 3, 'telegram' => 5, 'ads' => 0]);
 });
@@ -298,7 +345,7 @@ test('an ad links to the vitrina only when it belongs to the author', function (
     $product = \App\Models\Product::where('user_id', $this->owner->id)->first();
     $this->getJson("/api/products/{$product->id}")
         ->assertJsonPath('vitrina.slug', $vitrina->slug)
-        ->assertJsonPath('seller_vitrina.slug', $vitrina->slug);
+        ->assertJsonPath('seller_vitrinas.0.slug', $vitrina->slug);
 });
 
 test('the owner gets a bot message when the vitrina is approved or rejected', function () {

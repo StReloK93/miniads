@@ -133,8 +133,8 @@ export interface IProduct {
    seller_products_count?: number;
    /** Vitrina mahsulotidan chiqarilgan e'lon — kartada "… vitrinasidan" (faqat tasdiqlangan vitrina) */
    vitrina?: IVitrinaBrief | null;
-   /** E'lon sahifasida: sotuvchining tasdiqlangan vitrinasi */
-   seller_vitrina?: (IVitrinaBrief & { items_count?: number }) | null;
+   /** E'lon sahifasida: sotuvchining tasdiqlangan vitrinalari */
+   seller_vitrinas?: (IVitrinaBrief & { items_count?: number })[];
 }
 
 /** Kartalar va havolalar uchun vitrinaning qisqa ko'rinishi */

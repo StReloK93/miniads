@@ -142,21 +142,22 @@
                      </span>
                   </div>
 
-                  <!-- Sotuvchining vitrinasi: boshqa mahsulotlari va doimiy biznes sahifasi -->
+                  <!-- Sotuvchining vitrinalari (3 tagacha): boshqa mahsulotlari va doimiy biznes sahifalari -->
                   <RouterLink
-                     v-if="product.seller_vitrina"
-                     :to="{ name: 'vitrina', params: { slug: product.seller_vitrina.slug } }"
+                     v-for="sellerVitrina in product.seller_vitrinas ?? []"
+                     :key="sellerVitrina.id"
+                     :to="{ name: 'vitrina', params: { slug: sellerVitrina.slug } }"
                      class="mt-3 flex items-center gap-3 rounded-2xl border border-(--z-border) bg-(--z-card) p-3 active:bg-(--z-muted)"
                   >
-                     <VitrinaAvatar :vitrina="product.seller_vitrina" class="size-11 text-base" />
+                     <VitrinaAvatar :vitrina="sellerVitrina" class="size-11 text-base" />
                      <span class="min-w-0 grow">
                         <span class="block text-xs text-(--z-muted-text)">{{ $t("vitrina.sellerHas") }}</span>
                         <span class="flex items-center gap-1 text-sm font-semibold">
-                           <span class="truncate">{{ product.seller_vitrina.name }}</span>
-                           <VitrinaVerified v-if="product.seller_vitrina.is_verified" class="size-4" />
+                           <span class="truncate">{{ sellerVitrina.name }}</span>
+                           <VitrinaVerified v-if="sellerVitrina.is_verified" class="size-4" />
                         </span>
-                        <span v-if="product.seller_vitrina.items_count" class="block text-xs text-(--z-muted-text)">
-                           {{ $t("vitrina.itemsTotal", { n: product.seller_vitrina.items_count }, product.seller_vitrina.items_count) }}
+                        <span v-if="sellerVitrina.items_count" class="block text-xs text-(--z-muted-text)">
+                           {{ $t("vitrina.itemsTotal", { n: sellerVitrina.items_count }, sellerVitrina.items_count) }}
                         </span>
                      </span>
                      <ChevronRight class="size-4 shrink-0 text-(--z-muted-text)" />
@@ -178,7 +179,7 @@
                <section v-if="product.seller_products?.length" class="mt-3">
                   <SectionHeader
                      :title="$t('product.sellerOther', { name: product.user.name })"
-                     :to="product.seller_vitrina ? { name: 'vitrina', params: { slug: product.seller_vitrina.slug } } : undefined"
+                     :to="sellerVitrinaSlug ? { name: 'vitrina', params: { slug: sellerVitrinaSlug } } : undefined"
                      :count="product.seller_products_count ?? product.seller_products.length"
                   />
                   <!-- Kartalar soni oyna emas, ramka kengligiga qarab (kompyuterda ilova 500px ramkada) -->
@@ -363,6 +364,8 @@ const router = useRouter();
 const scrollContainer = ref<HTMLElement | null>(null);
 
 const { data: product, execute: executeProduct, isFirstLoading } = useFetchDecorator<IProduct>(ProductRepo.show);
+// "Hammasi" — e'lon bog'langan vitrina, bo'lmasa sotuvchining birinchi vitrinasi
+const sellerVitrinaSlug = computed(() => product.value?.vitrina?.slug ?? product.value?.seller_vitrinas?.[0]?.slug ?? null);
 
 // Kartadagi bilan bir xil: asosiy bo'lim belgisi (nomdan taxmin qilinmaydi)
 const categoryTheme = useCategoryTheme();

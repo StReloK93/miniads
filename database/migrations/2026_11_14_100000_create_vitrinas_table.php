@@ -14,11 +14,13 @@ return new class extends Migration
     {
         Schema::create('vitrinas', function (Blueprint $table) {
             $table->id();
-            // Bir foydalanuvchi — bitta vitrina
-            $table->foreignId('user_id')->unique()->constrained()->cascadeOnDelete();
+            // Bir foydalanuvchiga Vitrina::MAX_PER_USER tagacha
+            $table->foreignId('user_id')->index()->constrained()->cascadeOnDelete();
             $table->string('name');
             $table->string('slug')->unique(); // ulashish havolasi: startapp=v_<slug>
             $table->string('type', 20)->default('shop'); // shop | menu | portfolio | pricelist | realty
+            // Mahsulotlar ko'rinishi: grid | list; null — turidan
+            $table->string('layout', 10)->nullable();
             $table->text('description')->nullable();
             $table->string('logo')->nullable();
             $table->string('cover')->nullable();
@@ -36,10 +38,19 @@ return new class extends Migration
 
             $table->index(['status', 'district_id']);
         });
+
+        // Vitrina mahsulotidan chiqarilgan e'lon: kartada "… vitrinasidan" belgisi.
+        // Vitrina o'chsa e'lon qoladi, faqat bog'lanish uziladi
+        Schema::table('products', function (Blueprint $table) {
+            $table->foreignId('vitrina_id')->nullable()->after('user_id')->constrained()->nullOnDelete();
+        });
     }
 
     public function down(): void
     {
+        Schema::table('products', function (Blueprint $table) {
+            $table->dropConstrainedForeignId('vitrina_id');
+        });
         Schema::dropIfExists('vitrinas');
     }
 };

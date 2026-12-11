@@ -25,18 +25,10 @@ return new class extends Migration
             $table->unique(['user_id', 'chat_id']);
             $table->index(['chat_id', 'is_member']);
         });
-
-        Schema::table('users', function (Blueprint $table) {
-            // Oxirgi tekshiruv: eng eski tekshirilganlar birinchi navbatda qayta tekshiriladi
-            $table->timestamp('channels_checked_at')->nullable()->index();
-        });
     }
 
     public function down(): void
     {
-        Schema::table('users', function (Blueprint $table) {
-            $table->dropColumn('channels_checked_at');
-        });
         Schema::dropIfExists('channel_members');
     }
 };

@@ -16,6 +16,8 @@ return new class extends Migration {
             // Ro'yxat kartalari uchun kichik nusxa (App\Support\ProductThumbnail; eskilari: php artisan products:thumbnails)
             $table->string('thumb_src')->nullable();
             $table->foreignId('product_id')->constrained()->onDelete('cascade');
+            // Rasmlar tartibi: 0 — asosiy rasm (kartada, kanal postida birinchi chiqadi)
+            $table->unsignedTinyInteger('sort')->default(0);
             // Kartadagi ko'rinish (kesish): markaz foizda va kattalashtirish
             $table->string('crop_src')->nullable();
             $table->unsignedTinyInteger('crop_x')->default(50);

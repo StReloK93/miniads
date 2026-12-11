@@ -23,10 +23,13 @@ return new class extends Migration {
             $table->boolean('bot_can_message')->default(false);
             $table->boolean('notify_saved_searches')->default(true);
             $table->boolean('notify_expiry')->default(true);
+            $table->boolean('notify_price_drop')->default(true);
             // Yangi e'lon formasida avtomatik to'ldiriladigan raqam
             $table->string('phone', 32)->nullable();
             // Bot xabarlari shu tilda yuboriladi (ilova X-Locale sarlavhasidan yangilanadi)
             $table->string('language', 2)->default('uz');
+            // Kanallarga a'zolik oxirgi tekshiruvi: eng eski tekshirilganlar birinchi navbatda qayta tekshiriladi
+            $table->timestamp('channels_checked_at')->nullable()->index();
             $table->timestamps();
         });
 

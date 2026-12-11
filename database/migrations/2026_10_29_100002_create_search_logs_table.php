@@ -19,8 +19,11 @@ return new class extends Migration
             $table->string('query', 120);
             $table->unsignedInteger('results_count');
             $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
+            // Kim qidirdi: "u<id>" — ro'yxatdan o'tgan, aks holda ilova sessiyasi
+            $table->string('visitor', 48)->nullable();
             $table->timestamp('created_at')->useCurrent()->index();
             $table->index(['query', 'created_at']);
+            $table->index(['visitor', 'created_at']);
         });
     }
 

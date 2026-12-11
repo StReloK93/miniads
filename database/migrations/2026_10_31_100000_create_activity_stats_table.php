@@ -19,10 +19,24 @@ return new class extends Migration
 
             $table->index(['date', 'event']);
         });
+
+        // Telefon / Telegram bosgan odamlar: bir kishi bir nishonni necha marta bossa ham bitta qator
+        Schema::create('contact_clicks', function (Blueprint $table) {
+            $table->id();
+            // E'lon ID yoki vitrina uchun "v<id>"
+            $table->string('target', 16);
+            $table->string('type', 16); // phone | telegram
+            $table->string('visitor', 48);
+            $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
+            $table->timestamp('created_at')->index();
+
+            $table->unique(['target', 'type', 'visitor']);
+        });
     }
 
     public function down(): void
     {
+        Schema::dropIfExists('contact_clicks');
         Schema::dropIfExists('activity_stats');
     }
 };

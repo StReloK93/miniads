@@ -36,8 +36,12 @@ return new class extends Migration {
             $table->boolean('contract_price')->default(false); // Narxi
 
             $table->foreignId('price_type_id')->nullable()->constrained()->onDelete('cascade');
+            // Narx so'mda (price × valyuta kursi): saralash va narx filtri shu bo'yicha
+            $table->decimal('price_uzs', 20, 2)->nullable()->index();
 
-            $table->timestamp('expires_at')->useCurrent(); // E'lonning amal qilish muddati
+            // E'lonning amal qilish muddati; null — muddatsiz (is_permanent kategoriyalar)
+            $table->timestamp('expires_at')->nullable();
+            $table->timestamp('sold_at')->nullable()->index();
             // Qaysi muddat uchun eslatildi: e'lon uzaytirilsa expires_at o'zgaradi va yana eslatiladi
             $table->timestamp('expiry_reminded_for')->nullable();
             $table->timestamp('published_at')->useCurrent();

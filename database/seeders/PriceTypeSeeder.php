@@ -18,10 +18,12 @@ class PriceTypeSeeder extends Seeder
             'position' => 'right'
         ]);
 
-        PriceType::create([
+        // Boshlang'ich kurs: birinchi `currency:refresh`gacha dollar so'mdan arzon chiqib qolmasin
+        PriceType::forceCreate([
             'name' => 'USD',
             'type' => "$",
-            'position' => 'left'
+            'position' => 'left',
+            'rate' => 12101.96,
         ]);
     }
 }

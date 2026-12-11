@@ -15,6 +15,8 @@ return new class extends Migration {
             $table->string('name');
             $table->string('type');
             $table->enum('position', ['right', 'left'])->default('right');
+            // So'mga kurs (currency:refresh yangilaydi); UZS uchun 1
+            $table->decimal('rate', 16, 4)->default(1);
             $table->timestamps();
             // ru/en tarjimalari (App\Models\Concerns\HasTranslations)
             $table->json('translations')->nullable();

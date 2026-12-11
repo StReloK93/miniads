@@ -84,6 +84,8 @@ Route::middleware(['auth:sanctum', 'admin'])->group(function () {
         Route::get('search-stats', [App\Http\Controllers\AdminInsightsController::class, 'searchStats']);
         Route::get('saved-searches', [App\Http\Controllers\AdminInsightsController::class, 'savedSearches']);
         Route::get('process', [App\Http\Controllers\AdminInsightsController::class, 'process']);
+        // Kategoriyalar: qayerga kirishadi, odamlar va AI nima qo'yyapti (?scope=active|7|30|all)
+        Route::get('category-stats', App\Http\Controllers\AdminCategoryStatsController::class);
         Route::get('audience', [App\Http\Controllers\AdminInsightsController::class, 'audience']);
         Route::get('activity', 'activity');
         Route::get('moderation', 'moderationSettings');

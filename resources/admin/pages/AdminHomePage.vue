@@ -196,7 +196,10 @@
 
             <!-- Kategoriyalar -->
             <section v-if="data.categories.length" class="adm-card">
-               <header class="adm-card-head"><h2>Qaysi bo'limlarga</h2></header>
+               <header class="adm-card-head">
+                  <h2>Qaysi bo'limlarga</h2>
+                  <RouterLink class="adm-link" :to="{ name: 'admin-category-stats' }">Batafsil</RouterLink>
+               </header>
                <ul class="adm-ranks">
                   <li v-for="category in data.categories" :key="category.id">
                      <RouterLink :to="{ name: 'admin-products', query: { date: data.date, category_id: category.id } }" class="adm-rank">

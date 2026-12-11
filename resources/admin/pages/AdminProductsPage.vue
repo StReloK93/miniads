@@ -55,7 +55,7 @@
                   :options="[
                      { label: 'Barcha manbalar', value: 'all' },
                      { label: 'Odamlar', value: 'user' },
-                     { label: 'Bot', value: 'bot' },
+                     { label: 'AI (kanallardan)', value: 'bot' },
                   ]"
                   @change="load(1)"
                />
@@ -499,7 +499,8 @@ const counts = ref<Partial<Record<Status | "duplicates", number>>>({});
 const searchInput = ref(typeof route.query.search === "string" ? route.query.search : "");
 const searchValue = ref(searchInput.value);
 const status = ref<Status>((route.query.status as Status) || "all");
-const isBot = ref("all");
+// Kategoriyalar tahlilidan: ?is_bot=user|bot — faqat odamlar yoki AI e'lonlari
+const isBot = ref(["user", "bot"].includes(String(route.query.is_bot)) ? String(route.query.is_bot) : "all");
 const duplicates = ref(route.query.duplicates === "1");
 const sort = ref("new");
 // "" — hammasi; hudud uchun "none" — butun viloyat (hudud tanlanmagan e'lonlar)

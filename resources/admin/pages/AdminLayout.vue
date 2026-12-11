@@ -128,6 +128,7 @@ import {
    ArrowLeft,
    Bot,
    CalendarDays,
+   ChartBar,
    ChevronRight,
    FileText,
    LayoutGrid,
@@ -148,6 +149,10 @@ import {
 
 type NavLink = { name: string; label: string; short?: string; hint: string; icon: any };
 
+/**
+ * Bo'limlar ma'nosi bo'yicha: har kungi ish → tahlil (savollar) → kanal va bot → sozlamalar.
+ * Telefondagi pastki panel — eng ko'p ishlatiladiganlari (dock), qolgani "Ko'proq" menyusida.
+ */
 const groups: { title: string; links: NavLink[] }[] = [
    {
       title: "Har kuni",
@@ -155,37 +160,44 @@ const groups: { title: string; links: NavLink[] }[] = [
          { name: "admin-home", label: "Bugun", hint: "Kun bo'yicha hisobot: istalgan sanani tanlang", icon: CalendarDays },
          { name: "admin-products", label: "E'lonlar", hint: "Qidirish, tahrirlash, to'xtatish, shikoyatlar", icon: FileText },
          { name: "admin-users", label: "Foydalanuvchilar", short: "Odamlar", hint: "Kanal/bot a'zoligi, bloklash, xabar yozish", icon: Users },
-         { name: "admin-channel-post", label: "Post yuborish", short: "Post", hint: "Kanalga va bot obunachilariga xabar", icon: Send },
+         { name: "admin-vitrinas", label: "Vitrinalar", hint: "Biznes sahifalarni tasdiqlash", icon: Store },
       ],
    },
    {
       title: "Tahlil",
       links: [
-         { name: "admin-process", label: "Jarayon", hint: "Voronka, qaysi soatda kirishadi, sodiq foydalanuvchilar", icon: Waypoints },
-         { name: "admin-activity", label: "Faollik", hint: "Kim nima ko'rdi, qayerdan keldi", icon: Activity },
+         {
+            name: "admin-category-stats",
+            label: "Kategoriyalar tahlili",
+            hint: "Qayerga ko'p kirishadi, odamlar va AI qayerga e'lon qo'yyapti",
+            icon: ChartBar,
+         },
          { name: "admin-search-stats", label: "Qidiruvlar", hint: "Kim nimani qidirdi, nima topilmadi, kuzatuvlar", icon: SearchCheck },
+         { name: "admin-activity", label: "Faollik", hint: "Kim nima ko'rdi, qayerdan keldi, e'lon qo'ya olmaganlar", icon: Activity },
+         { name: "admin-process", label: "Jarayon", hint: "Voronka, qaysi soatda kirishadi, sodiq odamlar", icon: Waypoints },
       ],
    },
    {
-      title: "Boshqaruv",
+      title: "Kanal va bot",
       links: [
-         { name: "admin-moderation", label: "Moderatsiya", hint: "Taqiqlangan so'zlar", icon: ShieldAlert },
-         { name: "admin-vitrinas", label: "Vitrinalar", hint: "Biznes sahifalarni tasdiqlash", icon: Store },
+         { name: "admin-channel-post", label: "Post yuborish", short: "Post", hint: "Kanalga va bot obunachilariga xabar", icon: Send },
          { name: "admin-bot", label: "Avto-e'lonlar", hint: "Kanallardan e'lon olib kelish (AI)", icon: Bot },
       ],
    },
    {
-      title: "Katalog",
+      title: "Sozlamalar",
       links: [
          { name: "admin-categories", label: "Kategoriyalar", hint: "Bo'limlar va ichki bo'limlar", icon: Workflow },
          { name: "admin-parameters", label: "Parametrlar", hint: "E'lon formasidagi maydonlar", icon: SlidersHorizontal },
          { name: "admin-districts", label: "Shaharlar", hint: "Hududlar ro'yxati", icon: MapPin },
          { name: "admin-price-types", label: "Narx turlari", hint: "so'm, $, kelishiladi…", icon: Tags },
+         { name: "admin-moderation", label: "Moderatsiya", hint: "Taqiqlangan so'zlar", icon: ShieldAlert },
       ],
    },
 ];
 const allLinks = groups.flatMap((group) => group.links);
-const dock = groups[0].links.map((link) => ({ ...link, short: link.short ?? link.label }));
+const DOCK = ["admin-home", "admin-products", "admin-users", "admin-channel-post"];
+const dock = DOCK.map((name) => allLinks.find((link) => link.name === name)!).map((link) => ({ ...link, short: link.short ?? link.label }));
 
 const route = useRoute();
 const router = useRouter();

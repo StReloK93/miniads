@@ -75,6 +75,26 @@ export type SavedSearchStats = {
    }[];
 };
 
+/** Kategoriyalar: kirishlar (e'lon ko'rishi, bo'lim ochilishi) va e'lonlar (odamlar / AI) */
+export type CategoryStatsScope = "active" | "7" | "30" | "all";
+export type CategoryStatRow = {
+   id: number;
+   name: string;
+   parent_id: number | null;
+   deleted: boolean;
+   views: number;
+   opens: number;
+   people: number;
+   ai: number;
+};
+export type CategoryStats = {
+   scope: CategoryStatsScope;
+   visits_since: string | null;
+   generated_at: string;
+   totals: { views: number; opens: number; people: number; ai: number };
+   categories: CategoryStatRow[];
+};
+
 /** Jarayon voronkasi (noyob odamlar) va hafta kuni × soat */
 export type ProcessStats = {
    days: number;
@@ -170,6 +190,9 @@ export default {
    },
    audience() {
       return api.get<AudienceStats>("admin/audience");
+   },
+   categoryStats(scope: CategoryStatsScope) {
+      return api.get<CategoryStats>("admin/category-stats", { params: { scope } });
    },
    activity(params: { date?: string; days?: number }) {
       return api.get("admin/activity", { params });

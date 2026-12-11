@@ -37,6 +37,11 @@ export const routes: RouteRecordRaw[] = [
             name: "admin-activity",
          },
          {
+            path: "category-stats",
+            component: () => import("@admin/pages/AdminCategoryStatsPage.vue"),
+            name: "admin-category-stats",
+         },
+         {
             path: "process",
             component: () => import("@admin/pages/AdminProcessPage.vue"),
             name: "admin-process",

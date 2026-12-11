@@ -116,7 +116,7 @@
             <section class="admin-chart-card">
                <div class="admin-card-header">
                   <h2 class="admin-card-title">Kategoriyalar</h2>
-                  <span class="admin-card-subtitle">eng ko'p ochilgan</span>
+                  <RouterLink class="adm-link" :to="{ name: 'admin-category-stats' }">Batafsil: odamlar va AI</RouterLink>
                </div>
                <AdminRankList :rows="rows(stats.categories)" empty="Hali kategoriya ochilmagan." color="#0ea5e9" />
             </section>

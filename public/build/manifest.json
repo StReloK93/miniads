@@ -21,12 +21,12 @@
       "_ui-glO9Zfez.js"
     ]
   },
-  "_AdminMessageDialog.vue_vue_type_script_setup_true_lang-BFAjbKgS.js": {
-    "file": "assets/AdminMessageDialog.vue_vue_type_script_setup_true_lang-BFAjbKgS.js",
+  "_AdminMessageDialog.vue_vue_type_script_setup_true_lang-CoZM_CSe.js": {
+    "file": "assets/AdminMessageDialog.vue_vue_type_script_setup_true_lang-CoZM_CSe.js",
     "name": "AdminMessageDialog.vue_vue_type_script_setup_true_lang",
     "imports": [
       "_ui-glO9Zfez.js",
-      "_AdminRepo-D-kMZTXG.js",
+      "_AdminRepo-Db9EwjgU.js",
       "_BaseButton.vue_vue_type_script_setup_true_lang-BQOrizUW.js",
       "_BaseModal.vue_vue_type_script_setup_true_lang-BP2zA9Tq.js",
       "_formatters-CHclS4_Z.js",
@@ -55,15 +55,15 @@
       "_ui-glO9Zfez.js"
     ]
   },
-  "_AdminRepo-D-kMZTXG.js": {
-    "file": "assets/AdminRepo-D-kMZTXG.js",
+  "_AdminRepo-Db9EwjgU.js": {
+    "file": "assets/AdminRepo-Db9EwjgU.js",
     "name": "AdminRepo",
     "imports": [
       "_ui-glO9Zfez.js"
     ]
   },
-  "_AdminSheet.vue_vue_type_script_setup_true_lang-Co6df6Fo.js": {
-    "file": "assets/AdminSheet.vue_vue_type_script_setup_true_lang-Co6df6Fo.js",
+  "_AdminSheet.vue_vue_type_script_setup_true_lang-DGee23Ub.js": {
+    "file": "assets/AdminSheet.vue_vue_type_script_setup_true_lang-DGee23Ub.js",
     "name": "AdminSheet.vue_vue_type_script_setup_true_lang",
     "imports": [
       "_ui-glO9Zfez.js",
@@ -78,12 +78,12 @@
       "_ui-glO9Zfez.js"
     ]
   },
-  "_AdminUserJourney-BoyrsT2t.js": {
-    "file": "assets/AdminUserJourney-BoyrsT2t.js",
+  "_AdminUserJourney-BwLqoz4W.js": {
+    "file": "assets/AdminUserJourney-BwLqoz4W.js",
     "name": "AdminUserJourney",
     "imports": [
       "_BaseDrawer.vue_vue_type_script_setup_true_lang-Cer2oILu.js",
-      "_AdminRepo-D-kMZTXG.js",
+      "_AdminRepo-Db9EwjgU.js",
       "_ui-glO9Zfez.js"
     ],
     "css": [
@@ -859,11 +859,11 @@
       "_clientErrors-DTOeU3Ji.js"
     ]
   },
-  "_useDateSelection-DLC-9p25.js": {
-    "file": "assets/useDateSelection-DLC-9p25.js",
+  "_useDateSelection-Bd1BrRbC.js": {
+    "file": "assets/useDateSelection-Bd1BrRbC.js",
     "name": "useDateSelection",
     "imports": [
-      "_AdminSheet.vue_vue_type_script_setup_true_lang-Co6df6Fo.js",
+      "_AdminSheet.vue_vue_type_script_setup_true_lang-DGee23Ub.js",
       "_dates-BdiAx6pV.js",
       "_chevron-left-CiisM-X-.js",
       "resources/admin/adminApp.ts",
@@ -974,7 +974,7 @@
     ]
   },
   "resources/admin/adminApp.ts": {
-    "file": "assets/adminApp-Bf-ma7f2.js",
+    "file": "assets/adminApp-DGcXZQ4e.js",
     "name": "adminApp",
     "src": "resources/admin/adminApp.ts",
     "isEntry": true,
@@ -997,6 +997,7 @@
       "resources/admin/pages/AdminUsersPage.vue",
       "resources/admin/pages/AdminVitrinasPage.vue",
       "resources/admin/pages/AdminActivityPage.vue",
+      "resources/admin/pages/AdminCategoryStatsPage.vue",
       "resources/admin/pages/AdminProcessPage.vue",
       "resources/admin/pages/AdminSearchStatsPage.vue",
       "resources/admin/pages/AdminModerationPage.vue",
@@ -1011,19 +1012,19 @@
     ]
   },
   "resources/admin/pages/AdminActivityPage.vue": {
-    "file": "assets/AdminActivityPage-CjKdZaVF.js",
+    "file": "assets/AdminActivityPage-ChPBkv3R.js",
     "name": "AdminActivityPage",
     "src": "resources/admin/pages/AdminActivityPage.vue",
     "isDynamicEntry": true,
     "imports": [
-      "_useDateSelection-DLC-9p25.js",
+      "_useDateSelection-Bd1BrRbC.js",
       "_dates-BdiAx6pV.js",
-      "_AdminRepo-D-kMZTXG.js",
+      "_AdminRepo-Db9EwjgU.js",
       "_AdminTabs.vue_vue_type_script_setup_true_lang-CjTNG86f.js",
       "_AdminRankList.vue_vue_type_script_setup_true_lang-1avLauFI.js",
-      "_AdminUserJourney-BoyrsT2t.js",
+      "_AdminUserJourney-BwLqoz4W.js",
       "_ui-glO9Zfez.js",
-      "_AdminSheet.vue_vue_type_script_setup_true_lang-Co6df6Fo.js",
+      "_AdminSheet.vue_vue_type_script_setup_true_lang-DGee23Ub.js",
       "resources/admin/adminApp.ts",
       "_ThemeSwitcher.vue_vue_type_script_setup_true_lang-CkyjhSva.js",
       "_send-BxOLd1o1.js",
@@ -1087,7 +1088,7 @@
     ]
   },
   "resources/admin/pages/AdminCategoriesPage.vue": {
-    "file": "assets/AdminCategoriesPage-Pre7SC6P.js",
+    "file": "assets/AdminCategoriesPage-BwNDAnea.js",
     "name": "AdminCategoriesPage",
     "src": "resources/admin/pages/AdminCategoriesPage.vue",
     "isDynamicEntry": true,
@@ -1123,8 +1124,21 @@
       "assets/AdminCategoriesPage-CS0g3y6u.css"
     ]
   },
+  "resources/admin/pages/AdminCategoryStatsPage.vue": {
+    "file": "assets/AdminCategoryStatsPage-BUy90N2E.js",
+    "name": "AdminCategoryStatsPage",
+    "src": "resources/admin/pages/AdminCategoryStatsPage.vue",
+    "isDynamicEntry": true,
+    "imports": [
+      "_ui-glO9Zfez.js",
+      "_AdminRepo-Db9EwjgU.js"
+    ],
+    "css": [
+      "assets/AdminCategoryStatsPage-D6aBOSNX.css"
+    ]
+  },
   "resources/admin/pages/AdminChannelPostPage.vue": {
-    "file": "assets/AdminChannelPostPage-Df-s-Bdn.js",
+    "file": "assets/AdminChannelPostPage-DFIQAGhz.js",
     "name": "AdminChannelPostPage",
     "src": "resources/admin/pages/AdminChannelPostPage.vue",
     "isDynamicEntry": true,
@@ -1132,7 +1146,7 @@
       "_ui-glO9Zfez.js",
       "_BaseButton.vue_vue_type_script_setup_true_lang-BQOrizUW.js",
       "_BaseModal.vue_vue_type_script_setup_true_lang-BP2zA9Tq.js",
-      "_AdminRepo-D-kMZTXG.js",
+      "_AdminRepo-Db9EwjgU.js",
       "_formatters-CHclS4_Z.js",
       "_eye-off-Dv3N8xWK.js",
       "_image-plus-wu0gQhWC.js",
@@ -1154,14 +1168,14 @@
     ]
   },
   "resources/admin/pages/AdminHomePage.vue": {
-    "file": "assets/AdminHomePage-hGqCPBAx.js",
+    "file": "assets/AdminHomePage-Bingp1R6.js",
     "name": "AdminHomePage",
     "src": "resources/admin/pages/AdminHomePage.vue",
     "isDynamicEntry": true,
     "imports": [
       "_ui-glO9Zfez.js",
-      "_useDateSelection-DLC-9p25.js",
-      "_AdminRepo-D-kMZTXG.js",
+      "_useDateSelection-Bd1BrRbC.js",
+      "_AdminRepo-Db9EwjgU.js",
       "_dates-BdiAx6pV.js",
       "_flag-C_AM2Zg6.js",
       "_chevron-right-DRAaBE-V.js",
@@ -1170,7 +1184,7 @@
       "_search-Cs0rpZOt.js",
       "resources/admin/adminApp.ts",
       "_eye-Dnbsfh9D.js",
-      "_AdminSheet.vue_vue_type_script_setup_true_lang-Co6df6Fo.js",
+      "_AdminSheet.vue_vue_type_script_setup_true_lang-DGee23Ub.js",
       "_x-CaDmIUvL.js",
       "_chevron-left-CiisM-X-.js",
       "_chevron-down-CRSdRCi6.js",
@@ -1183,13 +1197,13 @@
     ]
   },
   "resources/admin/pages/AdminModerationPage.vue": {
-    "file": "assets/AdminModerationPage-BAejG_DX.js",
+    "file": "assets/AdminModerationPage-TImlZZjv.js",
     "name": "AdminModerationPage",
     "src": "resources/admin/pages/AdminModerationPage.vue",
     "isDynamicEntry": true,
     "imports": [
       "_ui-glO9Zfez.js",
-      "_AdminRepo-D-kMZTXG.js",
+      "_AdminRepo-Db9EwjgU.js",
       "_BaseButton.vue_vue_type_script_setup_true_lang-BQOrizUW.js",
       "_flag-C_AM2Zg6.js",
       "_save-ByR_CW7k.js"
@@ -1231,7 +1245,7 @@
     ]
   },
   "resources/admin/pages/AdminProcessPage.vue": {
-    "file": "assets/AdminProcessPage-CPR2YqeB.js",
+    "file": "assets/AdminProcessPage-DDQ3zIPG.js",
     "name": "AdminProcessPage",
     "src": "resources/admin/pages/AdminProcessPage.vue",
     "isDynamicEntry": true,
@@ -1240,8 +1254,8 @@
       "_AdminRankList.vue_vue_type_script_setup_true_lang-1avLauFI.js",
       "_ui-glO9Zfez.js",
       "_AdminColumnChart--0Pu9lB5.js",
-      "_AdminUserJourney-BoyrsT2t.js",
-      "_AdminRepo-D-kMZTXG.js",
+      "_AdminUserJourney-BwLqoz4W.js",
+      "_AdminRepo-Db9EwjgU.js",
       "_dates-BdiAx6pV.js",
       "_formatters-CHclS4_Z.js",
       "_BaseDrawer.vue_vue_type_script_setup_true_lang-Cer2oILu.js",
@@ -1253,20 +1267,20 @@
     ]
   },
   "resources/admin/pages/AdminProductsPage.vue": {
-    "file": "assets/AdminProductsPage-CzCkdY6-.js",
+    "file": "assets/AdminProductsPage-BR58TxlW.js",
     "name": "AdminProductsPage",
     "src": "resources/admin/pages/AdminProductsPage.vue",
     "isDynamicEntry": true,
     "imports": [
       "_ui-glO9Zfez.js",
       "_dates-BdiAx6pV.js",
-      "_AdminRepo-D-kMZTXG.js",
+      "_AdminRepo-Db9EwjgU.js",
       "_BaseButton.vue_vue_type_script_setup_true_lang-BQOrizUW.js",
       "_BaseModal.vue_vue_type_script_setup_true_lang-BP2zA9Tq.js",
       "_FieldSelect.vue_vue_type_script_setup_true_lang-DnUU1Q_4.js",
-      "_AdminMessageDialog.vue_vue_type_script_setup_true_lang-BFAjbKgS.js",
+      "_AdminMessageDialog.vue_vue_type_script_setup_true_lang-CoZM_CSe.js",
       "_AdminProductEditDrawer.vue_vue_type_script_setup_true_lang-BkSE4Ty6.js",
-      "_AdminSheet.vue_vue_type_script_setup_true_lang-Co6df6Fo.js",
+      "_AdminSheet.vue_vue_type_script_setup_true_lang-DGee23Ub.js",
       "_clientErrors-DTOeU3Ji.js",
       "_formatters-CHclS4_Z.js",
       "_triangle-alert-BeZdpQCT.js",
@@ -1313,13 +1327,13 @@
     ]
   },
   "resources/admin/pages/AdminReferencePage.vue": {
-    "file": "assets/AdminReferencePage-yKhBC3RV.js",
+    "file": "assets/AdminReferencePage-DttUY6d_.js",
     "name": "AdminReferencePage",
     "src": "resources/admin/pages/AdminReferencePage.vue",
     "isDynamicEntry": true,
     "imports": [
       "_ui-glO9Zfez.js",
-      "_AdminRepo-D-kMZTXG.js",
+      "_AdminRepo-Db9EwjgU.js",
       "_BaseButton.vue_vue_type_script_setup_true_lang-BQOrizUW.js",
       "_BaseDrawer.vue_vue_type_script_setup_true_lang-Cer2oILu.js",
       "_BaseModal.vue_vue_type_script_setup_true_lang-BP2zA9Tq.js",
@@ -1336,22 +1350,22 @@
     ]
   },
   "resources/admin/pages/AdminSearchStatsPage.vue": {
-    "file": "assets/AdminSearchStatsPage-khhqs3n0.js",
+    "file": "assets/AdminSearchStatsPage-BRviXzzX.js",
     "name": "AdminSearchStatsPage",
     "src": "resources/admin/pages/AdminSearchStatsPage.vue",
     "isDynamicEntry": true,
     "imports": [
-      "_useDateSelection-DLC-9p25.js",
+      "_useDateSelection-Bd1BrRbC.js",
       "_AdminColumnChart--0Pu9lB5.js",
       "_AdminTabs.vue_vue_type_script_setup_true_lang-CjTNG86f.js",
       "_AdminRankList.vue_vue_type_script_setup_true_lang-1avLauFI.js",
-      "_AdminUserJourney-BoyrsT2t.js",
+      "_AdminUserJourney-BwLqoz4W.js",
       "_dates-BdiAx6pV.js",
-      "_AdminRepo-D-kMZTXG.js",
+      "_AdminRepo-Db9EwjgU.js",
       "_formatters-CHclS4_Z.js",
       "_chevron-down-CRSdRCi6.js",
       "_ui-glO9Zfez.js",
-      "_AdminSheet.vue_vue_type_script_setup_true_lang-Co6df6Fo.js",
+      "_AdminSheet.vue_vue_type_script_setup_true_lang-DGee23Ub.js",
       "resources/admin/adminApp.ts",
       "_ThemeSwitcher.vue_vue_type_script_setup_true_lang-CkyjhSva.js",
       "_send-BxOLd1o1.js",
@@ -1371,16 +1385,16 @@
     ]
   },
   "resources/admin/pages/AdminUsersPage.vue": {
-    "file": "assets/AdminUsersPage-x0ciEae4.js",
+    "file": "assets/AdminUsersPage-D2T_vQtW.js",
     "name": "AdminUsersPage",
     "src": "resources/admin/pages/AdminUsersPage.vue",
     "isDynamicEntry": true,
     "imports": [
       "_ui-glO9Zfez.js",
-      "_AdminMessageDialog.vue_vue_type_script_setup_true_lang-BFAjbKgS.js",
-      "_AdminUserJourney-BoyrsT2t.js",
-      "_AdminSheet.vue_vue_type_script_setup_true_lang-Co6df6Fo.js",
-      "_AdminRepo-D-kMZTXG.js",
+      "_AdminMessageDialog.vue_vue_type_script_setup_true_lang-CoZM_CSe.js",
+      "_AdminUserJourney-BwLqoz4W.js",
+      "_AdminSheet.vue_vue_type_script_setup_true_lang-DGee23Ub.js",
+      "_AdminRepo-Db9EwjgU.js",
       "_dates-BdiAx6pV.js",
       "_BaseButton.vue_vue_type_script_setup_true_lang-BQOrizUW.js",
       "_BaseModal.vue_vue_type_script_setup_true_lang-BP2zA9Tq.js",
@@ -1409,14 +1423,14 @@
     ]
   },
   "resources/admin/pages/AdminVitrinasPage.vue": {
-    "file": "assets/AdminVitrinasPage-DsEB49x2.js",
+    "file": "assets/AdminVitrinasPage-BktpB1ai.js",
     "name": "AdminVitrinasPage",
     "src": "resources/admin/pages/AdminVitrinasPage.vue",
     "isDynamicEntry": true,
     "imports": [
       "_ui-glO9Zfez.js",
-      "_AdminRepo-D-kMZTXG.js",
-      "_AdminSheet.vue_vue_type_script_setup_true_lang-Co6df6Fo.js",
+      "_AdminRepo-Db9EwjgU.js",
+      "_AdminSheet.vue_vue_type_script_setup_true_lang-DGee23Ub.js",
       "_BaseButton.vue_vue_type_script_setup_true_lang-BQOrizUW.js",
       "_BaseModal.vue_vue_type_script_setup_true_lang-BP2zA9Tq.js",
       "_formatters-CHclS4_Z.js",

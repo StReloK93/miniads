@@ -1,0 +1,1 @@
+import{a}from"./ui-DKc5T8aI.js";const r={state(){return a.get("admin/system")},backup(){return a.post("admin/system/backup")},instagram(){return a.get("admin/instagram")},saveInstagram(t){return a.post("admin/instagram",t)}};export{r as S};

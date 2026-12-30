@@ -1,0 +1,1 @@
+import{G as t}from"./ui-DKc5T8aI.js";const r=1800*1e3,i=7,e=t(null);function o(){function n(){return e.value&&Date.now()-e.value.at>r&&(e.value=null),e.value}return{current:()=>n()?.response??null,images:()=>n()?.images??[],vitrinaId:()=>n()?.vitrinaId??null,set:(l,a=[],u=null)=>e.value={response:l,images:a,vitrinaId:u,at:Date.now()},clear:()=>e.value=null}}export{i as A,o as u};

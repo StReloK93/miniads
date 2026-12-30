@@ -1,0 +1,1 @@
+import{_ as n,z as e,j as a,F as t,m as r,k as o}from"./ui-DKc5T8aI.js";const c={},l={class:"adm-skeleton",role:"status","aria-label":"Yuklanmoqda"};function _(d,m){return e(),a("div",l,[(e(),a(t,null,r(8,s=>o("span",{key:s})),64))])}const k=n(c,[["render",_]]);export{k as A};

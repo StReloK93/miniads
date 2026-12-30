@@ -4,8 +4,8 @@ namespace App\Console\Commands;
 
 use App\Services\DatabaseBackup;
 use App\Services\ErrorAlert;
+use App\Support\FileSize;
 use Illuminate\Console\Command;
-use Illuminate\Support\Number;
 
 class BackupDatabase extends Command
 {
@@ -27,7 +27,7 @@ class BackupDatabase extends Command
             return self::FAILURE;
         }
 
-        $this->info("Nusxa tayyor: {$result['file']} (" . Number::fileSize($result['size'], 1) . ", {$result['tables']} jadval, {$result['rows']} qator)");
+        $this->info("Nusxa tayyor: {$result['file']} (" . FileSize::human($result['size'], 1) . ", {$result['tables']} jadval, {$result['rows']} qator)");
 
         return self::SUCCESS;
     }

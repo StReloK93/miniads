@@ -9,6 +9,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 uses(RefreshDatabase::class);
@@ -49,6 +50,14 @@ test('the backup can be restored and holds the same data', function () {
         ->and($restored->query('SELECT name FROM users')->fetchColumn())->toBe('Admin')
         // Navbat vaqtinchalik: jadvali bor, qatorlari yo'q
         ->and((int) $restored->query('SELECT COUNT(*) FROM jobs')->fetchColumn())->toBe(0);
+});
+
+test('one failing check does not take down the status page or the home page', function () {
+    Schema::drop('jobs');
+
+    expect(systemCheck($this, 'queue'))->toMatchArray(['status' => 'warning', 'value' => "Tekshirib bo'lmadi"])
+        ->and(systemCheck($this, 'disk')['value'])->toContain('GB');
+    $this->actingAs($this->admin)->getJson('/api/admin/day')->assertOk()->assertJsonStructure(['metrics', 'attention' => ['system']]);
 });
 
 test('a cut-off file is not taken for a finished backup', function () {

@@ -7,9 +7,9 @@ use App\Models\InstagramStory;
 use App\Services\Bot\AdAiParserService;
 use App\Services\Instagram\InstagramClient;
 use App\Services\Instagram\InstagramSettings;
+use App\Support\FileSize;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Number;
 use Illuminate\Support\Str;
 
 /**
@@ -47,14 +47,26 @@ class SystemStatus
     public function checks(): array
     {
         return [
-            $this->scheduler(),
-            $this->queue(),
-            $this->failedJobsCheck(),
-            $this->import(),
-            $this->instagramStories(),
-            $this->backup(),
-            $this->disk(),
+            $this->attempt('scheduler', 'Avtomatik ishlar', $this->scheduler(...)),
+            $this->attempt('queue', 'Navbat', $this->queue(...)),
+            $this->attempt('failed_jobs', 'Bajarilmagan ishlar', $this->failedJobsCheck(...)),
+            $this->attempt('import', 'AI import', $this->import(...)),
+            $this->attempt('instagram', 'Instagram', $this->instagramStories(...)),
+            $this->attempt('backup', 'Baza nusxasi', $this->backup(...)),
+            $this->attempt('disk', "Diskda bo'sh joy", $this->disk(...)),
         ];
+    }
+
+    /** Bitta tekshiruvning o'zi xato bersa, qolganlari va bosh sahifa ochilaveradi; xato logga va admin chatiga boradi */
+    private function attempt(string $key, string $label, \Closure $check): array
+    {
+        try {
+            return $check();
+        } catch (\Throwable $e) {
+            report($e);
+
+            return $this->check($key, $label, self::WARNING, "Tekshirib bo'lmadi", "Sababi serverdagi storage/logs/laravel.log faylida.");
+        }
     }
 
     /** Darhol qarash kerak bo'lganlari nomi (bosh sahifa uchun) */
@@ -114,7 +126,7 @@ class SystemStatus
             'queue',
             'Navbat',
             $stuck ? self::WARNING : self::OK,
-            $count ? Number::format($count) . ' ta ish kutmoqda' : "Bo'sh",
+            $count ? number_format($count, 0, '.', ' ') . ' ta ish kutmoqda' : "Bo'sh",
             $stuck ? "Eng eskisi {$this->clock(Carbon::createFromTimestamp($oldest, config('app.timezone')))} dan beri kutyapti: e'lon va postlar kanalga kech chiqadi." : null,
         );
     }
@@ -186,7 +198,7 @@ class SystemStatus
         }
 
         $created = $last['created_at'];
-        $value = "{$this->clock($created)}, " . Number::fileSize($last['size'], 1);
+        $value = "{$this->clock($created)}, " . FileSize::human($last['size'], 1);
 
         return match (true) {
             $created->lt(now()->subHours(self::BACKUP_LOST_HOURS)) => $this->check('backup', $label, self::DANGER, $value, $error ?? 'Uch kundan beri yangi nusxa olinmagan.'),
@@ -214,7 +226,7 @@ class SystemStatus
             'disk',
             "Diskda bo'sh joy",
             $status,
-            Number::fileSize($free) . ' / ' . Number::fileSize($total),
+            FileSize::human($free) . ' / ' . FileSize::human($total),
             $status === self::OK ? null : "Joy tugasa rasm yuklanmaydi va baza ishlamay qoladi.",
         );
     }

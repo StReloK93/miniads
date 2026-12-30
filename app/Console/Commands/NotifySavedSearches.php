@@ -11,7 +11,8 @@ use Illuminate\Http\Request;
 
 /**
  * Kuzatuvlar: oxirgi tekshiruvdan keyin chiqqan mos e'lonlar haqida bitta xabar (3 tasi tugma bilan).
- * Har 15 daqiqada ishlaydi — bitta kuzatuv bo'yicha xabar ham ko'pi bilan shu tezlikda keladi.
+ * Har 15 daqiqada ishlaydi — bitta kuzatuv bo'yicha xabar ham ko'pi bilan shu tezlikda keladi
+ * (so'zsiz, bo'lim bo'yicha kuzatuvda — SavedSearch::CATEGORY_INTERVAL_HOURS soatda bir marta).
  */
 class NotifySavedSearches extends Command
 {
@@ -31,6 +32,11 @@ class NotifySavedSearches extends Command
             ->with('user')
             ->where('is_paused', false)
             ->where('last_product_id', '<', $maxId)
+            // Oraliq tugaguncha tegilmaydi: shu orada chiqqan e'lonlar to'planib, bitta xabarda boradi
+            ->where(fn ($query) => $query
+                ->where('query', '!=', '')
+                ->orWhereNull('last_notified_at')
+                ->orWhere('last_notified_at', '<=', now()->subHours(SavedSearch::CATEGORY_INTERVAL_HOURS)))
             ->whereHas('user', fn ($query) => $query
                 ->where('notify_saved_searches', true)
                 ->where('bot_can_message', true)

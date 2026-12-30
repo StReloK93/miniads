@@ -1,239 +1,118 @@
 <template>
-   <section class="admin-page">
-      <header class="admin-page-heading">
-         <div>
-            <h1>Vitrinalar</h1>
-            <p class="admin-muted">Biznes sahifalari: tasdiqlanmaguncha ilovada ko'rinmaydi.</p>
-         </div>
-      </header>
+   <AdminPage :error="openItem ? '' : error" :retry="load" :notice="notice">
+      <AdminTabs :model-value="filters.status" :tabs="statusTabs" @update:model-value="(status) => set({ status })" />
 
-      <!-- Holat izohi + filtr: kartani bosish — shu holatdagilar; qayta bosish — hammasi -->
-      <div class="adm-vstatus">
-         <button
-            v-for="option in statuses"
-            :key="option.value"
-            type="button"
-            class="adm-vstatus-card"
-            :class="[`is-${option.value}`, { 'is-active': status === option.value }]"
-            :aria-pressed="status === option.value"
-            @click="status = status === option.value ? '' : option.value"
-         >
-            <span class="adm-vstatus-icon"><component :is="option.icon" class="size-4" aria-hidden="true" /></span>
-            <strong>{{ statusCounts[option.value] ?? 0 }}</strong>
-            <span>{{ option.label }}</span>
-            <small>{{ option.hint }}</small>
-         </button>
-      </div>
+      <section class="adm-section">
+         <header class="adm-list-head">
+            <span>{{ visible.length }} ta vitrina</span>
+            <FieldSelect
+               class="max-w-44"
+               size="sm"
+               :model-value="filters.type"
+               :options="TYPE_OPTIONS"
+               placeholder="Barcha turlar"
+               @update:model-value="(type: string) => set({ type })"
+            />
+         </header>
 
-      <section class="admin-table-panel">
-         <!-- Turlar bo'yicha filtr -->
-         <nav class="admin-filter-chips" aria-label="Vitrina turi">
-            <button type="button" class="admin-filter-chip" :class="{ 'is-active': type === '' }" @click="type = ''">
-               Hammasi <span>{{ byStatus.length }}</span>
-            </button>
-            <button
-               v-for="option in typeOptions"
-               :key="option.value"
-               type="button"
-               class="admin-filter-chip"
-               :class="{ 'is-active': type === option.value }"
-               @click="type = type === option.value ? '' : option.value"
-            >
-               <component :is="option.icon" class="size-3.5" aria-hidden="true" />
-               {{ option.label }} <span>{{ typeCounts[option.value] ?? 0 }}</span>
-            </button>
-         </nav>
-
-         <p v-if="error" class="admin-alert admin-alert-error m-3">{{ error }}</p>
-         <div v-if="loading" class="admin-loading">Yuklanmoqda…</div>
+         <AdminSkeleton v-if="loading" />
+         <p v-else-if="!visible.length" class="adm-empty">{{ items.length ? "Bunday vitrina yo'q." : "Hali vitrina ochilmagan." }}</p>
          <ul v-else class="adm-list">
             <li v-for="item in visible" :key="item.id">
-               <button type="button" class="adm-item" @click="openId = item.id">
-                  <span class="adm-vstate" :class="`is-${item.status}`" :title="statusLabel(item.status)">
-                     <component :is="statusIcon(item.status)" class="size-4" aria-hidden="true" />
-                     <span class="sr-only">{{ statusLabel(item.status) }}</span>
-                  </span>
-                  <span class="adm-item-main">
-                     <span class="adm-item-title">
-                        <span>{{ item.name }}</span>
-                        <BadgeCheck v-if="item.is_verified" class="size-4 shrink-0 text-(--admin-info)" aria-label="Ishonchli belgisi bor" />
-                     </span>
-                     <span class="adm-item-meta">
-                        <span class="inline-flex items-center gap-1">
-                           <component :is="typeIcon(item.type)" class="size-3" aria-hidden="true" />{{ typeLabel(item.type) }}
+               <button type="button" class="adm-row" @click="openId = item.id">
+                  <span class="adm-row-main">
+                     <span class="adm-row-title">{{ item.name }}</span>
+                     <span class="adm-row-meta">
+                        <span v-if="item.status !== 'approved'" class="adm-mark" :class="STATUS_TONES[item.status as Status]">
+                           {{ statusLabel(item.status) }},
                         </span>
-                        <span>{{ item.district?.name ?? "Butun viloyat" }}</span>
-                        <span>{{ item.items_count ?? 0 }} ta mahsulot</span>
-                     </span>
-                     <span class="adm-item-meta">
-                        <span class="truncate">{{ item.user?.name }}<template v-if="item.user?.username"> · @{{ item.user.username }}</template></span>
+                        {{ joinParts(typeLabel(item.type), item.district?.name ?? "Butun viloyat", item.user?.name) }}
                      </span>
                   </span>
-                  <span class="adm-item-side">
-                     <span class="inline-flex items-center gap-1"><Eye class="size-3.5" aria-hidden="true" />{{ item.views_count ?? 0 }}</span>
-                     <span v-if="item.updated_at">{{ timeAgo(item.updated_at) }}</span>
-                  </span>
+                  <span class="adm-row-end"><b>{{ num(item.items_count) }}</b> mahsulot<br />{{ num(item.views_count) }} ko'rildi</span>
                </button>
-            </li>
-            <li v-if="!visible.length" class="admin-empty-cell">
-               {{ items.length ? "Bu filtrga mos vitrina yo'q." : "Hali vitrina yo'q." }}
             </li>
          </ul>
       </section>
 
-      <!-- Tafsilot va amallar -->
       <AdminSheet
          :open="openItem !== null"
          :title="openItem?.name ?? ''"
-         :subtitle="openItem ? `${typeLabel(openItem.type)} · ${statusLabel(openItem.status)}` : ''"
+         :subtitle="openItem ? joinParts(typeLabel(openItem.type), statusLabel(openItem.status).toLowerCase()) : ''"
          @close="openId = null"
       >
          <template v-if="openItem">
-            <p v-if="error" class="admin-alert admin-alert-error">{{ error }}</p>
+            <p v-if="error" class="adm-alert" role="alert">{{ error }}</p>
+            <p v-if="openItem.status === 'pending'" class="adm-note">Tasdiqlanmaguncha ilovada ko'rinmaydi.</p>
+            <p v-if="openItem.status === 'rejected'" class="adm-note">
+               Ilovada ko'rinmaydi.<template v-if="openItem.reject_reason"> Sababi: {{ openItem.reject_reason }}</template>
+            </p>
+            <p v-if="openItem.description" class="adm-text">{{ openItem.description }}</p>
 
-            <div class="adm-vstate-line" :class="`is-${openItem.status}`">
-               <component :is="statusIcon(openItem.status)" class="size-5 shrink-0" aria-hidden="true" />
-               <span>
-                  <b>{{ statusLabel(openItem.status) }}</b>
-                  <small>{{ statuses.find((option) => option.value === openItem!.status)?.hint }}</small>
-                  <small v-if="openItem.status === 'rejected' && openItem.reject_reason">Sabab: {{ openItem.reject_reason }}</small>
-               </span>
-            </div>
-
-            <p v-if="openItem.description" class="admin-xdescription">{{ openItem.description }}</p>
-
-            <dl class="admin-dl">
+            <dl class="adm-facts">
                <div>
                   <dt>Egasi</dt>
                   <dd>
-                     {{ openItem.user?.name ?? "—" }}
+                     {{ openItem.user?.name ?? "Yo'q" }}
                      <a v-if="openItem.user?.username" :href="`https://t.me/${openItem.user.username}`" target="_blank" rel="noopener">
                         @{{ openItem.user.username }}
                      </a>
                   </dd>
                </div>
-               <div>
-                  <dt>Hudud</dt>
-                  <dd>{{ openItem.district?.name ?? "Butun viloyat" }}</dd>
-               </div>
                <div v-if="openItem.phone">
                   <dt>Telefon</dt>
                   <dd><a :href="`tel:${openItem.phone}`">{{ openItem.phone }}</a></dd>
                </div>
-               <div v-if="openItem.address">
-                  <dt>Manzil</dt>
-                  <dd>{{ openItem.address }}</dd>
-               </div>
+               <div><dt>Hudud</dt><dd>{{ openItem.district?.name ?? "Butun viloyat" }}</dd></div>
+               <div v-if="openItem.address"><dt>Manzil</dt><dd>{{ openItem.address }}</dd></div>
+               <div><dt>Mahsulotlar</dt><dd>{{ num(openItem.items_count) }} ta</dd></div>
+               <div><dt>Ko'rildi</dt><dd>{{ num(openItem.views_count) }}</dd></div>
                <div>
-                  <dt>Mahsulotlar</dt>
-                  <dd>{{ openItem.items_count ?? 0 }} ta</dd>
+                  <dt>30 kunda bog'landi</dt>
+                  <dd>{{ num(openItem.phone_clicks) }} qo'ng'iroq, {{ num(openItem.telegram_clicks) }} Telegram</dd>
                </div>
-               <div>
-                  <dt>Ko'rishlar</dt>
-                  <dd class="tabular-nums">{{ openItem.views_count ?? 0 }}</dd>
-               </div>
-               <div>
-                  <dt>Qo'ng'iroq · Telegram (30 kun, kishi)</dt>
-                  <dd class="tabular-nums">{{ openItem.phone_clicks ?? 0 }} · {{ openItem.telegram_clicks ?? 0 }}</dd>
-               </div>
-               <div>
-                  <dt>Ishonchli belgisi</dt>
-                  <dd>{{ openItem.is_verified ? "Bor" : "Yo'q" }}</dd>
-               </div>
+               <div><dt>Ishonchli belgisi</dt><dd>{{ openItem.is_verified ? "Bor" : "Yo'q" }}</dd></div>
             </dl>
+
+            <ul class="adm-actions">
+               <li><a :href="`/v/${openItem.slug}`" target="_blank" rel="noopener"><ExternalLink class="size-4.5" />Ilovada ochish</a></li>
+               <li v-if="openItem.status === 'approved'">
+                  <button type="button" :disabled="busyId === openItem.id" @click="update(openItem, { is_verified: !openItem.is_verified })">
+                     <BadgeCheck class="size-4.5" />{{ openItem.is_verified ? "Ishonchli belgisini olish" : "Ishonchli belgisini berish" }}
+                  </button>
+               </li>
+               <li v-if="openItem.status === 'approved'">
+                  <button type="button" @click="askReject(openItem)"><CircleX class="size-4.5" />Ilovadan olib tashlash</button>
+               </li>
+               <li><button type="button" @click="askDelete(openItem)"><Trash2 class="size-4.5" />Butunlay o'chirish</button></li>
+            </ul>
          </template>
 
-         <template v-if="openItem" #actions>
-            <BaseButton
-               v-if="openItem.status !== 'approved'"
-               size="sm"
-               severity="success"
-               :loading="busyId === openItem.id"
-               @click="update(openItem, { status: 'approved' })"
-            >
-               <template #icon><CircleCheck class="size-3.5" /></template>
-               Tasdiqlash
-            </BaseButton>
-            <a :href="`/v/${openItem.slug}`" target="_blank" rel="noopener">
-               <BaseButton size="sm" severity="secondary">
-                  <template #icon><ExternalLink class="size-3.5" /></template>
-                  Ochib ko'rish
-               </BaseButton>
-            </a>
-            <BaseButton
-               v-if="openItem.status === 'approved'"
-               size="sm"
-               severity="secondary"
-               :loading="busyId === openItem.id"
-               @click="update(openItem, { is_verified: !openItem.is_verified })"
-            >
-               <template #icon><BadgeCheck class="size-3.5" /></template>
-               {{ openItem.is_verified ? "Belgini olish" : "Ishonchli belgisi" }}
-            </BaseButton>
-            <BaseButton v-if="openItem.status !== 'rejected'" size="sm" severity="secondary" @click="openReject(openItem)">
-               <template #icon><CircleX class="size-3.5" /></template>
-               Rad etish
-            </BaseButton>
-            <BaseButton size="sm" severity="danger" class="admin-xactions-wide" @click="deleting = openItem">
-               <template #icon><Trash2 class="size-3.5" /></template>
-               O'chirish
-            </BaseButton>
+         <template v-if="openItem && openItem.status !== 'approved'" #actions>
+            <BaseButton v-if="openItem.status === 'pending'" severity="secondary" @click="askReject(openItem)">Rad etish</BaseButton>
+            <BaseButton :loading="busyId === openItem.id" @click="update(openItem, { status: 'approved' })">Tasdiqlash</BaseButton>
          </template>
       </AdminSheet>
 
-      <!-- Rad etish sababi -->
-      <BaseModal
-         :open="rejecting !== null"
-         title="Vitrinani rad etish"
-         :description="`“${rejecting?.name}” egasi sababni ilovada ko'radi.`"
-         confirm-text="Rad etish"
-         cancel-text="Bekor qilish"
-         danger
-         @close="rejecting = null"
-         @confirm="confirmReject"
-      >
-         <textarea v-model="rejectReason" class="admin-input w-full" rows="3" placeholder="Masalan: rasmlar boshqa saytdan olingan" />
-      </BaseModal>
-
-      <!-- Butunlay o'chirish: mahsulotlar va rasmlar diskdan ham -->
-      <BaseModal
-         :open="deleting !== null"
-         title="Vitrinani o'chirish"
-         :description="`“${deleting?.name}” mahsulotlari va rasmlari bilan butunlay o'chadi. Qaytarib bo'lmaydi.`"
-         confirm-text="O'chirish"
-         cancel-text="Bekor qilish"
-         danger
-         @close="deleting = null"
-         @confirm="confirmDelete"
-      >
-         <template #icon><Trash2 class="size-4 text-(--z-danger)" /></template>
-      </BaseModal>
-   </section>
+      <AdminConfirm v-model="confirm" />
+   </AdminPage>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from "vue";
-import { useRoute, useRouter } from "vue-router";
-import {
-   BadgeCheck,
-   Building2,
-   CircleCheck,
-   CircleX,
-   Clock,
-   ExternalLink,
-   Eye,
-   Images,
-   ReceiptText,
-   Store,
-   Trash2,
-   UtensilsCrossed,
-} from "lucide-vue-next";
-import AdminRepo from "@admin/entities/AdminRepo";
+import { computed, onMounted, ref } from "vue";
+import { BadgeCheck, CircleX, ExternalLink, Trash2 } from "lucide-vue-next";
+import AdminConfirm, { type ConfirmState } from "@admin/components/AdminConfirm.vue";
+import AdminPage from "@admin/components/AdminPage.vue";
 import AdminSheet from "@admin/components/AdminSheet.vue";
+import AdminSkeleton from "@admin/components/AdminSkeleton.vue";
+import AdminTabs from "@admin/components/AdminTabs.vue";
+import AdminRepo from "@admin/entities/AdminRepo";
+import { errorMessage } from "@admin/modules/errors";
+import { joinParts, num } from "@admin/modules/format";
+import { useUrlFilters } from "@admin/modules/useUrlFilters";
 import BaseButton from "@shared/ui/BaseButton.vue";
-import BaseModal from "@shared/ui/BaseModal.vue";
-import { timeAgo } from "@shared/modules/formatters";
-import type { IVitrina, VitrinaType } from "@shared/types";
+import FieldSelect from "@shared/ui/FieldSelect.vue";
+import type { IVitrina } from "@shared/types";
 
 type AdminVitrina = IVitrina & {
    user?: { id: number; name: string; username: string | null };
@@ -242,60 +121,54 @@ type AdminVitrina = IVitrina & {
 };
 type Status = "pending" | "approved" | "rejected";
 
-const statuses: { value: Status; label: string; hint: string; icon: any }[] = [
-   { value: "pending", label: "Kutilmoqda", hint: "Ko'rib chiqish kerak — ilovada hali ko'rinmaydi", icon: Clock },
-   { value: "approved", label: "Tasdiqlangan", hint: "Ilovada hamma ko'radi", icon: CircleCheck },
-   { value: "rejected", label: "Rad etilgan", hint: "Ko'rinmaydi, egasi sababni ko'radi", icon: CircleX },
+const STATUSES: { value: Status; label: string }[] = [
+   { value: "pending", label: "Kutmoqda" },
+   { value: "approved", label: "Ilovada" },
+   { value: "rejected", label: "Rad etilgan" },
+];
+const STATUS_TONES: Record<Status, string> = { pending: "is-warning", approved: "", rejected: "is-danger" };
+const TYPE_OPTIONS = [
+   { value: "", label: "Barcha turlar" },
+   { value: "shop", label: "Do'kon" },
+   { value: "menu", label: "Menyu" },
+   { value: "portfolio", label: "Portfolio" },
+   { value: "pricelist", label: "Xizmatlar" },
+   { value: "realty", label: "Ko'chmas mulk" },
 ];
 
-const typeOptions: { value: VitrinaType; label: string; icon: any }[] = [
-   { value: "shop", label: "Do'kon", icon: Store },
-   { value: "menu", label: "Menyu", icon: UtensilsCrossed },
-   { value: "portfolio", label: "Portfolio", icon: Images },
-   { value: "pricelist", label: "Xizmatlar", icon: ReceiptText },
-   { value: "realty", label: "Ko'chmas mulk", icon: Building2 },
-];
-
-const route = useRoute();
-const router = useRouter();
-
-// Kirganda hammasi ko'rinadi; filtr URL'da saqlanadi (orqaga qaytilsa yo'qolmaydi)
-const status = ref<Status | "">(statuses.some((option) => option.value === route.query.status) ? (route.query.status as Status) : "");
-const type = ref<VitrinaType | "">(typeOptions.some((option) => option.value === route.query.type) ? (route.query.type as VitrinaType) : "");
+const { filters, set } = useUrlFilters(
+   { status: "", type: "" },
+   {
+      status: (value) => STATUSES.some((option) => option.value === value),
+      type: (value) => TYPE_OPTIONS.some((option) => option.value === value),
+   },
+);
 
 const items = ref<AdminVitrina[]>([]);
 const loading = ref(true);
 const error = ref("");
+const notice = ref("");
 const busyId = ref<number | null>(null);
 const openId = ref<number | null>(null);
-const rejecting = ref<AdminVitrina | null>(null);
-const rejectReason = ref("");
-const deleting = ref<AdminVitrina | null>(null);
+const confirm = ref<ConfirmState | null>(null);
 
-const byStatus = computed(() => items.value.filter((item) => !status.value || item.status === status.value));
-const visible = computed(() => byStatus.value.filter((item) => !type.value || item.type === type.value));
-const openItem = computed(() => items.value.find((item) => item.id === openId.value) ?? null);
-
-const statusCounts = computed(() => countBy(items.value.filter((item) => !type.value || item.type === type.value), "status"));
-const typeCounts = computed(() => countBy(byStatus.value, "type"));
-
-function countBy(list: AdminVitrina[], key: "status" | "type") {
-   return list.reduce<Record<string, number>>((counts, item) => {
-      const value = String(item[key] ?? "");
-      counts[value] = (counts[value] ?? 0) + 1;
-      return counts;
-   }, {});
-}
-
-// Filtr o'zgarsa URL yangilanadi
-watch([status, type], () =>
-   router.replace({ query: { ...route.query, status: status.value || undefined, type: type.value || undefined } }),
+const visible = computed(() =>
+   items.value.filter(
+      (item) => (!filters.value.status || item.status === filters.value.status) && (!filters.value.type || item.type === filters.value.type),
+   ),
 );
+const openItem = computed(() => items.value.find((item) => item.id === openId.value) ?? null);
+// Son faqat ish kutayotganlarga yoziladi
+const statusTabs = computed(() => [
+   { value: "", label: "Hammasi" },
+   ...STATUSES.map((option) => ({
+      ...option,
+      count: option.value === "pending" ? items.value.filter((item) => item.status === "pending").length : undefined,
+   })),
+]);
 
-const statusLabel = (value?: string) => statuses.find((option) => option.value === value)?.label ?? value ?? "";
-const statusIcon = (value?: string) => statuses.find((option) => option.value === value)?.icon ?? Clock;
-const typeLabel = (value?: string) => typeOptions.find((option) => option.value === value)?.label ?? value ?? "";
-const typeIcon = (value?: string) => typeOptions.find((option) => option.value === value)?.icon ?? Store;
+const statusLabel = (value?: string) => STATUSES.find((option) => option.value === value)?.label ?? value ?? "";
+const typeLabel = (value?: string) => TYPE_OPTIONS.find((option) => option.value === value)?.label ?? value ?? "";
 
 async function load() {
    loading.value = true;
@@ -303,53 +176,73 @@ async function load() {
    try {
       const { data } = await AdminRepo.vitrinas();
       items.value = data;
-   } catch {
+   } catch (exception) {
+      console.error("Vitrinalar yuklanmadi.", exception);
       error.value = "Ro'yxatni yuklab bo'lmadi.";
    } finally {
       loading.value = false;
    }
 }
 
-async function update(item: AdminVitrina, payload: { status?: Status; is_verified?: boolean; reject_reason?: string }) {
+async function act(item: AdminVitrina, action: () => Promise<unknown>, success: string, failure: string) {
    busyId.value = item.id;
    error.value = "";
+   notice.value = "";
    try {
-      const { data } = await AdminRepo.updateVitrina(item.id, payload);
-      // Filtrga mos kelmasa ham ro'yxatda qoladi — oyna ochiq turadi, yangi holat ko'rinadi
-      items.value = items.value.map((row) => (row.id === item.id ? { ...row, ...data } : row));
-   } catch {
-      error.value = "Saqlab bo'lmadi.";
+      await action();
+      notice.value = success;
+   } catch (exception) {
+      console.error(failure, exception);
+      error.value = errorMessage(exception, failure);
    } finally {
       busyId.value = null;
    }
 }
 
-function openReject(item: AdminVitrina) {
-   rejecting.value = item;
-   rejectReason.value = "";
+function update(item: AdminVitrina, payload: { status?: Status; is_verified?: boolean; reject_reason?: string }) {
+   return act(
+      item,
+      async () => {
+         const { data } = await AdminRepo.updateVitrina(item.id, payload);
+         // Filtrga mos kelmasa ham oyna ochiq turadi — yangi holat ko'rinadi
+         items.value = items.value.map((row) => (row.id === item.id ? { ...row, ...data } : row));
+      },
+      payload.status === "approved" ? "Tasdiqlandi, ilovada ko'rinadi." : "Saqlandi.",
+      "Saqlab bo'lmadi.",
+   );
 }
 
-async function confirmReject() {
-   if (!rejecting.value) return;
-   const item = rejecting.value;
-   rejecting.value = null;
-   await update(item, { status: "rejected", reject_reason: rejectReason.value.trim() });
+function askReject(item: AdminVitrina) {
+   confirm.value = {
+      title: item.status === "approved" ? "Ilovadan olib tashlash" : "Rad etish",
+      description: item.name,
+      note: "Egasi sababni ilovada ko'radi va tuzatib, qayta yuborishi mumkin.",
+      confirmText: item.status === "approved" ? "Olib tashlash" : "Rad etish",
+      danger: true,
+      input: "Masalan: rasmlar boshqa saytdan olingan",
+      run: ({ text }) => update(item, { status: "rejected", reject_reason: text }),
+   };
 }
 
-async function confirmDelete() {
-   if (!deleting.value) return;
-   const item = deleting.value;
-   deleting.value = null;
-   busyId.value = item.id;
-   try {
-      await AdminRepo.deleteVitrina(item.id);
-      items.value = items.value.filter((row) => row.id !== item.id);
-      openId.value = null;
-   } catch {
-      error.value = "O'chirib bo'lmadi.";
-   } finally {
-      busyId.value = null;
-   }
+function askDelete(item: AdminVitrina) {
+   confirm.value = {
+      title: "Vitrinani o'chirish",
+      description: item.name,
+      note: "Mahsulotlari va rasmlari bilan butunlay o'chadi. Ortga qaytarib bo'lmaydi.",
+      confirmText: "O'chirish",
+      danger: true,
+      run: () =>
+         act(
+            item,
+            async () => {
+               await AdminRepo.deleteVitrina(item.id);
+               openId.value = null;
+               items.value = items.value.filter((row) => row.id !== item.id);
+            },
+            "Vitrina o'chirildi.",
+            "O'chirib bo'lmadi.",
+         ),
+   };
 }
 
 onMounted(load);

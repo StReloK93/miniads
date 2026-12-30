@@ -236,7 +236,8 @@ class AdminInsightsController extends Controller
                 'notified_week' => $searches->filter(fn (SavedSearch $search) => $search->last_notified_at?->gte(now()->subDays(7)))->count(),
             ],
             // Eng ko'p kuzatilayotgan so'zlar (talab: shu narsalarni kutishyapti)
-            'top' => $searches->groupBy('query')
+            // So'zsiz kuzatuvda (bo'lim bo'yicha) — uning nomi
+            'top' => $searches->groupBy(fn (SavedSearch $search) => $search->query ?: $search->label)
                 ->map(fn (Collection $items, string $query) => ['query' => $query, 'people' => $items->pluck('user_id')->unique()->count()])
                 ->sortByDesc('people')
                 ->take(15)

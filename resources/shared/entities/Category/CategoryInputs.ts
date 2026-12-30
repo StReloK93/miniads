@@ -15,7 +15,7 @@ export const categoryInputs: InputConfig[] = [
    {
       component: AdminField,
       name: "name_ru",
-      placeholder: "Nomi (ru)",
+      placeholder: "Ruscha nomi",
       props: { adminKind: "text" },
       schema: z.string().trim().optional().nullable(),
       class: ["mb-4"],
@@ -23,7 +23,7 @@ export const categoryInputs: InputConfig[] = [
    {
       component: AdminField,
       name: "name_en",
-      placeholder: "Nomi (en)",
+      placeholder: "Inglizcha nomi",
       props: { adminKind: "text" },
       schema: z.string().trim().optional().nullable(),
       class: ["mb-4"],
@@ -31,33 +31,25 @@ export const categoryInputs: InputConfig[] = [
    {
       component: AdminField,
       name: "is_page",
-      props: {
-         adminKind: "toggle",
-         onLabel: "Sahifa",
-         offLabel: "Sahifa emas",
-      },
+      placeholder: "E'lon shu bo'limga joylanadi",
+      hint: "O'chiq bo'lsa, u faqat ichki bo'limlarni yig'ib turadi",
+      props: { adminKind: "toggle" },
       schema: z.boolean().optional(),
       class: ["mb-4"],
    },
    {
       component: AdminField,
       name: "with_price",
-      props: {
-         adminKind: "toggle",
-         onLabel: "Narx ko'rsatiladi",
-         offLabel: "Narx ko'rsatilmaydi",
-      },
+      placeholder: "Narx so'raladi",
+      props: { adminKind: "toggle" },
       schema: z.boolean().optional(),
       class: ["mb-4"],
    },
    {
       component: AdminField,
       name: "with_image",
-      props: {
-         adminKind: "toggle",
-         onLabel: "Rasm ko'rsatiladi",
-         offLabel: "Rasm ko'rsatilmaydi",
-      },
+      placeholder: "Rasm so'raladi",
+      props: { adminKind: "toggle" },
       schema: z.boolean().optional(),
       class: ["mb-4"],
    },
@@ -67,18 +59,16 @@ export const categoryInputs: InputConfig[] = [
       component: AdminField,
       name: "with_title",
       value: true,
-      props: {
-         adminKind: "toggle",
-         onLabel: "Sarlavha so'raladi",
-         offLabel: "Sarlavha so'ralmaydi (parametrlardan yasaladi)",
-      },
+      placeholder: "Sarlavha so'raladi",
+      hint: "O'chiq bo'lsa, sarlavha parametrlardan yasaladi",
+      props: { adminKind: "toggle" },
       schema: z.boolean().optional(),
       class: ["mb-4"],
    },
    {
       component: AdminField,
       name: "listing_duration_days",
-      placeholder: "E'lon davomiyligi (kun)",
+      placeholder: "E'lon necha kun turadi",
       props: { adminKind: "number", min: 1, max: 365 },
       schema: z.coerce.number({ message: "Majburiy maydon!" }).min(1, "Davomiyligi 1 dan katta bo'lishi kerak!"),
       class: ["mb-4"],
@@ -87,11 +77,9 @@ export const categoryInputs: InputConfig[] = [
    {
       component: AdminField,
       name: "is_permanent",
-      props: {
-         adminKind: "toggle",
-         onLabel: "Muddatsiz e'lonlar",
-         offLabel: "E'lonlar muddati bor",
-      },
+      placeholder: "E'lonlar muddatsiz turadi",
+      hint: "Yoqilsa, yuqoridagi kunlar hisobga olinmaydi",
+      props: { adminKind: "toggle" },
       schema: z.boolean().optional(),
       class: ["mb-4"],
    },
@@ -99,18 +87,16 @@ export const categoryInputs: InputConfig[] = [
    {
       component: AdminField,
       name: "is_featured",
-      props: {
-         adminKind: "toggle",
-         onLabel: "Tezkor bo'limlarda chiqadi",
-         offLabel: "Tezkor bo'limlarda chiqmaydi",
-      },
+      placeholder: "Tezkor bo'limlarda chiqadi",
+      hint: "Bosh sahifada, kategoriyalar tagidagi qator",
+      props: { adminKind: "toggle" },
       schema: z.boolean().optional(),
       class: ["mb-4"],
    },
    {
       component: AdminField,
       name: "featured_order",
-      placeholder: "Tezkor bo'limdagi tartibi (1, 2, 3...)",
+      placeholder: "Tezkor bo'limlardagi o'rni (1, 2, 3)",
       props: { adminKind: "number", min: 0, max: 999 },
       schema: z.coerce.number().min(0).optional().nullable(),
       class: ["mb-4"],
@@ -118,6 +104,7 @@ export const categoryInputs: InputConfig[] = [
    {
       component: AdminField,
       name: "image",
+      placeholder: "Belgisi (SVG fayl)",
       props: { adminKind: "file" },
       schema: z
          .union([

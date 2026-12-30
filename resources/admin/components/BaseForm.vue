@@ -2,7 +2,7 @@
    <form class="admin-form" @submit.prevent="onSubmit">
       <slot name="header" />
       <div class="admin-form-body">
-         <p v-if="formError" class="admin-form-error">{{ formError }}</p>
+         <p v-if="formError" class="adm-alert" role="alert">{{ formError }}</p>
          <slot name="inputs" />
          <AdminField
             v-for="input in inputConfigs"
@@ -13,19 +13,19 @@
             :options="fieldOptions(input)"
             :min="fieldNumber(input, 'min')"
             :max="fieldNumber(input, 'max')"
-            :on-label="fieldText(input, 'onLabel')"
-            :off-label="fieldText(input, 'offLabel')"
+            :hint="input.hint"
             :placeholder="fieldText(input, 'placeholder')"
             :model-value="values[input.name]"
             :error="errors[input.name]"
             @update:model-value="setValue(input.name, $event)"
          />
+         <slot name="after" />
       </div>
-      <footer class="admin-form-footer">
-         <BaseButton type="button" severity="secondary" variant="text" size="sm" :disabled="loading" @click="emit('close')">
+      <footer class="adm-form-foot">
+         <BaseButton type="button" severity="secondary" :disabled="loading" @click="emit('close')">
             Bekor qilish
          </BaseButton>
-         <BaseButton type="submit" size="sm" :loading="loading">Saqlash</BaseButton>
+         <BaseButton type="submit" :loading="loading">Saqlash</BaseButton>
       </footer>
    </form>
 </template>
@@ -34,7 +34,7 @@
 import { reactive, ref } from "vue";
 import { z } from "zod";
 import type { InputConfig } from "@shared/types";
-import AdminField from "@shared/ui/AdminField.vue";
+import AdminField, { type AdminFieldOption } from "@shared/ui/AdminField.vue";
 
 type AdminFieldKind = "text" | "number" | "select" | "toggle" | "tags" | "file";
 
@@ -59,12 +59,10 @@ function fieldKind(input: InputConfig): AdminFieldKind {
       : "text";
 }
 
-function fieldOptions(input: InputConfig): (string | number)[] {
+function fieldOptions(input: InputConfig): AdminFieldOption[] {
    const options = input.props?.options;
 
-   return Array.isArray(options) && options.every((option) => typeof option === "string" || typeof option === "number")
-      ? options
-      : [];
+   return Array.isArray(options) ? (options as AdminFieldOption[]) : [];
 }
 
 function fieldNumber(input: InputConfig, key: "min" | "max"): number | undefined {
@@ -73,7 +71,7 @@ function fieldNumber(input: InputConfig, key: "min" | "max"): number | undefined
    return typeof value === "number" ? value : undefined;
 }
 
-function fieldText(input: InputConfig, key: "onLabel" | "offLabel" | "placeholder"): string | undefined {
+function fieldText(input: InputConfig, key: "placeholder"): string | undefined {
    const value = input.props?.[key];
 
    return typeof value === "string" ? value : undefined;
@@ -124,29 +122,5 @@ async function onSubmit() {
 .admin-form-body {
    display: grid;
    gap: 17px;
-}
-
-.admin-form-footer {
-   position: sticky;
-   bottom: 0;
-   display: flex;
-   justify-content: flex-end;
-   gap: 9px;
-   margin-top: auto;
-   border-top: 1px solid var(--z-border);
-   /* Forma ustidan suzadi: shaffof karta rangi orqasidagi maydonlarni ko'rsatib qo'yardi */
-   background: var(--z-glass-strong);
-   -webkit-backdrop-filter: blur(var(--z-blur));
-   backdrop-filter: blur(var(--z-blur));
-   padding-top: 14px;
-}
-
-.admin-form-error {
-   margin: 0;
-   border-radius: 9px;
-   background: color-mix(in srgb, var(--z-danger) 10%, transparent);
-   padding: 10px 12px;
-   color: var(--z-danger);
-   font-size: 11px;
 }
 </style>

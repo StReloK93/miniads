@@ -5,21 +5,18 @@ import router from "@admin/router";
 import { useAuth } from "@shared/store/useAuth";
 import { initTheme } from "@shared/composables/useTheme";
 import "@shared/css/ui.scss";
-import "@shared/css/glass.scss";
-import { responsiveTable } from "@admin/modules/responsiveTable";
 import { isTMA } from "@tma.js/bridge";
 import { setupTelegramSafeArea } from "@shared/modules/telegramSafeArea";
 import { i18n } from "@shared/i18n";
 import { setupStaleChunkReload } from "@shared/modules/staleChunks";
 import { setupTelegramBackButton } from "@admin/modules/telegramBack";
-initTheme();
+// Admin fonining ranglari: adminApp.css, --z-background
+initTheme({ light: "#ffffff", dark: "#0b0f19" });
 if (isTMA()) setupTelegramSafeArea();
 const app = createApp(App);
 app.use(createPinia());
 // Admin panel o'zbekcha; umumiy komponentlar (modal, forma) ham i18n'dan foydalanadi
 app.use(i18n);
-// Telefonda jadval qatorlari kartaga aylanadi
-app.directive("responsive-table", responsiveTable);
 setupStaleChunkReload(router);
 
 // 3. Asosiy yuklanish logikasi (Auth + Mount)

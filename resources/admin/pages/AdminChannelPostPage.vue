@@ -1,310 +1,165 @@
 <template>
-   <section class="admin-page">
-      <header class="admin-page-heading">
-         <div>
-            <h1>Post</h1>
-            <p class="admin-muted">Kanalga va bot obunachilariga xabar. Matnni Telegram'dagidek formatlash mumkin.</p>
-         </div>
-      </header>
-
-      <p v-if="error" class="admin-alert admin-alert-error">{{ error }}</p>
-      <p v-if="success" class="admin-alert admin-alert-success">{{ success }}</p>
-
-      <!-- Jonli post: kanal tepasida qadalgan, har 15 daqiqada tahrirlanadi (bildirishnomasiz) -->
-      <section v-if="live" class="admin-panel p-4 sm:p-5 mb-5 grid grid-cols-1 lg:grid-cols-5 gap-5 items-start">
-         <div class="lg:col-span-3 flex flex-col gap-3">
-            <label class="flex items-center justify-between gap-3 cursor-pointer">
-               <span>
-                  <span class="admin-label flex items-center gap-1.5">
-                     <Radio class="size-4" /> Jonli post
-                     <span
-                        v-if="live.enabled && live.posted"
-                        class="rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-600"
-                     >
-                        Kanalda turibdi
-                     </span>
-                  </span>
-                  <span class="admin-hint mt-1! block">
-                     Kanal tepasiga bitta post qadab qo'yiladi: tezkor bo'limlarda nechta faol e'lon borligi. Har 15
-                     daqiqada yangilanadi. Yangi post yozilmaydi, o'sha post tahrirlanadi, shuning uchun a'zolarga
-                     bildirishnoma bormaydi. O'chirilsa, post kanaldan olib tashlanadi.
-                  </span>
-               </span>
-               <span class="relative inline-flex shrink-0">
-                  <input
-                     :checked="live.enabled"
-                     type="checkbox"
-                     class="sr-only peer"
-                     :disabled="liveSaving"
-                     @change="toggleLive(($event.target as HTMLInputElement).checked)"
-                  />
-                  <span
-                     class="w-11 h-6 bg-(--z-muted) rounded-full peer-checked:bg-(--z-primary) peer-disabled:opacity-60 transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:size-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:translate-x-5"
-                  ></span>
-               </span>
-            </label>
-            <p v-if="!live.channels.length" class="admin-hint text-(--z-danger)!">
-               Kanal sozlanmagan: .env faylida TELEGRAM_CHANNELS bo'sh.
-            </p>
-            <p class="admin-hint">
-               Qaysi bo'limlar chiqishi: Kategoriyalar → "Tezkor bo'limlarda chiqadi".
-            </p>
-         </div>
-
-         <!-- Hozirgi holat bilan oldindan ko'rish -->
-         <div class="lg:col-span-2">
-            <div class="rounded-(--z-rounded) bg-(--z-muted) p-3">
-               <div class="max-w-80 mx-auto">
-                  <!-- Matn serverda tayyorlanadi, nomlar ekranlangan; faqat <b>/<i> teglari -->
-                  <p
-                     class="rounded-2xl rounded-bl-md bg-(--z-card) border border-(--z-border) px-3 py-2.5 text-sm whitespace-pre-line"
-                     v-html="live.preview"
-                  ></p>
-                  <div class="mt-1 grid grid-cols-2 gap-1">
-                     <span
-                        v-for="button in live.buttons"
-                        :key="button"
-                        class="rounded-xl bg-(--z-card) border border-(--z-border) py-1.5 px-2 text-center text-xs font-medium truncate"
-                     >
-                        {{ button }}
-                     </span>
-                  </div>
-               </div>
-            </div>
-         </div>
-      </section>
-
-      <div class="grid grid-cols-1 lg:grid-cols-5 gap-5 items-start">
-         <!-- Forma -->
-         <form class="lg:col-span-3 admin-panel p-4 sm:p-5 flex flex-col gap-5" @submit.prevent="askConfirm">
+   <AdminPage :error="error" :notice="success">
+      <form ref="formElement" class="post-grid" @submit.prevent="submit">
+         <div class="adm-page">
             <!-- Qayerga: ikkalasini ham tanlash mumkin -->
-            <div>
-               <span class="admin-label mb-1.5 block">Qayerga</span>
-               <div class="flex flex-wrap gap-2">
-                  <button
-                     v-for="option in targetOptions"
-                     :key="option.value"
-                     type="button"
-                     class="admin-filter-chip"
-                     :class="{ 'is-active': targets.includes(option.value) }"
-                     :aria-pressed="targets.includes(option.value)"
-                     @click="toggleTarget(option.value)"
-                  >
-                     <component :is="option.icon" class="size-3.5" />
-                     {{ option.label }}
-                     <span v-if="option.count !== null">{{ option.count }}</span>
-                  </button>
-               </div>
-               <p v-if="targets.includes('bot')" class="admin-hint mt-1.5">
-                  Botni ishga tushirgan va bloklanmagan foydalanuvchilarga shaxsan boradi. Ko'p yubormang — bezor
-                  bo'lganlar botni to'xtatadi.
+            <fieldset class="adm-options">
+               <legend>Qayerga</legend>
+               <button
+                  v-for="option in targetOptions"
+                  :key="option.value"
+                  type="button"
+                  class="adm-option"
+                  :class="{ 'is-active': targets.includes(option.value) }"
+                  :aria-pressed="targets.includes(option.value)"
+                  @click="toggleTarget(option.value)"
+               >
+                  {{ option.label }}<span v-if="option.count !== null">{{ num(option.count) }}</span>
+               </button>
+               <p v-if="targets.includes('bot')" class="adm-note w-full">
+                  Har biriga shaxsan boradi. Ko'p yuborilsa, odamlar botni to'xtatib qo'yadi.
                </p>
-            </div>
+            </fieldset>
+            <AdminOptions v-if="targets.includes('bot') && audiences.length" v-model="audience" label="Botda kimlarga" :options="audiences" />
 
-            <div>
-               <div class="flex items-center justify-between mb-1.5">
-                  <label for="post-text" class="admin-label">Matn</label>
-                  <span class="text-xs tabular-nums" :class="textTooLong ? 'text-(--z-danger)' : 'text-(--z-muted-text)'">
-                     {{ visibleLength }} / {{ textLimit }}
-                  </span>
+            <div class="adm-field">
+               <div class="flex items-baseline justify-between">
+                  <label for="post-text" class="font-medium">Matn</label>
+                  <small :class="{ 'text-(--adm-danger)!': textTooLong }">{{ num(visibleLength) }} / {{ num(textLimit) }}</small>
                </div>
-
-               <!-- Formatlash: belgilangan matnni o'raydi (yoki kursor joyiga qo'yadi) -->
-               <div class="post-toolbar" role="toolbar" aria-label="Formatlash">
-                  <button
-                     v-for="tool in tools"
-                     :key="tool.label"
-                     type="button"
-                     class="post-tool"
-                     :title="`${tool.label} — ${tool.hint}`"
-                     :aria-label="tool.label"
-                     @mousedown.prevent
-                     @click="applyTool(tool)"
-                  >
-                     <component :is="tool.icon" class="size-4" />
-                  </button>
-               </div>
-               <textarea
-                  id="post-text"
-                  ref="textArea"
-                  v-model="text"
-                  rows="8"
-                  class="admin-input w-full py-2.5 rounded-t-none!"
-                  placeholder="Masalan: **Navoiy viloyati e'lonlari** endi bitta joyda! E'loningizni bepul joylang."
-               ></textarea>
-               <p v-if="textTooLong" class="admin-hint text-(--z-danger)!">
-                  {{ photo ? "Rasmli postda matn 1024 belgidan oshmasligi kerak (Telegram cheklovi)." : "Matn 4096 belgidan oshmasin." }}
-               </p>
-               <details class="admin-hint mt-1.5">
-                  <summary class="cursor-pointer select-none">Formatlash belgilari</summary>
-                  <p class="mt-1 leading-relaxed">
-                     <code>**qalin**</code> · <code>__qiya__</code> · <code>~~o'chirilgan~~</code> · <code>||yashirin||</code> ·
-                     <code>`kod`</code> · <code>[matn](https://havola)</code> · qator boshida <code>&gt; </code> — iqtibos
-                     (5+ qator — yig'iladigan).
-                  </p>
-               </details>
-            </div>
-
-            <!-- Rasm -->
-            <div>
-               <span class="admin-label mb-1.5 block">Rasm (ixtiyoriy)</span>
-               <div v-if="photoPreview" class="flex items-center gap-3">
-                  <img :src="photoPreview" alt="" class="size-16 rounded-lg object-cover border border-(--z-border)" />
-                  <div class="min-w-0">
-                     <p class="text-sm font-medium truncate">{{ photo?.name }}</p>
-                     <button type="button" class="admin-text-link text-xs mt-0.5 cursor-pointer" @click="removePhoto">
-                        Olib tashlash
+               <!-- Belgilangan matnni o'raydi (yoki kursor joyiga qo'yadi) -->
+               <div class="post-editor">
+                  <div class="post-tools" role="toolbar" aria-label="Matn ko'rinishi">
+                     <button
+                        v-for="tool in tools"
+                        :key="tool.label"
+                        type="button"
+                        :title="`${tool.label}: ${tool.hint}`"
+                        :aria-label="tool.label"
+                        @mousedown.prevent
+                        @click="applyTool(tool)"
+                     >
+                        <component :is="tool.icon" class="size-4" />
                      </button>
                   </div>
+                  <textarea id="post-text" ref="textArea" v-model="text" rows="8" placeholder="Post matni" />
                </div>
-               <BaseButton v-else type="button" size="sm" severity="secondary" @click="fileInput?.click()">
-                  <template #icon><ImagePlus class="size-4" /></template>
-                  Rasm tanlash
-               </BaseButton>
+               <small v-if="textTooLong" class="text-(--adm-danger)!">
+                  {{ photo ? "Rasmli postda matn 1024 belgidan oshmasligi kerak." : "Matn 4096 belgidan oshmasligi kerak." }}
+               </small>
+            </div>
+
+            <div class="adm-section">
+               <div v-if="photoPreview" class="adm-row">
+                  <img :src="photoPreview" alt="" class="size-14 rounded-lg object-cover" />
+                  <span class="adm-row-main"><span class="adm-row-title">{{ photo?.name }}</span></span>
+                  <button type="button" class="adm-link" @click="removePhoto">Olib tashlash</button>
+               </div>
+               <button v-else type="button" class="adm-filter-btn justify-self-start" @click="fileInput?.click()">
+                  <ImagePlus class="size-4" aria-hidden="true" />Rasm qo'shish
+               </button>
                <input ref="fileInput" type="file" accept="image/jpeg,image/png,image/webp" class="hidden" @change="onPhoto" />
             </div>
 
-            <!-- Tugma -->
-            <div class="flex flex-col gap-3 pt-4 border-t border-(--z-border)">
-               <label class="flex items-center justify-between gap-3 cursor-pointer">
-                  <span>
-                     <span class="admin-label block">Ostida tugma</span>
-                     <span class="admin-hint mt-0.5! block">Masalan "E'lon joylash" — bosilganda ilova ochiladi</span>
-                  </span>
-                  <span class="relative inline-flex shrink-0">
-                     <input v-model="withButton" type="checkbox" class="sr-only peer" />
-                     <span
-                        class="w-11 h-6 bg-(--z-muted) rounded-full peer-checked:bg-(--z-primary) transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:size-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:translate-x-5"
-                     ></span>
-                  </span>
-               </label>
-
-               <template v-if="withButton">
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                     <div>
-                        <label for="button-text" class="admin-label mb-1.5 block">Tugma yozuvi</label>
-                        <input id="button-text" v-model="buttonText" maxlength="64" class="admin-input w-full" placeholder="E'lon joylash" />
-                     </div>
-                     <div>
-                        <label for="button-url" class="admin-label mb-1.5 block">Havola</label>
-                        <input
-                           id="button-url"
-                           v-model="buttonUrl"
-                           type="url"
-                           inputmode="url"
-                           class="admin-input w-full"
-                           placeholder="https://t.me/NavoiyElonBot?startapp=create"
-                        />
-                     </div>
-                  </div>
+            <div class="adm-section gap-4!">
+               <BaseSwitch v-model="withButton">
+                  <span class="block text-sm font-medium">Ostida tugma</span>
+                  <span class="adm-note block">Bosilsa ilova ochiladi</span>
+               </BaseSwitch>
+               <div v-if="withButton" class="grid gap-3 sm:grid-cols-2">
+                  <label class="adm-field">
+                     <span>Tugma yozuvi</span>
+                     <input v-model="buttonText" maxlength="64" class="adm-input" placeholder="E'lon joylash" />
+                  </label>
+                  <label class="adm-field">
+                     <span>Havola</span>
+                     <input v-model="buttonUrl" type="url" inputmode="url" class="adm-input" placeholder="https://t.me/bot?startapp=create" />
+                  </label>
                   <button
                      v-if="defaults && (buttonText !== defaults.button_text || buttonUrl !== defaults.button_url)"
                      type="button"
-                     class="admin-text-link text-xs self-start cursor-pointer"
+                     class="adm-link"
                      @click="resetButton"
                   >
-                     Standart tugmaga qaytarish ("{{ defaults.button_text }}")
+                     Odatdagi tugmaga qaytarish
                   </button>
-               </template>
-            </div>
-
-            <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
-               <!-- Hammaga ketishidan oldin: formatlash Telegram'da qanday chiqishini o'zida ko'radi -->
-               <BaseButton type="button" severity="secondary" :disabled="!canTest" :loading="testing" @click="sendTest">
-                  <template #icon><FlaskConical class="size-4" /></template>
-                  O'zimga sinab ko'rish
-               </BaseButton>
-               <BaseButton type="submit" :disabled="!canSend" :loading="sending">
-                  <template #icon><Send class="size-4" /></template>
-                  Yuborish
-               </BaseButton>
-            </div>
-         </form>
-
-         <!-- Oldindan ko'rish: serverdagi o'sha HTML — Telegram'da qanday ko'rinsa, shunday -->
-         <aside class="lg:col-span-2 lg:sticky lg:top-20">
-            <p class="admin-label mb-2">Oldindan ko'rish</p>
-            <div class="rounded-(--z-rounded) bg-(--z-muted) p-3 sm:p-4">
-               <div class="max-w-80 mx-auto">
-                  <div class="rounded-2xl rounded-bl-md bg-(--z-card) border border-(--z-border) overflow-hidden shadow-sm">
-                     <img v-if="photoPreview" :src="photoPreview" alt="" class="w-full max-h-72 object-cover" />
-                     <!-- HTML serverda tayyorlanadi: matn ekranlangan, faqat Telegram teglari -->
-                     <div v-if="previewHtml" class="tg-preview px-3 py-2.5 text-sm whitespace-pre-wrap wrap-break-word" v-html="previewHtml"></div>
-                     <p v-else class="px-3 py-2.5 text-sm text-(--z-muted-text)">Matn shu yerda ko'rinadi…</p>
-                  </div>
-                  <div
-                     v-if="withButton && buttonText.trim()"
-                     class="mt-1 rounded-xl bg-(--z-card) border border-(--z-border) py-2 text-center text-sm font-medium inline-flex w-full items-center justify-center gap-1.5"
-                  >
-                     {{ buttonText }}
-                     <ArrowUpRight class="size-3.5 text-(--z-muted-text)" />
-                  </div>
                </div>
             </div>
-            <p class="admin-hint mt-2">{{ audienceText }}</p>
-         </aside>
-      </div>
 
-      <!-- Bot obunachilariga yuborilganlar: nechtasiga yetdi -->
-      <section v-if="broadcasts.length" class="admin-panel p-4 sm:p-5 mt-5">
-         <div class="admin-card-header">
-            <h2 class="admin-card-title">Botga yuborilganlar</h2>
-            <span class="admin-card-subtitle">oxirgi 10 ta</span>
+            <!-- Qachon: hozir yoki belgilangan vaqtda -->
+            <div class="adm-section">
+               <AdminOptions v-model="when" label="Qachon" :options="WHEN_OPTIONS" />
+               <label v-if="when === 'later'" class="adm-field">
+                  <span>Kun va soat</span>
+                  <input v-model="publishAt" type="datetime-local" class="adm-input sm:max-w-64" :min="tashkentTime(new Date())" required />
+                  <small>Toshkent vaqti bilan. Yuborilguncha bekor qilish mumkin.</small>
+               </label>
+            </div>
          </div>
-         <ul class="divide-y divide-(--z-border)">
-            <li v-for="item in broadcasts" :key="item.id" class="py-2.5 flex flex-col gap-1">
-               <p class="text-sm line-clamp-2 wrap-break-word">{{ item.text }}</p>
-               <p class="text-xs text-(--z-muted-text) flex flex-wrap gap-x-2 gap-y-0.5 tabular-nums">
-                  <span>{{ timeAgo(item.created_at) }}</span>
-                  <span v-if="!item.finished_at" class="font-semibold text-(--z-foreground)">
-                     yuborilmoqda: {{ item.sent + item.failed }} / {{ item.total }}
-                  </span>
-                  <template v-else>
-                     <span class="text-emerald-600 font-semibold">{{ item.sent }} kishiga yetdi</span>
-                     <span v-if="item.failed">{{ item.failed }} ta yetmadi (botni to'xtatgan)</span>
-                  </template>
-                  <span v-if="item.author">· {{ item.author }}</span>
-               </p>
-            </li>
-         </ul>
+
+         <!-- Oldindan ko'rish: serverdagi o'sha HTML — Telegram'da qanday ko'rinsa, shunday -->
+         <aside class="adm-section">
+            <header class="adm-section-head"><h2>Ko'rinishi</h2></header>
+            <div class="post-preview">
+               <div class="post-bubble">
+                  <img v-if="photoPreview" :src="photoPreview" alt="" />
+                  <!-- HTML serverda tayyorlanadi: matn ekranlangan, faqat Telegram teglari -->
+                  <div v-if="previewHtml" class="tg-preview" v-html="previewHtml"></div>
+                  <p v-else>Matn yozsangiz, shu yerda ko'rinadi.</p>
+               </div>
+               <span v-if="withButton && buttonText.trim()" class="post-button">{{ buttonText }}</span>
+            </div>
+         </aside>
+
+         <!-- Hammaga ketishidan oldin o'zida ko'rish mumkin -->
+         <div class="post-send">
+            <p class="adm-note">{{ audienceText }}</p>
+            <BaseButton severity="secondary" :disabled="!canTest" :loading="testing" @click="sendTest">O'zimga yuborib ko'rish</BaseButton>
+            <BaseButton type="submit" :disabled="!canSend" :loading="sending">{{ when === "later" ? "Vaqtiga qo'yish" : "Yuborish" }}</BaseButton>
+         </div>
+      </form>
+
+      <AdminPostHistory ref="history" :audiences="audiences" @restore="restore" @error="(message) => (error = message)" />
+
+      <!-- Jonli post: kanal tepasida qadalgan, har 15 daqiqada tahrirlanadi (bildirishnomasiz) -->
+      <section v-if="live" class="adm-section gap-4!">
+         <BaseSwitch :model-value="live.enabled" :disabled="liveSaving" @update:model-value="toggleLive">
+            <span class="block text-[15px] font-semibold">Kanal tepasida jonli post</span>
+            <span class="adm-note block">
+               Bo'limlarda nechta e'lon borligini ko'rsatadi va har 15 daqiqada yangilanadi. A'zolarga bildirishnoma bormaydi.
+            </span>
+         </BaseSwitch>
+         <p v-if="!live.channels.length" class="adm-alert">Kanal sozlanmagan: serverdagi .env faylida TELEGRAM_CHANNELS bo'sh.</p>
+         <AdminFold title="Ko'rinishi" :value="live.enabled && live.posted ? 'kanalda turibdi' : 'kanalda yo\'q'">
+            <div class="post-preview">
+               <!-- Matn serverda tayyorlanadi, nomlar ekranlangan; faqat <b>/<i> teglari -->
+               <div class="post-bubble"><div class="tg-preview" v-html="live.preview"></div></div>
+               <div class="grid grid-cols-2 gap-1">
+                  <span v-for="button in live.buttons" :key="button" class="post-button">{{ button }}</span>
+               </div>
+            </div>
+            <p class="adm-note">Qaysi bo'limlar chiqishi Sozlama, Kategoriyalar ichida belgilanadi ("Tezkor bo'limlarda chiqadi").</p>
+         </AdminFold>
       </section>
 
-      <BaseModal
-         :open="confirmOpen"
-         title="Yuborilsinmi?"
-         :description="confirmText"
-         confirm-text="Yuborish"
-         cancel-text="Bekor qilish"
-         @close="confirmOpen = false"
-         @confirm="send"
-      >
-         <template #icon><Send class="size-5" /></template>
-      </BaseModal>
-   </section>
+      <AdminConfirm v-model="confirm" />
+   </AdminPage>
 </template>
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, type Component } from "vue";
-import {
-   ArrowUpRight,
-   Bold,
-   Bot,
-   Code,
-   EyeOff,
-   FlaskConical,
-   ImagePlus,
-   Italic,
-   Link,
-   Megaphone,
-   Quote,
-   Radio,
-   Send,
-   Strikethrough,
-} from "lucide-vue-next";
+import { Bold, Code, EyeOff, ImagePlus, Italic, Link, Quote, Strikethrough } from "lucide-vue-next";
+import AdminConfirm, { type ConfirmState } from "@admin/components/AdminConfirm.vue";
+import AdminFold from "@admin/components/AdminFold.vue";
+import AdminOptions from "@admin/components/AdminOptions.vue";
+import AdminPage from "@admin/components/AdminPage.vue";
+import AdminPostHistory from "@admin/components/AdminPostHistory.vue";
+import PostRepo, { type LivePost, type PostDefaults, type PostTarget, type ScheduledPost } from "@admin/entities/PostRepo";
+import { errorMessage } from "@admin/modules/errors";
+import { num } from "@admin/modules/format";
 import BaseButton from "@shared/ui/BaseButton.vue";
-import BaseModal from "@shared/ui/BaseModal.vue";
-import AdminRepo, { type BroadcastItem } from "@admin/entities/AdminRepo";
-import { timeAgo } from "@shared/modules/formatters";
+import BaseSwitch from "@shared/ui/BaseSwitch.vue";
+import { formatDateTime } from "@shared/modules/formatters";
 
 const STORAGE_KEY = "admin_channel_post_button";
 
@@ -315,17 +170,22 @@ const fileInput = ref<HTMLInputElement | null>(null);
 const withButton = ref(true);
 const buttonText = ref("");
 const buttonUrl = ref("");
-const defaults = ref<{ channels: string[]; button_text: string; button_url: string; bot_audience: number } | null>(null);
+const defaults = ref<PostDefaults | null>(null);
+const formElement = ref<HTMLFormElement | null>(null);
+const history = ref<InstanceType<typeof AdminPostHistory> | null>(null);
 
 /* ===== Qayerga ===== */
-type Target = "channel" | "bot";
-const targets = ref<Target[]>(["channel"]);
+const EVERYONE = "all";
+const targets = ref<PostTarget[]>(["channel"]);
+const audience = ref(EVERYONE);
+const audiences = computed(() => defaults.value?.audiences ?? []);
+const audienceCount = (value: string) => audiences.value.find((item) => item.value === value)?.count ?? null;
 const targetOptions = computed(() => [
-   { value: "channel" as const, label: "Kanal", icon: Megaphone, count: null },
-   { value: "bot" as const, label: "Bot obunachilari", icon: Bot, count: defaults.value?.bot_audience ?? null },
+   { value: "channel" as const, label: "Kanal", count: null },
+   { value: "bot" as const, label: "Bot obunachilari", count: audienceCount(EVERYONE) },
 ]);
 
-function toggleTarget(value: Target) {
+function toggleTarget(value: PostTarget) {
    targets.value = targets.value.includes(value) ? targets.value.filter((item) => item !== value) : [...targets.value, value];
 }
 
@@ -335,13 +195,28 @@ const audienceText = computed(() => {
       const count = defaults.value?.channels.length ?? 1;
       parts.push(count > 1 ? `${count} ta kanalga` : "kanalga");
    }
-   if (targets.value.includes("bot")) parts.push(`bot orqali ${defaults.value?.bot_audience ?? 0} kishiga`);
-   return parts.length ? `${parts.join(" va ")} yuboriladi.`.replace(/^./, (c) => c.toUpperCase()) : "Qayerga yuborishni tanlang.";
+   if (targets.value.includes("bot")) parts.push(`bot orqali ${num(audienceCount(audience.value))} kishiga`);
+   if (!parts.length) return "Qayerga yuborishni tanlang.";
+   const time = when.value === "later" && publishAt.value ? `${formatDateTime(publishAt.value)} da ` : "";
+   return `${parts.join(" va ")} ${time}yuboriladi.`.replace(/^./, (c) => c.toUpperCase());
 });
 
-const confirmText = computed(
-   () => `${audienceText.value} Yuborilgandan keyin uni bu yerdan o'chirib bo'lmaydi — avval "O'zimga sinab ko'rish" bilan tekshirib oling.`,
-);
+/* ===== Qachon ===== */
+const WHEN_OPTIONS = [
+   { value: "now", label: "Hozir" },
+   { value: "later", label: "Vaqtini belgilash" },
+];
+const when = ref("now");
+const publishAt = ref("");
+
+/** Vaqt maydoni qiymati: admin boshqa mamlakatda bo'lsa ham Toshkent vaqti ("2026-12-30T10:00") */
+const tashkentTime = (date: Date) => date.toLocaleString("sv-SE", { timeZone: "Asia/Tashkent" }).slice(0, 16).replace(" ", "T");
+
+// Bo'sh maydon o'rniga — keyingi butun soat
+watch(when, (value) => {
+   if (value !== "later" || publishAt.value) return;
+   publishAt.value = `${tashkentTime(new Date(Date.now() + 3600_000)).slice(0, 14)}00`;
+});
 
 /* ===== Formatlash ===== */
 type Tool = { label: string; hint: string; icon: Component; before: string; after: string; placeholder: string; line?: boolean };
@@ -400,7 +275,7 @@ watch(text, (value) => {
    previewTimer = setTimeout(async () => {
       const request = ++previewRequest;
       try {
-         const { data } = await AdminRepo.postPreview(value);
+         const { data } = await PostRepo.preview(value);
          // Eskirgan javob yangisini bosib ketmasin
          if (request !== previewRequest) return;
          previewHtml.value = data.html;
@@ -413,9 +288,9 @@ watch(text, (value) => {
 
 const sending = ref(false);
 const testing = ref(false);
-const confirmOpen = ref(false);
-const error = ref<string | null>(null);
-const success = ref<string | null>(null);
+const confirm = ref<ConfirmState | null>(null);
+const error = ref("");
+const success = ref("");
 
 // Telegram cheklovi: rasm izohi 1024, oddiy xabar 4096 belgi
 const textLimit = computed(() => (photo.value ? 1024 : 4096));
@@ -426,7 +301,7 @@ const canTest = computed(
       !textTooLong.value &&
       (!withButton.value || Boolean(buttonText.value.trim() && buttonUrl.value.trim())),
 );
-const canSend = computed(() => canTest.value && targets.value.length > 0);
+const canSend = computed(() => canTest.value && targets.value.length > 0 && (when.value === "now" || Boolean(publishAt.value)));
 
 function onPhoto(event: Event) {
    const file = (event.target as HTMLInputElement).files?.[0];
@@ -449,11 +324,22 @@ function resetButton() {
    buttonUrl.value = defaults.value.button_url;
 }
 
-function askConfirm() {
+function submit() {
    if (!canSend.value) return;
-   error.value = null;
-   success.value = null;
-   confirmOpen.value = true;
+   error.value = "";
+   success.value = "";
+   // Belgilangan postni bekor qilish mumkin — tasdiq faqat darhol ketadigan uchun
+   if (when.value === "later") {
+      send();
+      return;
+   }
+   confirm.value = {
+      title: "Yuborilsinmi?",
+      description: audienceText.value,
+      note: "Yuborilgandan keyin uni bu yerdan o'chirib bo'lmaydi.",
+      confirmText: "Yuborish",
+      run: send,
+   };
 }
 
 function payload(test = false) {
@@ -463,26 +349,30 @@ function payload(test = false) {
       button_text: withButton.value ? buttonText.value.trim() : null,
       button_url: withButton.value ? buttonUrl.value.trim() : null,
       targets: targets.value,
+      audience: audience.value,
+      publish_at: !test && when.value === "later" ? publishAt.value : null,
       test,
    };
 }
 
-function showError(err: any) {
-   const errors = err.response?.data?.errors;
-   error.value = errors ? (Object.values(errors).flat()[0] as string) : (err.response?.data?.message ?? "Yuborib bo'lmadi.");
+/** Maydon xatosi bo'lsa — aynan o'shanisi */
+function showError(exception: unknown) {
+   const errors = (exception as { response?: { data?: { errors?: Record<string, string[]> } } }).response?.data?.errors;
+   error.value = errors ? Object.values(errors).flat()[0] : errorMessage(exception, "Yuborib bo'lmadi.");
 }
 
 async function send() {
-   confirmOpen.value = false;
    sending.value = true;
    try {
-      const { data } = await AdminRepo.sendChannelPost(payload());
+      const { data } = await PostRepo.send(payload());
       success.value = data.message;
       text.value = "";
       removePhoto();
-      if (targets.value.includes("bot")) loadBroadcasts();
-   } catch (err: any) {
-      showError(err);
+      when.value = "now";
+      publishAt.value = "";
+      history.value?.load();
+   } catch (exception) {
+      showError(exception);
    } finally {
       sending.value = false;
    }
@@ -491,62 +381,64 @@ async function send() {
 /** Faqat adminning o'ziga — matn va rasm saqlanib qoladi */
 async function sendTest() {
    if (!canTest.value) return;
-   error.value = null;
-   success.value = null;
+   error.value = "";
+   success.value = "";
    testing.value = true;
    try {
-      const { data } = await AdminRepo.sendChannelPost(payload(true));
+      const { data } = await PostRepo.send(payload(true));
       success.value = data.message;
-   } catch (err: any) {
-      showError(err);
+   } catch (exception) {
+      showError(exception);
    } finally {
       testing.value = false;
    }
 }
 
-/* ===== Botga yuborilganlar: tugamagani bo'lsa har 5 soniyada yangilanadi ===== */
-const broadcasts = ref<BroadcastItem[]>([]);
-let broadcastTimer: ReturnType<typeof setTimeout> | undefined;
-
-async function loadBroadcasts() {
-   clearTimeout(broadcastTimer);
-   try {
-      const { data } = await AdminRepo.broadcasts();
-      broadcasts.value = data;
-   } catch {
+/** Bekor qilingan post formaga qaytadi (yozib turgan matni bo'lsa — unga tegilmaydi) */
+function restore(post: ScheduledPost) {
+   if (text.value.trim()) {
+      success.value = "Post bekor qilindi.";
       return;
    }
-   if (broadcasts.value.some((item) => !item.finished_at)) {
-      broadcastTimer = setTimeout(loadBroadcasts, 5000);
+   text.value = post.text;
+   targets.value = post.targets;
+   audience.value = post.audience;
+   withButton.value = Boolean(post.button_text);
+   if (post.button_text && post.button_url) {
+      buttonText.value = post.button_text;
+      buttonUrl.value = post.button_url;
    }
+   if (new Date(post.publish_at) > new Date()) {
+      publishAt.value = tashkentTime(new Date(post.publish_at));
+      when.value = "later";
+   }
+   success.value = "Post bekor qilindi, matni formaga qaytdi.";
+   formElement.value?.scrollIntoView({ block: "start", behavior: "smooth" });
 }
 
 onBeforeUnmount(() => {
-   clearTimeout(broadcastTimer);
    clearTimeout(previewTimer);
 });
 
 /* ===== Jonli post ===== */
-const live = ref<{ enabled: boolean; posted: boolean; channels: string[]; preview: string; buttons: string[] } | null>(
-   null,
-);
+const live = ref<LivePost | null>(null);
 const liveSaving = ref(false);
 
 async function loadLive() {
-   const { data } = await AdminRepo.channelLivePost();
+   const { data } = await PostRepo.live();
    live.value = data;
 }
 
 async function toggleLive(enabled: boolean) {
    if (!live.value) return;
-   error.value = null;
-   success.value = null;
+   error.value = "";
+   success.value = "";
    liveSaving.value = true;
    try {
-      const { data } = await AdminRepo.updateChannelLivePost(enabled);
+      const { data } = await PostRepo.updateLive(enabled);
       success.value = data.message;
-   } catch (err: any) {
-      error.value = err.response?.data?.message ?? "Saqlab bo'lmadi.";
+   } catch (exception) {
+      error.value = errorMessage(exception, "Saqlab bo'lmadi.");
    } finally {
       liveSaving.value = false;
       // Kalit holati serverdagi haqiqiy holatga qaytadi (xato bo'lsa ham)
@@ -565,8 +457,7 @@ watch([buttonText, buttonUrl], ([label, url]) => {
 
 onMounted(async () => {
    loadLive().catch((err) => console.error("Live post state failed.", err));
-   loadBroadcasts();
-   const { data } = await AdminRepo.channelPostDefaults();
+   const { data } = await PostRepo.defaults();
    defaults.value = data;
 
    let saved: { label?: string; url?: string } = {};
@@ -581,33 +472,142 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-/* Formatlash paneli matn maydoni bilan bitta blok bo'lib turadi */
-.post-toolbar {
-   display: flex;
-   flex-wrap: wrap;
-   gap: 2px;
-   border: 1px solid var(--z-border);
-   border-bottom: 0;
-   border-radius: 0.75rem 0.75rem 0 0;
-   background: var(--z-muted);
-   padding: 3px;
-}
-
-.post-tool {
+.post-grid {
    display: grid;
-   width: 2.25rem;
-   height: 2rem;
-   place-items: center;
-   border-radius: 0.5rem;
-   color: var(--z-muted-text);
-   cursor: pointer;
-   transition: background-color 0.15s ease, color 0.15s ease;
+   grid-template-columns: minmax(0, 1fr);
+   gap: 24px;
 }
 
-.post-tool:hover,
-.post-tool:focus-visible {
-   background: var(--z-card);
+/* Vositalar matn maydoni bilan bitta blok */
+.post-editor {
+   border: 1px solid var(--z-border);
+   border-radius: 12px;
+}
+
+.post-editor:focus-within {
+   border-color: var(--z-foreground);
+}
+
+.post-tools {
+   display: grid;
+   grid-template-columns: repeat(7, minmax(0, 1fr));
+   border-bottom: 1px solid var(--adm-line);
+}
+
+.post-tools button {
+   display: grid;
+   height: 40px;
+   place-items: center;
+   border: 0;
+   border-radius: 12px;
+   background: none;
+   color: var(--z-muted-text);
+}
+
+.post-tools button:hover {
    color: var(--z-foreground);
+}
+
+.post-editor textarea {
+   display: block;
+   width: 100%;
+   border: 0;
+   background: none;
+   padding: 12px 14px;
+   color: var(--z-foreground);
+   font-size: 16px;
+   line-height: 1.5;
+   outline: none;
+}
+
+.post-editor textarea::placeholder {
+   color: var(--z-muted-text);
+   opacity: 1;
+}
+
+.post-preview {
+   display: grid;
+   grid-template-columns: minmax(0, 340px);
+   gap: 4px;
+   justify-content: center;
+   border-radius: 14px;
+   background: var(--adm-soft);
+   padding: 16px;
+}
+
+.post-bubble {
+   overflow: hidden;
+   border-radius: 14px;
+   background: var(--z-background);
+   font-size: 14px;
+   line-height: 1.5;
+}
+
+.post-bubble img {
+   width: 100%;
+   max-height: 288px;
+   object-fit: cover;
+}
+
+.post-bubble p,
+.tg-preview {
+   margin: 0;
+   overflow-wrap: anywhere;
+   padding: 10px 14px;
+   white-space: pre-wrap;
+}
+
+.post-bubble p {
+   color: var(--z-muted-text);
+}
+
+.post-button {
+   overflow: hidden;
+   border-radius: 10px;
+   background: var(--z-background);
+   padding: 9px 12px;
+   font-size: 13px;
+   font-weight: 500;
+   text-align: center;
+   text-overflow: ellipsis;
+   white-space: nowrap;
+}
+
+.post-send {
+   display: grid;
+   gap: 8px;
+}
+
+@media (min-width: 700px) {
+   .post-send {
+      grid-template-columns: 1fr auto auto;
+      align-items: center;
+   }
+}
+
+@media (min-width: 960px) {
+   .post-grid {
+      grid-template-columns: minmax(0, 1fr) 340px;
+      gap: 24px 48px;
+   }
+
+   .post-send {
+      grid-column: 1;
+      justify-content: start;
+   }
+
+   .post-editor textarea {
+      font-size: 14px;
+   }
+
+   .post-tools {
+      display: flex;
+      padding: 0 4px;
+   }
+
+   .post-tools button {
+      width: 40px;
+   }
 }
 
 /* Telegram teglari ko'rinishi */

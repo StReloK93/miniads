@@ -11,6 +11,16 @@ Artisan::command('inspire', function () {
 
 
 
+// Yurak urishi: to'xtab qolsa, ilovaga kelgan so'rovlar buni payqab adminga xabar beradi (SchedulerHealth)
+Schedule::call(fn () => \App\Services\SchedulerHealth::beat())
+    ->everyMinute()
+    ->name('scheduler-beat');
+
+// Rejalashtirilgan postlar: og'ir vazifalardan (import, bildirishnomalar) oldin turadi — vaqtida chiqsin
+Schedule::command('posts:send-due')
+    ->everyMinute()
+    ->withoutOverlapping(10);
+
 Schedule::command('products:flush-views')
     ->everyFiveMinutes()
     ->withoutOverlapping();
@@ -37,6 +47,11 @@ Schedule::command('channel:live-post')
     ->everyFifteenMinutes()
     ->withoutOverlapping(10);
 
+// Kanaldagi postlar necha marta ko'rilgani — sotuvchiga "E'lonlarim"da ko'rsatiladi
+Schedule::command('channel:sync-views')
+    ->hourlyAt(25)
+    ->withoutOverlapping(30);
+
 // Foydalanuvchilar kanalga a'zomi (admin panel: kanal / bot / ikkalasi). Har safar 300 nafar, eng eskisi birinchi
 Schedule::command('users:check-channels --limit=300')
     ->everyTenMinutes()
@@ -58,6 +73,11 @@ Schedule::command('instagram:story')
 Schedule::command('instagram:refresh-token')
     ->dailyAt('03:30')
     ->withoutOverlapping();
+
+// Bazaning kunlik nusxasi (config/backup.php): eski e'lonlar tozalanishidan (04:00) oldin
+Schedule::command('backup:database')
+    ->dailyAt('03:00')
+    ->withoutOverlapping(60);
 
 // Valyuta kursi (Markaziy bank): har soat tekshiriladi, o'zgarganda e'lonlarning so'mdagi narxi qayta hisoblanadi
 Schedule::command('currency:refresh')

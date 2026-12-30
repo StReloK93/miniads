@@ -2,6 +2,21 @@ import { isTMA, on, postEvent } from "@tma.js/bridge";
 import { useAuth } from "@shared/store/useAuth";
 import ProfileRepo from "@shared/entities/Profile/ProfileRepo";
 
+const ASKED_KEY = "bot_access_asked_at";
+const ASK_AGAIN_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** Taklifni yaqinda ko'rganmi; ko'rmagan bo'lsa — hozir ko'rdi deb belgilaydi */
+function wasAskedRecently(): boolean {
+   try {
+      if (Date.now() - Number(localStorage.getItem(ASKED_KEY) ?? 0) < ASK_AGAIN_MS) return true;
+      localStorage.setItem(ASKED_KEY, String(Date.now()));
+      return false;
+   } catch {
+      // Xotira yopiq bo'lsa eslab qololmaymiz — har safar so'rab bezovta qilmaymiz
+      return true;
+   }
+}
+
 /**
  * Bot foydalanuvchiga faqat ruxsat bergandan (yoki /start bosgandan) keyin yoza oladi.
  * Ruxsat Telegram'ning o'z oynasi bilan so'raladi; allaqachon berilgan bo'lsa oyna chiqmaydi.
@@ -33,5 +48,14 @@ export function useBotAccess() {
       return allowed;
    }
 
-   return { ensureWriteAccess };
+   /**
+    * Yo'l-yo'lakay taklif: e'lon joylangach yoki sevimliga qo'shilgach — bot xabarining foydasi ayni shu payt tushunarli.
+    * Rad etilsa haftada bir martadan ko'p so'ralmaydi; asosiy amalni kutdirmaydi va to'xtatmaydi.
+    */
+   function suggestWriteAccess() {
+      if (!authStore.user || authStore.user.bot_can_message || !isTMA() || wasAskedRecently()) return;
+      ensureWriteAccess().catch((error) => console.error("Bot access request failed.", error));
+   }
+
+   return { ensureWriteAccess, suggestWriteAccess };
 }

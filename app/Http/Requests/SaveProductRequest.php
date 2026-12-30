@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Models\Category;
 use App\Models\Parameter;
 use App\Models\Product;
+use App\Rules\ContactNotBlocked;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -78,19 +79,21 @@ class SaveProductRequest extends FormRequest
     public function rules(): array
     {
         $isUpdate = $this->route('id') !== null;
+        // Taqiqlangan raqam bilan e'lon qo'yib bo'lmaydi. Admin esa istalgan e'lonni tahrirlay oladi
+        $contact = $this->user()?->role === 'admin' ? [] : [new ContactNotBlocked()];
 
         return [
-            'title' => ['required', 'string', 'max:255'],
+            'title' => ['required', 'string', 'max:255', ...$contact],
             // Vitrina mahsulotidan e'lon: faqat o'z vitrinasi (ProductService tekshiradi)
             'vitrina_id' => ['nullable', 'integer'],
-            'description' => ['nullable', 'string', 'max:10000'],
+            'description' => ['nullable', 'string', 'max:10000', ...$contact],
             'category_id' => [
                 $isUpdate ? 'nullable' : 'required',
                 'integer',
                 Rule::exists('categories', 'id')->whereNull('deleted_at'),
             ],
             'district_id' => ['nullable', 'integer', Rule::exists('districts', 'id')],
-            'phone' => ['nullable', 'string', 'max:32'],
+            'phone' => ['nullable', 'string', 'max:32', ...$contact],
             'price' => ['nullable', 'numeric', 'min:0', 'max:9999999999999'],
             'price_type_id' => ['nullable', 'integer', Rule::exists('price_types', 'id')],
             'back_color_id' => ['nullable', 'integer', Rule::exists('back_colors', 'id')],

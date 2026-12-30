@@ -3,14 +3,30 @@
       <section
          class="w-full h-dvh overflow-hidden no-scrollbar relative z-ambient sm:max-w-125 sm:border-x sm:border-(--z-border) sm:shadow-2xl"
       >
+         <!--
+            Pastki qatlam — menyuli sahifalar (lenta, bo'lim, sevimlilar...). E'lon yoki vitrina ustidan ochilganda
+            u yashirin holda saqlanadi: "orqaga" bosilganda lenta o'sha joyida, filtr va qidiruv natijasi bilan turadi.
+         -->
+         <transition :name="animationName">
+            <div v-if="listRoute" class="list-layer" :class="{ 'is-covered': isListCovered }" :inert="isListCovered">
+               <RouterView :route="listRoute" @vue:mounted="onComponentMounted" />
+            </div>
+         </transition>
+
+         <!--
+            Ustki qatlam — qolgan sahifalar. Layout ichidagilar bitta kalit ostida (o'tishni layout o'zi boshqaradi).
+            E'lon/vitrina — manzil bo'yicha: e'londan o'xshash e'longa o'tish yangi sahifa bo'lib ochiladi,
+            eski sahifa joyida ma'lumot almashib, pastdan tepaga aylanib qolmaydi.
+         -->
          <RouterView v-slot="{ Component, route }">
             <transition :name="animationName" mode="out-in">
-               <!--
-                  Layout ichidagi sahifalar bitta kalit ostida (o'tishni layout o'zi boshqaradi).
-                  E'lon/vitrina — manzil bo'yicha: e'londan o'xshash e'longa o'tish yangi sahifa bo'lib ochiladi,
-                  eski sahifa joyida ma'lumot almashib, pastdan tepaga aylanib qolmaydi.
-               -->
-               <component :is="Component" :key="route.meta.layoutKey ?? route.path" @vue:mounted="onComponentMounted" />
+               <component
+                  :is="Component"
+                  v-if="!isListRoute(route)"
+                  :key="route.meta.layoutKey ?? route.path"
+                  class="page-layer"
+                  @vue:mounted="onComponentMounted"
+               />
             </transition>
          </RouterView>
          <OnboardingTour />
@@ -20,13 +36,13 @@
 
 <script setup lang="ts">
 import { useFocusedInput } from "@shared/composables/useFocusInput";
-import { useRoute, useRouter } from "vue-router";
+import { useRoute, useRouter, type RouteLocationNormalizedLoaded } from "vue-router";
 
-import { nextTick, onMounted, ref } from "vue";
+import { computed, nextTick, onMounted, ref, shallowRef, watch } from "vue";
 import { useCategory } from "@shared/entities/Category/useCategory";
 import { useCity } from "@shared/entities/District/useCity";
 import { on, postEvent } from "@tma.js/bridge";
-import { goBack, runBackHandler } from "@/modules/navigation";
+import { goBack, isDetailRoute, runBackHandler } from "@/modules/navigation";
 import { useAdminMessages } from "@/features/notifications/useAdminMessages";
 import OnboardingTour from "@/features/help/OnboardingTour.vue";
 // Administratsiya xabarlari: kirgan foydalanuvchi uchun yuklanadi, menyuda belgi bo'lib turadi
@@ -37,6 +53,20 @@ const animationName = ref("");
 
 const router = useRouter();
 const route = useRoute();
+
+/* Pastki qatlamda qaysi ro'yxat turibdi. Boshqa sahifalarga (e'lon joylash, kirish) o'tilganda u yopiladi — qaytganda yangilanadi */
+const isListRoute = (to: RouteLocationNormalizedLoaded) => to.meta.layoutKey === "nav";
+const listRoute = shallowRef<RouteLocationNormalizedLoaded | null>(null);
+const isListCovered = computed(() => isDetailRoute(route.name));
+
+watch(
+   router.currentRoute,
+   (to) => {
+      if (isListRoute(to)) listRoute.value = to;
+      else if (!isDetailRoute(to.name)) listRoute.value = null;
+   },
+   { immediate: true },
+);
 
 const { hasFocusedInput, focusedElement } = useFocusedInput();
 function onComponentMounted() {

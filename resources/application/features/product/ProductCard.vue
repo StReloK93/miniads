@@ -74,26 +74,17 @@
                   <span class="shrink-0">· {{ timeAgo(timeValue) }}</span>
                </p>
 
-               <!-- E'lonlarimda: sotuvchi uchun asosiy ko'rsatkich — necha marta ko'rilgan -->
-               <span
-                  v-if="showViews"
-                  class="shrink-0 inline-flex items-center gap-1 text-[11px] font-medium text-(--z-muted-text) tabular-nums"
-               >
-                  <Eye class="size-3.5" />
-                  {{ (product.views_count ?? 0).toLocaleString("ru-RU") }}
-               </span>
-
                <button
                   v-if="showFavorite"
                   type="button"
                   class="size-8 -my-1.5 -mr-1 shrink-0 grid place-items-center rounded-full cursor-pointer transition active:scale-90 hover:bg-(--z-muted) disabled:opacity-50"
-                  :aria-label="product.is_favorite ? $t('product.unfavorite') : $t('product.favorite')"
+                  :aria-label="isFavorite ? $t('product.unfavorite') : $t('product.favorite')"
                   :disabled="isFavoriteButtonLoading"
                   @click.stop="toggleFavorite"
                >
                   <Heart
                      class="size-4.5 transition-colors"
-                     :class="product.is_favorite ? 'fill-(--z-foreground) text-(--z-foreground)' : 'text-(--z-muted-text)'"
+                     :class="isFavorite ? 'fill-(--z-foreground) text-(--z-foreground)' : 'text-(--z-muted-text)'"
                   />
                </button>
             </div>
@@ -106,14 +97,13 @@
 </template>
 
 <script setup lang="ts">
-import { Eye, Heart, Images, MapPin, Store } from "lucide-vue-next";
+import { Heart, Images, MapPin, Store } from "lucide-vue-next";
 import { formatProductPrice, timeAgo } from "@shared/modules/formatters";
 import { productSpecs } from "@shared/modules/productSpecs";
 import { useCategoryTheme } from "@/features/category/categoryTheme";
 import { IProduct } from "@shared/types";
-import { computed, ref } from "vue";
-import FavoriteRepo from "@shared/entities/Favorite/FavoriteRepo";
-import { requireAuth } from "@/features/auth/requireAuth";
+import { computed } from "vue";
+import { useFavorite } from "@/features/product/useFavorite";
 import ProductImageView from "@shared/ui/ProductImageView.vue";
 
 /**
@@ -126,8 +116,6 @@ const props = withDefaults(
       product: IProduct;
       showFavorite?: boolean;
       showCategory?: boolean;
-      /** Ko'rishlar soni (E'lonlarim sahifasi) */
-      showViews?: boolean;
       inactive?: boolean;
       /** Bosilganda e'lon sahifasi ochiladi (sevimlilardagi muddati tugagan e'lonni boshqalar ocholmaydi) */
       linkable?: boolean;
@@ -136,7 +124,6 @@ const props = withDefaults(
    {
       showFavorite: true,
       showCategory: true,
-      showViews: false,
       inactive: false,
       linkable: true,
       timeField: "published_at",
@@ -174,20 +161,5 @@ const categoryLabel = computed(() => {
    return leaf ? `${root} · ${leaf}` : root;
 });
 
-const isFavoriteButtonLoading = ref(false);
-
-async function toggleFavorite() {
-   if (!requireAuth()) return;
-   isFavoriteButtonLoading.value = true;
-   try {
-      if (props.product.is_favorite) {
-         await FavoriteRepo.delete(props.product.id);
-      } else {
-         await FavoriteRepo.store(props.product.id);
-      }
-      props.product.is_favorite = !props.product.is_favorite;
-   } finally {
-      isFavoriteButtonLoading.value = false;
-   }
-}
+const { isFavorite, isBusy: isFavoriteButtonLoading, toggle: toggleFavorite } = useFavorite(() => props.product);
 </script>

@@ -40,15 +40,12 @@
 
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, ref, watch } from "vue";
-import { useRoute } from "vue-router";
-import { isTMA, postEvent } from "@tma.js/bridge";
 import { X } from "lucide-vue-next";
 import { pushBackHandler } from "@/modules/navigation";
 
 const props = defineProps<{ open: boolean; title: string }>();
 const emit = defineEmits<{ (e: "close"): void }>();
 
-const route = useRoute();
 const panel = ref<HTMLElement | null>(null);
 let removeBackHandler: (() => void) | null = null;
 
@@ -56,14 +53,8 @@ function close() {
    emit("close");
 }
 
-function setTelegramBackButton(visible: boolean) {
-   if (isTMA()) postEvent("web_app_setup_back_button", { is_visible: visible });
-}
-
 function attach() {
    removeBackHandler = pushBackHandler(close);
-   // Bosh sahifada Telegram tugmasi yashirin — oyna ochiqligida ko'rinadi
-   setTelegramBackButton(true);
    document.body.classList.add("overflow-hidden");
    nextTick(() => panel.value?.focus());
 }
@@ -72,7 +63,6 @@ function detach() {
    if (!removeBackHandler) return;
    removeBackHandler();
    removeBackHandler = null;
-   setTelegramBackButton(route.name !== "home");
    document.body.classList.remove("overflow-hidden");
 }
 

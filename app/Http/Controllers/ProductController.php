@@ -14,6 +14,7 @@ use App\Services\ProductViewService;
 use App\Services\ProductSearchService;
 use App\Models\Vitrina;
 use App\Services\ProductFilters;
+use App\Services\ProductResults;
 use App\Http\Requests\SaveProductRequest;
 use App\Jobs\SyncProductToTelegram;
 class ProductController extends Controller
@@ -92,9 +93,7 @@ class ProductController extends Controller
             ->find($id);
 
         if (!$product) {
-            return response()->json([
-                'message' => __('messages.ad_not_found'),
-            ], 404);
+            return $this->unavailable(Product::onlyTrashed()->find($id));
         }
 
         $user = auth()->user();
@@ -102,10 +101,7 @@ class ProductController extends Controller
         $isExpired = $product->expires_at && $product->expires_at < now();
         // Sevimliga qo'shgan odam muddati o'tgan e'lonni ham ochadi: raqami kerak bo'lib qolishi mumkin
         if ($isExpired && !$isOwnerOrAdmin && !$product->is_favorite) {
-            return response()->json([
-                'message' => __('messages.ad_not_found'),
-                'is_expired' => true,
-            ], 404);
+            return $this->unavailable($product);
         }
         $product->setAttribute('is_expired', (bool) $isExpired);
 
@@ -114,28 +110,7 @@ class ProductController extends Controller
             $viewService->record($product, auth()->id());
         }
 
-        // Shunga yaqin (o'xshash) faol e'lonlarni yuklash
-        $categoryIds = [$product->category_id];
-        if ($product->category && $product->category->parent_id) {
-            $siblingIds = Category::where('parent_id', $product->category->parent_id)->pluck('id')->toArray();
-            $categoryIds = array_unique(array_merge($categoryIds, $siblingIds));
-        }
-
-        $similarProducts = Product::withExists([
-            'favorites as is_favorite' => fn($q) => $q->where('user_id', auth()->id())
-        ])
-            ->active()
-            ->where('id', '!=', $product->id)
-            ->whereIn('category_id', $categoryIds)
-            // O'xshashlar — foydalanuvchi tanlagan shahardan (yoki butun viloyatga berilgan)
-            ->when(auth()->user()?->active_district_id, fn ($q, int $cityId) => ProductFilters::inCity($q, $cityId))
-            ->latest('published_at')
-            ->latest('id')
-            // Gorizontal lenta: bir nechta karta
-            ->take(8)
-            ->get();
-
-        $product->setRelation('similar_products', $similarProducts);
+        $product->setRelation('similar_products', $this->similarProducts($product));
 
         // Sotuvchining boshqa e'lonlari — ishonch uchun. Bot e'lonlari turli odamlarniki, ularda ma'nosiz
         $sellerProducts = $product->is_bot ? collect() : Product::withExists([
@@ -247,6 +222,44 @@ class ProductController extends Controller
             ->get();
     }
 
+    /** Shunga yaqin (o'xshash) faol e'lonlar: shu bo'lim va uning yonidagi bo'limlardan */
+    private function similarProducts(Product $product)
+    {
+        $categoryIds = [$product->category_id];
+        if ($product->category && $product->category->parent_id) {
+            $siblingIds = Category::where('parent_id', $product->category->parent_id)->pluck('id')->toArray();
+            $categoryIds = array_unique(array_merge($categoryIds, $siblingIds));
+        }
+
+        return Product::withExists([
+            'favorites as is_favorite' => fn($q) => $q->where('user_id', auth()->id())
+        ])
+            ->active()
+            ->where('id', '!=', $product->id)
+            ->whereIn('category_id', $categoryIds)
+            // O'xshashlar — foydalanuvchi tanlagan shahardan (yoki butun viloyatga berilgan)
+            ->when(auth()->user()?->active_district_id, fn ($q, int $cityId) => ProductFilters::inCity($q, $cityId))
+            ->latest('published_at')
+            ->latest('id')
+            // Gorizontal lenta: bir nechta karta
+            ->take(8)
+            ->get();
+    }
+
+    /**
+     * E'lon tugagan, sotilgan yoki o'chirilgan. Kanaldagi eski postlardan shu yerga ko'p kelinadi —
+     * odam quruq "topilmadi"da qolmasin: bo'limi (kuzatish uchun) va o'xshash e'lonlar qaytadi.
+     */
+    private function unavailable(?Product $product)
+    {
+        return response()->json([
+            'message' => __('messages.ad_not_found'),
+            'is_expired' => $product !== null,
+            'category' => $product?->category?->loadMissing('parent.parent'),
+            'similar_products' => $product ? $this->similarProducts($product) : [],
+        ], 404);
+    }
+
     public function myAds(Request $request, $status)
     {
         // Admin Telegram assistent (bot) qo'ygan e'lonlarni ham ilovadan boshqaradi: ?owner=bot
@@ -263,8 +276,7 @@ class ProductController extends Controller
             default => null,
         };
 
-        return $query->get()->each
-            ->append('days');
+        return ProductResults::attach($query->get()->each->append('days'));
     }
 
     public function search(Request $request, ProductSearchService $searchService)
@@ -282,10 +294,7 @@ class ProductController extends Controller
             return ['count' => count($searchService->matchingIds($request))];
         }
 
-        $query = Product::query()->setEagerLoads([])->active()
-            ->when($request->integer('category_id'), fn ($q, int $id) => $q->where('products.category_id', $id));
-
-        return ['count' => ProductFilters::apply($query, $request)->count()];
+        return ['count' => $searchService->filtered($request)->count()];
     }
 
 

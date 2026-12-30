@@ -1,108 +1,80 @@
 <template>
-   <section class="admin-page">
-      <BaseDrawer :open="drawerOpen" :title="title" @close="drawerOpen = false">
-         <BaseForm
-            :key="formKey"
-            :submit="submit"
-            :super-refine="superRefine"
-            :input-configs="inputConfigs"
-            @close="drawerOpen = false"
-         />
-      </BaseDrawer>
+   <AdminPage :error="error">
+      <template #actions><BaseButton @click="openCreateForm">Qo'shish</BaseButton></template>
 
-      <header class="admin-page-heading">
-         <div>
-            <h1>Parametrlar</h1>
-            <p class="admin-muted">Kategoriyalarga biriktiriladigan e'lon maydonlarini boshqaring.</p>
-         </div>
-         <BaseButton size="sm" @click="openCreateForm">
-            <template #icon><Plus class="size-4" /></template>
-            Parametr qo'shish
-         </BaseButton>
-      </header>
-
-      <p v-if="error" class="admin-alert admin-alert-error">{{ error }}</p>
-
-      <AdminTabs v-model="kind" :tabs="kindTabs" />
-
-      <section class="admin-chart-card py-1!">
-         <label class="admin-search my-2">
-            <Search class="size-4 shrink-0" />
-            <input v-model="search" type="search" placeholder="Parametr nomi yoki variant" />
+      <div class="adm-toolbar">
+         <label class="adm-search">
+            <Search class="size-4" aria-hidden="true" />
+            <input v-model="search" type="search" placeholder="Parametr yoki variant nomi" />
          </label>
-         <p v-if="loading" class="admin-loading">Parametrlar yuklanmoqda…</p>
-         <div v-else class="admin-list">
-            <div v-for="parameter in visible" :key="parameter.id" class="admin-list-row">
-               <span class="admin-list-main">
-                  <span class="admin-list-title">{{ parameter.title }}</span>
-                  <span class="admin-list-meta">
-                     {{ kindLabel(parameter) }}<template v-if="parameter.unit"> · {{ parameter.unit }}</template>
-                     <template v-if="optionsOf(parameter).length"> · {{ optionsOf(parameter).length }} variant</template>
-                     · #{{ parameter.id }}
-                  </span>
-                  <span v-if="optionsOf(parameter).length" class="admin-list-meta">{{ optionsOf(parameter).join(", ") }}</span>
-               </span>
-               <BaseButton size="xs" severity="secondary" icon-only title="Tahrirlash" @click="openEditForm(parameter.id)">
-                  <template #icon><Pencil class="size-3.5" /></template>
-               </BaseButton>
-               <BaseButton size="xs" severity="danger" icon-only title="O'chirish" @click="deleteTarget = parameter">
-                  <template #icon><Trash2 class="size-3.5" /></template>
-               </BaseButton>
-            </div>
-            <p v-if="!visible.length" class="admin-muted py-3">Parametr topilmadi.</p>
-         </div>
+         <AdminTabs v-model="kind" :tabs="kindTabs" />
+      </div>
+
+      <section class="adm-section">
+         <AdminSkeleton v-if="loading && !parameters?.length" />
+         <p v-else-if="!visible.length" class="adm-empty">Bunday parametr yo'q.</p>
+         <template v-else>
+            <header class="adm-list-head"><span>{{ visible.length }} ta parametr</span></header>
+            <ul class="adm-list">
+               <li v-for="parameter in visible" :key="parameter.id">
+                  <button type="button" class="adm-row" @click="openEditForm(parameter)">
+                     <span class="adm-row-main">
+                        <span class="adm-row-title">{{ parameter.title }}</span>
+                        <span class="adm-row-meta">
+                           {{ joinParts(kindLabel(parameter), parameter.unit) }}<template v-if="optionsOf(parameter).length">: {{ optionsOf(parameter).join(", ") }}</template>
+                        </span>
+                     </span>
+                  </button>
+               </li>
+            </ul>
+         </template>
       </section>
 
-      <BaseModal
-         :open="deleteTarget !== null"
-         title="O'chirishni tasdiqlang"
-         :description="`«${deleteTarget?.title}» parametri o'chiriladi.`"
-         confirm-text="O'chirish"
-         cancel-text="Bekor qilish"
-         danger
-         @close="deleteTarget = null"
-         @confirm="confirmDelete"
-      >
-         <template #icon><TriangleAlert class="size-5 text-(--z-danger)" /></template>
-      </BaseModal>
-   </section>
+      <BaseDrawer :open="drawerOpen" :title="title" @close="drawerOpen = false">
+         <BaseForm :key="formKey" :submit="submit" :super-refine="superRefine" :input-configs="inputConfigs" @close="drawerOpen = false">
+            <template #after>
+               <button v-if="editing" type="button" class="adm-link" @click="askDelete(editing)">Parametrni o'chirish</button>
+            </template>
+         </BaseForm>
+      </BaseDrawer>
+      <AdminConfirm v-model="confirm" />
+   </AdminPage>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, ref, shallowRef } from "vue";
-import { Pencil, Plus, Search, Trash2, TriangleAlert } from "lucide-vue-next";
+import { Search } from "lucide-vue-next";
 import BaseButton from "@shared/ui/BaseButton.vue";
 import BaseDrawer from "@shared/ui/BaseDrawer.vue";
-import BaseModal from "@shared/ui/BaseModal.vue";
 import BaseForm from "@admin/components/BaseForm.vue";
+import AdminConfirm, { type ConfirmState } from "@admin/components/AdminConfirm.vue";
+import AdminPage from "@admin/components/AdminPage.vue";
+import AdminSkeleton from "@admin/components/AdminSkeleton.vue";
 import AdminTabs from "@admin/components/AdminTabs.vue";
+import { joinParts } from "@admin/modules/format";
 import ParameterRepo from "@shared/entities/Parameter/ParameterRepo";
 import { useFetchDecorator } from "@shared/composables/useFetch";
-import { parameterInputs, superRefine } from "@shared/entities/Parameter/ParameterInputs";
+import { COMPONENT_LABELS, parameterInputs, superRefine } from "@shared/entities/Parameter/ParameterInputs";
 import { IParameter } from "@shared/types";
 
 const { data: parameters, execute: executeParameters, isLoading: loading } =
    useFetchDecorator<IParameter[]>(ParameterRepo.index);
 const inputConfigs = shallowRef(parameterInputs);
 
-// Telefonda 50+ parametr: bitta qatorda nom va turi, qidiruv va tur bo'yicha tablar
-const KINDS: Record<string, string> = { FieldNumber: "Son", FieldSelect: "Tanlov", FieldText: "Matn" };
+const KINDS: Record<string, string> = COMPONENT_LABELS;
 const kindLabel = (parameter: IParameter) => KINDS[parameter.component] ?? parameter.component;
 // Serverdan variantlar oddiy satrlar ro'yxati bo'lib keladi
 const optionsOf = (parameter: IParameter) => (parameter.options ?? []) as unknown as string[];
 const kind = ref("all");
 const search = ref("");
-const deleteTarget = ref<IParameter | null>(null);
+const confirm = ref<ConfirmState | null>(null);
+// Tahrirlanayotgan parametr (yangi qo'shilayotganda — null)
+const editing = ref<IParameter | null>(null);
 
 const kindTabs = computed(() => {
    const list = parameters.value ?? [];
-   const count = (component: string) => list.filter((p) => p.component === component).length;
-   return [
-      { value: "all", label: "Hammasi", count: list.length },
-      { value: "FieldSelect", label: "Tanlov", count: count("FieldSelect") },
-      { value: "FieldNumber", label: "Son", count: count("FieldNumber") },
-      { value: "FieldText", label: "Matn", count: count("FieldText") },
-   ].filter((tab) => tab.value === "all" || tab.count);
+   const kinds = Object.entries(KINDS).map(([value, label]) => ({ value, label }));
+   return [{ value: "all", label: "Hammasi" }, ...kinds.filter((tab) => list.some((p) => p.component === tab.value))];
 });
 
 const visible = computed(() => {
@@ -114,9 +86,16 @@ const visible = computed(() => {
    );
 });
 
-function confirmDelete() {
-   if (deleteTarget.value) deleteParameter(deleteTarget.value.id);
-   deleteTarget.value = null;
+function askDelete(parameter: IParameter) {
+   drawerOpen.value = false;
+   confirm.value = {
+      title: "Parametrni o'chirish",
+      description: parameter.title,
+      note: "Bu maydon e'lon formasidan olib tashlanadi.",
+      confirmText: "O'chirish",
+      danger: true,
+      run: () => deleteParameter(parameter.id),
+   };
 }
 const drawerOpen = ref(false);
 const title = ref("");
@@ -128,7 +107,8 @@ const submit = ref<(values: Record<string, unknown>) => Promise<void>>(async () 
 
 async function openCreateForm() {
    error.value = "";
-   title.value = "Yangi parametr qo'shish";
+   editing.value = null;
+   title.value = "Yangi parametr";
    inputConfigs.value.forEach((input) => (input.value = undefined));
    formKey.value += 1;
    submit.value = async (values) => {
@@ -138,9 +118,11 @@ async function openCreateForm() {
    drawerOpen.value = true;
 }
 
-async function openEditForm(id: string | number) {
+async function openEditForm(row: IParameter) {
+   const { id } = row;
    error.value = "";
-   title.value = "Parametrni tahrirlash";
+   editing.value = row;
+   title.value = row.title;
    try {
       const { data: parameter } = await ParameterRepo.show(id);
       inputConfigs.value.forEach((input) => {

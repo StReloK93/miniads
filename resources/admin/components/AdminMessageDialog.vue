@@ -1,101 +1,50 @@
 <template>
-   <BaseModal
-      :open="open"
-      :title="product ? 'Muallifga xabar' : 'Foydalanuvchiga xabar'"
-      :description="recipient ? `${recipient.name}${product ? ` · “${product.title}”` : ''}` : ''"
-      :show-buttons="false"
-      @close="emit('close')"
-   >
-      <template #icon>
-         <component :is="type === 'warning' ? TriangleAlert : MessageSquare" class="size-5" />
-      </template>
+   <AdminSheet :open="open" :title="product ? 'Muallifga xabar' : 'Xabar yozish'" :subtitle="joinParts(recipient?.name, product?.title)" @close="emit('close')">
+      <p v-if="error" class="adm-alert" role="alert">{{ error }}</p>
+      <AdminTabs :model-value="type" :tabs="TYPES" @update:model-value="(value) => (type = value as MessageType)" />
 
-      <div class="flex flex-col gap-3">
-         <!-- Turi: ogohlantirish (sariq) yoki tushuntirish -->
-         <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-(--z-muted)/60 text-sm font-medium">
-            <button
-               v-for="item in TYPES"
-               :key="item.value"
-               type="button"
-               class="h-9 rounded-lg cursor-pointer transition"
-               :class="type === item.value ? 'bg-(--z-card) text-(--z-foreground) shadow-sm' : 'text-(--z-muted-text)'"
-               @click="type = item.value"
-            >
-               {{ item.label }}
-            </button>
-         </div>
-
-         <!-- Tez-tez yoziladigan matnlar: bosilsa maydonga tushadi, keyin tahrirlash mumkin -->
-         <div class="flex flex-wrap gap-1.5">
-            <button
-               v-for="template in templates"
-               :key="template.label"
-               type="button"
-               class="h-7 px-2.5 rounded-full border border-(--z-border) text-xs cursor-pointer hover:bg-(--z-muted)/60"
-               @click="useTemplate(template)"
-            >
-               {{ template.label }}
-            </button>
-         </div>
-
-         <textarea
-            v-model="body"
-            rows="5"
-            maxlength="2000"
-            class="admin-input"
-            placeholder="Xabar matni: nima noto'g'ri va qanday tuzatish kerak"
-         />
-         <p class="text-[11px] text-(--z-muted-text) -mt-1.5">
-            Bot orqali yuboriladi va ilovada Profil bo'limida ham turadi (menyuda yangi xabar belgisi chiqadi).
-         </p>
-
-         <p v-if="error" class="text-sm text-(--z-danger)">{{ error }}</p>
-
-         <div class="flex gap-3">
-            <BaseButton severity="glass" class="w-full" type="button" @click="emit('close')">Bekor qilish</BaseButton>
-            <BaseButton
-               class="w-full"
-               type="button"
-               :severity="type === 'warning' ? 'danger' : 'primary'"
-               :loading="sending"
-               :disabled="body.trim().length < 3"
-               @click="send"
-            >
-               <template #icon><Send class="size-4 mr-1.5" /></template>
-               Yuborish
-            </BaseButton>
-         </div>
-
-         <!-- Avval yuborilganlar: takror yozmaslik va o'qilganini bilish uchun -->
-         <details v-if="history.length" class="text-xs">
-            <summary class="cursor-pointer text-(--z-muted-text) select-none">Avval yuborilgan ({{ history.length }})</summary>
-            <ul class="mt-2 flex flex-col gap-2 max-h-56 overflow-y-auto">
-               <li v-for="item in history" :key="item.id" class="rounded-lg border border-(--z-border) p-2">
-                  <div class="flex items-center justify-between gap-2 text-(--z-muted-text)">
-                     <span>
-                        {{ item.type === "warning" ? "⚠️ Ogohlantirish" : "ℹ️ Tushuntirish" }}
-                        <template v-if="item.product"> · #{{ item.product.id }}</template>
-                     </span>
-                     <span>{{ formatDateTime(item.created_at) }}</span>
-                  </div>
-                  <p class="mt-1 whitespace-pre-line text-(--z-foreground)">{{ item.body }}</p>
-                  <p class="mt-1 text-[11px] text-(--z-muted-text)">
-                     {{ item.telegram_sent ? "Botga yetkazildi" : "Botga yetkazilmadi" }} ·
-                     {{ item.read_at ? `Ilovada o'qildi (${formatDateTime(item.read_at)})` : "Ilovada hali ko'rmagan" }}
-                  </p>
-               </li>
-            </ul>
-         </details>
+      <!-- Tayyor matnlar: bosilsa maydonga tushadi, keyin tahrirlash mumkin -->
+      <div class="adm-options">
+         <button v-for="template in templates" :key="template.label" type="button" class="adm-option" @click="useTemplate(template)">
+            {{ template.label }}
+         </button>
       </div>
-   </BaseModal>
+
+      <label class="adm-field">
+         <textarea v-model="body" rows="5" maxlength="2000" class="adm-input" aria-label="Xabar matni" placeholder="Nima noto'g'ri va qanday tuzatish kerak" />
+         <small>Bot orqali boradi, ilovada Profil ichida ham turadi.</small>
+      </label>
+
+      <!-- Avval yuborilganlar: takror yozmaslik va o'qilganini bilish uchun -->
+      <AdminFold v-if="history.length" title="Avval yuborilgan" :value="`${history.length} ta`">
+         <ul class="adm-list">
+            <li v-for="item in history" :key="item.id" class="adm-row">
+               <span class="adm-row-main">
+                  <span class="adm-row-title is-wrap font-normal!">{{ item.body }}</span>
+                  <span class="adm-row-meta is-wrap">
+                     {{ joinParts(formatDateTime(item.created_at), item.read_at ? "ilovada o'qilgan" : "ilovada hali o'qilmagan", !item.telegram_sent && "botga yetmagan") }}
+                  </span>
+               </span>
+            </li>
+         </ul>
+      </AdminFold>
+
+      <template #actions>
+         <BaseButton severity="secondary" @click="emit('close')">Bekor qilish</BaseButton>
+         <BaseButton :loading="sending" :disabled="body.trim().length < 3" @click="send">Yuborish</BaseButton>
+      </template>
+   </AdminSheet>
 </template>
 
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import { MessageSquare, Send, TriangleAlert } from "lucide-vue-next";
+import AdminFold from "@admin/components/AdminFold.vue";
+import AdminSheet from "@admin/components/AdminSheet.vue";
+import AdminTabs from "@admin/components/AdminTabs.vue";
 import AdminRepo, { type AdminMessageItem } from "@admin/entities/AdminRepo";
 import BaseButton from "@shared/ui/BaseButton.vue";
-import BaseModal from "@shared/ui/BaseModal.vue";
+import { errorMessage } from "@admin/modules/errors";
+import { joinParts } from "@admin/modules/format";
 import { formatDateTime } from "@shared/modules/formatters";
 
 type MessageType = "warning" | "info";
@@ -113,8 +62,8 @@ const emit = defineEmits<{
 }>();
 
 const TYPES: { value: MessageType; label: string }[] = [
-   { value: "warning", label: "⚠️ Ogohlantirish" },
-   { value: "info", label: "ℹ️ Tushuntirish" },
+   { value: "warning", label: "Ogohlantirish" },
+   { value: "info", label: "Tushuntirish" },
 ];
 
 const AD_TEMPLATES: { label: string; type: MessageType; text: string }[] = [
@@ -169,8 +118,8 @@ async function send() {
       });
       emit("sent", data.message);
       emit("close");
-   } catch (exception: any) {
-      error.value = exception?.response?.data?.message || "Xabarni yuborib bo'lmadi.";
+   } catch (exception) {
+      error.value = errorMessage(exception, "Xabarni yuborib bo'lmadi.");
    } finally {
       sending.value = false;
    }

@@ -1,8 +1,8 @@
 <template>
    <!-- E'lonni admin panelning o'zida tahrirlash: ilovadagi forma (rasmlar, parametrlar, narx) — o'sha maydonlar -->
    <BaseDrawer :open="productId !== null" title="E'lonni tahrirlash" :description="description" @close="close">
-      <div v-if="loading" class="admin-loading">Forma yuklanmoqda…</div>
-      <p v-else-if="error" class="admin-alert admin-alert-error">{{ error }}</p>
+      <AdminSkeleton v-if="loading" />
+      <p v-else-if="error" class="adm-alert">{{ error }}</p>
       <div v-else-if="category && inputs.length" class="flex h-full flex-col">
          <p class="mb-1 text-xs text-(--z-muted-text)">
             <span v-for="(item, index) in breadcrumb" :key="item.id">
@@ -24,6 +24,7 @@
 
 <script setup lang="ts">
 import { computed, ref, shallowRef, watch } from "vue";
+import AdminSkeleton from "@admin/components/AdminSkeleton.vue";
 import BaseDrawer from "@shared/ui/BaseDrawer.vue";
 import BaseForm from "@shared/ui/BaseForm.vue";
 import ProductRepo from "@shared/entities/Product/ProductRepo";
@@ -42,7 +43,7 @@ const districtId = ref<number | null>(null);
 const category = ref<ICategory | null>(null);
 const inputs = shallowRef<InputConfig[]>([]);
 
-const description = computed(() => (props.productId ? `#${props.productId}${title.value ? ` · ${title.value}` : ""}` : ""));
+const description = computed(() => (props.productId ? `#${props.productId}${title.value ? `, ${title.value}` : ""}` : ""));
 const breadcrumb = computed(() => buildBreadcrumb(category.value));
 
 async function open(id: number) {

@@ -14,4 +14,15 @@ class ProductTelegramId extends Model
         'channel_id',
         'message_id',
     ];
+
+    protected static function booted(): void
+    {
+        // Qayta joylandi: yangi post noldan boshlanadi, eskisida yig'ilgan ko'rishlar saqlanib qoladi
+        static::updating(function (ProductTelegramId $post): void {
+            if ($post->isDirty('message_id')) {
+                $post->views_archived = (int) $post->views_archived + (int) $post->views;
+                $post->views = 0;
+            }
+        });
+    }
 }

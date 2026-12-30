@@ -31,6 +31,14 @@ export function buildBreadcrumb(category: BreadcrumbSource | null | undefined) {
    return items.reverse(); // yuqoridan pastga
 }
 
+/** "Avto · Yengil avtomobillar": bo'limning o'z nomi yolg'iz tushunarsiz bo'lishi mumkin ("Ijara") */
+export function categoryPathLabel(category: BreadcrumbSource | null | undefined): string {
+   return buildBreadcrumb(category)
+      .slice(-2)
+      .map((item) => item.name)
+      .join(" · ");
+}
+
 export function centerElement(target: HTMLElement, parentScroll: HTMLElement) {
    if (!target) return;
    const rect = target.getBoundingClientRect();

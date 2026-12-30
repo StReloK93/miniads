@@ -99,6 +99,8 @@ const initApp = async () => {
             startRoute = myVitrinaParam[1] ? { name: "my-vitrina", params: { id: myVitrinaParam[1] } } : { name: "my-vitrinas" };
          } else if (startParam === "admin_reported") {
             startUrl = "/admin/products?status=reported";
+         } else if (startParam === "admin_vitrinas") {
+            startUrl = "/admin/vitrinas?status=pending";
          }
 
          try {

@@ -32,7 +32,7 @@ class StoryScheduler
             return "ish vaqti emas ({$start->format('H:i')}–{$end->format('H:i')})";
         }
 
-        $limit = (int) config('instagram.stories.daily_limit');
+        $limit = InstagramSettings::dailyLimit();
         $today = $this->countToday($now);
         if ($today >= $limit) {
             return "kunlik limit tugadi ({$today}/{$limit})";
@@ -72,13 +72,41 @@ class StoryScheduler
         return $next;
     }
 
+    /** Keyingi story qachon chiqishi mumkin: navbat vaqti, kunlik son va soatlar hisobga olingan (admin panelda ko'rsatish uchun) */
+    public function nextPossible(): CarbonImmutable
+    {
+        $now = $this->now();
+        $next = max($now, $this->nextAt() ?? $now);
+        if ($next->isSameDay($now) && $this->countToday($now) >= InstagramSettings::dailyLimit()) {
+            $next = $now->addDay()->startOfDay();
+        }
+        [$start, $end] = $this->window($next);
+
+        return match (true) {
+            $next->lt($start) => $start,
+            $next->gte($end) => $start->addDay(),
+            default => $next,
+        };
+    }
+
+    /** Admin soatlar yoki oraliqni o'zgartirdi: keyingi vaqt oxirgi storydan yangi sozlama bilan qayta hisoblanadi */
+    public function reschedule(): void
+    {
+        $last = InstagramStory::where('dry_run', $this->dryRun)->latest('id')->value('created_at');
+        if ($last) {
+            $this->scheduleNext(CarbonImmutable::parse($last)->setTimezone(config('instagram.stories.timezone')));
+        } else {
+            Setting::setValue($this->key(), null);
+        }
+    }
+
     /**
      * Kamida interval_minutes, ustiga 0..2*jitter tasodifiy daqiqa. Oyna tashqarisiga chiqsa — keyingi kuni
      * oyna ochilgach 0..2*jitter daqiqada (har kuni aynan 08:00 da chiqmasin).
      */
     public function computeNext(CarbonImmutable $from): CarbonImmutable
     {
-        $interval = max(1, (int) config('instagram.stories.interval_minutes'));
+        $interval = InstagramSettings::intervalMinutes();
         $jitter = max(0, (int) config('instagram.stories.jitter_minutes'));
 
         $next = $from->addMinutes($interval + random_int(0, 2 * $jitter));
@@ -98,8 +126,8 @@ class StoryScheduler
     public function window(CarbonImmutable $day): array
     {
         $day = $day->setTimezone(config('instagram.stories.timezone'));
-        [$startHour, $startMinute] = array_map('intval', explode(':', (string) config('instagram.stories.window_start')));
-        [$endHour, $endMinute] = array_map('intval', explode(':', (string) config('instagram.stories.window_end')));
+        [$startHour, $startMinute] = array_map('intval', explode(':', InstagramSettings::windowStart()));
+        [$endHour, $endMinute] = array_map('intval', explode(':', InstagramSettings::windowEnd()));
 
         return [
             $day->setTime($startHour, $startMinute),

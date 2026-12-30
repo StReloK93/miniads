@@ -6,6 +6,7 @@ use App\Models\Product;
 use App\Models\Vitrina;
 use App\Models\VitrinaItem;
 use App\Models\VitrinaSection;
+use App\Rules\ContactNotBlocked;
 use App\Services\ActivityLog;
 use App\Services\TelegramNotifier;
 use App\Support\Phone;
@@ -220,11 +221,11 @@ class VitrinaController extends Controller
             'name' => ['required', 'string', 'max:60'],
             'type' => ['required', Rule::in(Vitrina::TYPES)],
             'layout' => ['nullable', Rule::in(Vitrina::LAYOUTS)],
-            'description' => ['nullable', 'string', 'max:1000'],
+            'description' => ['nullable', 'string', 'max:1000', new ContactNotBlocked()],
             'district_id' => ['nullable', 'integer', Rule::exists('districts', 'id')],
             'address' => ['nullable', 'string', 'max:150'],
-            'phone' => ['nullable', 'string', 'max:30'],
-            'telegram' => ['nullable', 'string', 'max:40'],
+            'phone' => ['nullable', 'string', 'max:30', new ContactNotBlocked()],
+            'telegram' => ['nullable', 'string', 'max:40', new ContactNotBlocked(username: true)],
             'instagram' => ['nullable', 'string', 'max:40'],
             'work_hours' => ['nullable', 'string', 'max:60'],
             'logo' => ['nullable', 'image', 'max:8192'],
@@ -261,7 +262,12 @@ class VitrinaController extends Controller
             }
         }
 
+        // Tasdiq kutayotgani haqida admin bilsin: yangi yoki rad etilgandan keyin tuzatilgan
+        $needsReview = $vitrina->status === Vitrina::PENDING && ($isNew || $vitrina->isDirty('status'));
         $vitrina->save();
+        if ($needsReview) {
+            defer(fn () => $this->notifyAdmins($vitrina, $isNew));
+        }
 
         return response()->json($vitrina->load(['sections', 'items'])->loadCount('items'), $isNew ? 201 : 200);
     }
@@ -437,6 +443,16 @@ class VitrinaController extends Controller
         }
 
         return $vitrina->load('user:id,name,username')->loadCount('items');
+    }
+
+    /** Yangi (yoki tuzatilgan) vitrina tasdiq kutyapti — adminlarning o'ziga xabar */
+    private function notifyAdmins(Vitrina $vitrina, bool $isNew): void
+    {
+        $title = $isNew ? 'Yangi vitrina' : 'Vitrina tuzatildi';
+        app(TelegramNotifier::class)->toAdminUsers(
+            "<b>{$title}</b>\n«" . e($vitrina->name) . '», ' . e($vitrina->user?->name ?? '') . "\nTasdiqlanguncha ilovada ko'rinmaydi.",
+            [["Ko'rib chiqish", TelegramNotifier::appLink('admin_vitrinas')]],
+        );
     }
 
     /** Tasdiqlandi / rad etildi — egasiga bot xabari (o'z tilida). Yuborilmasa jim o'tadi */

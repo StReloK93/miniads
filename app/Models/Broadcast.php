@@ -12,6 +12,7 @@ class Broadcast extends Model
         'created_by',
         'text',
         'html',
+        'audience',
         'photo_path',
         'photo_file_id',
         'button_text',

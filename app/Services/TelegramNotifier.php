@@ -74,15 +74,15 @@ class TelegramNotifier
     }
 
     /**
-     * Admin rolidagi foydalanuvchilarning o'ziga shaxsan (texnik ogohlantirishlar kanal/guruhga ketmasin).
+     * Admin rolidagi foydalanuvchilarning o'ziga shaxsan (texnik va shaxsiy ma'lumotli xabarlar kanal/guruhga ketmasin).
      * bot_can_message tekshirilmaydi: admin xabarni o'tkazib yubormasin — botni ishga tushirmagan bo'lsa Telegram o'zi rad etadi.
      */
-    public function toAdminUsers(string $html): bool
+    public function toAdminUsers(string $html, array $buttons = []): bool
     {
         $sent = false;
         User::where('role', 'admin')->whereNotNull('telegram_user_id')->pluck('telegram_user_id')
-            ->each(function ($chatId) use ($html, &$sent) {
-                $sent = $this->send((string) $chatId, $html, []) || $sent;
+            ->each(function ($chatId) use ($html, $buttons, &$sent) {
+                $sent = $this->send((string) $chatId, $html, $buttons) || $sent;
             });
 
         return $sent;

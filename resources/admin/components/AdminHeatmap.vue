@@ -7,7 +7,7 @@
          </template>
          <template v-else>
             <b>Eng gavjum: {{ WEEKDAYS[peak.day] }}, {{ pad(peak.hour) }}:00</b>
-            <span>{{ num(peak.value) }} kishi · katakni bosing</span>
+            <span>{{ num(peak.value) }} kishi</span>
          </template>
       </p>
 
@@ -41,6 +41,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { num } from "@admin/modules/format";
 
 /** Hafta kuni × soat: har katak — shu soatda kirgan odamlar (bitta rang, och → to'q) */
 const props = defineProps<{ matrix: number[][] }>();
@@ -70,7 +71,6 @@ const active = computed(() => {
 });
 
 const pad = (value: number) => String(value % 24).padStart(2, "0");
-const num = (value: number) => Number(value ?? 0).toLocaleString("ru-RU");
 </script>
 
 <style scoped>
@@ -80,14 +80,14 @@ const num = (value: number) => Number(value ?? 0).toLocaleString("ru-RU");
    flex-wrap: wrap;
    gap: 2px 10px;
    margin: 0 0 8px;
-   color: var(--admin-muted);
-   font-size: 12.5px;
+   color: var(--z-muted-text);
+   font-size: 13px;
    font-variant-numeric: tabular-nums;
 }
 
 .heat-readout b {
-   color: var(--admin-ink);
-   font-weight: 650;
+   color: var(--z-foreground);
+   font-weight: 600;
 }
 
 .heat-grid {
@@ -99,9 +99,8 @@ const num = (value: number) => Number(value ?? 0).toLocaleString("ru-RU");
 
 .heat-day,
 .heat-hour {
-   color: var(--admin-muted);
-   font-size: 10.5px;
-   font-weight: 600;
+   color: var(--z-muted-text);
+   font-size: 11px;
    font-variant-numeric: tabular-nums;
 }
 
@@ -120,7 +119,7 @@ const num = (value: number) => Number(value ?? 0).toLocaleString("ru-RU");
 }
 
 .heat-cell.is-active {
-   outline: 2px solid var(--admin-ink);
+   outline: 2px solid var(--z-foreground);
    outline-offset: 1px;
 }
 
@@ -130,8 +129,8 @@ const num = (value: number) => Number(value ?? 0).toLocaleString("ru-RU");
    justify-content: flex-end;
    gap: 3px;
    margin: 8px 0 0;
-   color: var(--admin-muted);
-   font-size: 11px;
+   color: var(--z-muted-text);
+   font-size: 12px;
 }
 
 .heat-scale span {

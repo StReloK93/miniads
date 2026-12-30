@@ -10,6 +10,7 @@ return [
     'ad_deleted' => "E'lon o'chirildi.",
     'ad_not_found' => "Ushbu e'lon mavjud emas yoki muddati tugagan.",
     'blocked' => "Hisobingiz administrator tomonidan bloklangan. E'lon joylash va tahrirlash imkoni yo'q.",
+    'contact_blocked' => "Bu raqam yoki username bilan e'lon joylab bo'lmaydi. Xato deb hisoblasangiz, administratorga yozing.",
     'image_invalid' => "Rasm formati qo'llab-quvvatlanmaydi (JPG, PNG yoki WEBP).",
     'vitrina_not_found' => 'Vitrina topilmadi.',
     'vitrina_too_many_images' => 'Bitta mahsulotga ko‘pi bilan :max ta rasm.',

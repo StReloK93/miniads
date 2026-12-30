@@ -28,7 +28,7 @@
    --z-muted-text: #64748b;
    --z-field-background: #ffffff;
 
-   /* SUZUVCHI QATLAMLAR (nav, drawer, modal, dropdown) — glass.scss qayta yozadi */
+   /* SUZUVCHI QATLAMLAR (nav, drawer, modal, dropdown) — tekis fonda turadi */
    --z-glass: var(--z-card);
    --z-glass-strong: var(--z-card);
    --z-glass-border: var(--z-border);
@@ -68,7 +68,7 @@ body {
    transition: background-color var(--duration) var(--ease-soft), color var(--duration) var(--ease-soft);
 }
 
-/* Sahifa foni: asosiy rang + (glass yoqilgan bo'lsa) rangli dog'lar */
+/* Sahifa foni: asosiy rang */
 .z-ambient {
    background-color: var(--z-background);
    background-image: var(--z-ambient);
@@ -161,5 +161,5 @@ body {
    }
 }
 
-/* Shisha (glass) qatlami endi faqat admin panelda: admin/adminApp.ts glass.scss'ni o'zi ulaydi.
+/* Shisha (glass) qatlami hech qayerda ulanmagan: admin panel ham tekis (admin/adminApp.css).
    Mini-app yangi tekis dizaynda (oq kartalar, #F3F5F9 fon, gradientlarsiz). */

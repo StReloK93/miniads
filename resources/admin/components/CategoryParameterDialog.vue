@@ -1,36 +1,38 @@
 <template>
-   <form class="category-parameters" @submit.prevent="submit">
-      <div v-if="error" class="category-parameters-error">{{ error }}</div>
-      <div v-if="isLoadingData" class="category-parameters-loading">Parametrlar yuklanmoqda…</div>
+   <form class="flex min-h-full flex-col gap-2" @submit.prevent="submit">
+      <p v-if="error" class="adm-alert" role="alert">{{ error }}</p>
+      <AdminSkeleton v-if="isLoadingData" />
       <template v-else>
-         <div v-if="formData.length === 0" class="category-parameters-empty">Avval parametr yarating.</div>
-         <article v-for="(item, index) in formData" :key="item.parameter_id" class="category-parameter-row">
-            <label class="category-parameter-enabled">
-               <input v-model="item.select" type="checkbox" />
-               <span class="category-switch" aria-hidden="true"></span>
-               <span class="category-parameter-title">{{ index + 1 }}. {{ item.parameter.title || item.parameter.placeholder }}</span>
-            </label>
-            <label class="category-parameter-required">
-               <input v-model="item.is_required" type="checkbox" :disabled="!item.select" />
-               <span>Majburiy</span>
-            </label>
-            <label class="category-order">
-               <span>Tartib</span>
-               <input v-model.number="item.sort_order" type="number" min="0" max="20" :disabled="!item.select" />
-            </label>
-         </article>
+         <p v-if="!formData.length" class="adm-empty">Avval Sozlama ichida parametr yarating.</p>
+         <ul class="adm-list">
+            <li v-for="item in formData" :key="item.parameter_id" class="py-1">
+               <label class="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
+                  <input v-model="item.select" type="checkbox" class="size-4.5 accent-(--z-primary)" />
+                  {{ item.parameter.title || item.parameter.placeholder }}
+               </label>
+               <!-- Tanlangandagina ma'noga ega savollar -->
+               <div v-if="item.select" class="flex items-center gap-6 pb-2 pl-7.5 text-sm text-(--z-muted-text)">
+                  <label class="flex min-h-9 cursor-pointer items-center gap-2">
+                     <input v-model="item.is_required" type="checkbox" class="size-4 accent-(--z-primary)" />Majburiy
+                  </label>
+                  <label class="flex items-center gap-2">
+                     Tartibi
+                     <input v-model.number="item.sort_order" type="number" min="0" max="20" class="adm-input h-9! min-h-0! w-18! py-0!" />
+                  </label>
+               </div>
+            </li>
+         </ul>
       </template>
-      <footer class="category-parameters-footer">
-         <BaseButton type="button" severity="secondary" variant="text" size="sm" :disabled="isLoading" @click="emit('close')">
-            Bekor qilish
-         </BaseButton>
-         <BaseButton type="submit" size="sm" :loading="isLoading" :disabled="isLoadingData || Boolean(error)">Saqlash</BaseButton>
+      <footer class="adm-form-foot">
+         <BaseButton severity="secondary" :disabled="isLoading" @click="emit('close')">Bekor qilish</BaseButton>
+         <BaseButton type="submit" :loading="isLoading" :disabled="isLoadingData || !formData.length">Saqlash</BaseButton>
       </footer>
    </form>
 </template>
 
 <script setup lang="ts">
 import { onMounted, ref } from "vue";
+import AdminSkeleton from "@admin/components/AdminSkeleton.vue";
 import BaseButton from "@shared/ui/BaseButton.vue";
 import CategoryParameterRepo from "@shared/entities/CategoryParameter/CategoryParameterRepo";
 import ParameterRepo from "@shared/entities/Parameter/ParameterRepo";
@@ -98,103 +100,3 @@ onMounted(async () => {
    }
 });
 </script>
-
-<style scoped>
-.category-parameters {
-   display: grid;
-   gap: 8px;
-}
-
-.category-parameter-row {
-   display: grid;
-   grid-template-columns: minmax(0, 1fr) 90px 90px;
-   align-items: center;
-   gap: 10px;
-   border: 1px solid var(--z-border);
-   border-radius: 10px;
-   background: var(--z-card);
-   padding: 10px;
-}
-
-.category-parameter-enabled,
-.category-parameter-required,
-.category-order {
-   display: flex;
-   align-items: center;
-   gap: 7px;
-   color: var(--z-foreground);
-   font-size: 11px;
-}
-
-.category-parameter-enabled input,
-.category-parameter-required input {
-   accent-color: var(--z-primary);
-}
-
-.category-switch {
-   display: none;
-}
-
-.category-parameter-title {
-   overflow: hidden;
-   font-weight: 600;
-   text-overflow: ellipsis;
-}
-
-.category-order {
-   flex-direction: column;
-   align-items: flex-start;
-   color: var(--z-muted-text);
-   font-size: 9px;
-}
-
-.category-order input {
-   width: 100%;
-   height: 31px;
-   border: 1px solid var(--z-border);
-   border-radius: 7px;
-   background: var(--z-field-background);
-   padding: 4px 7px;
-   color: var(--z-foreground);
-   font-size: 11px;
-}
-
-.category-parameters-footer {
-   position: sticky;
-   bottom: -20px;
-   display: flex;
-   justify-content: flex-end;
-   gap: 8px;
-   border-top: 1px solid var(--z-border);
-   background: var(--z-glass-strong);
-   -webkit-backdrop-filter: blur(var(--z-blur));
-   backdrop-filter: blur(var(--z-blur));
-   padding: 13px 0 0;
-}
-
-.category-parameters-error {
-   border-radius: 8px;
-   background: color-mix(in srgb, var(--z-danger) 10%, transparent);
-   padding: 10px;
-   color: var(--z-danger);
-   font-size: 11px;
-}
-
-.category-parameters-loading,
-.category-parameters-empty {
-   padding: 25px 10px;
-   color: var(--z-muted-text);
-   font-size: 12px;
-   text-align: center;
-}
-
-@media (max-width: 520px) {
-   .category-parameter-row {
-      grid-template-columns: minmax(0, 1fr) 75px;
-   }
-
-   .category-order {
-      grid-column: 2;
-   }
-}
-</style>

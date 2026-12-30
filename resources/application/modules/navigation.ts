@@ -1,5 +1,5 @@
 import type { RouteLocationRaw, Router } from "vue-router";
-import { isTMA } from "@tma.js/bridge";
+import { isTMA, postEvent } from "@tma.js/bridge";
 
 /**
  * Ilova ichidagi "orqaga" tugmalari faqat brauzerda ko'rinadi:
@@ -34,9 +34,14 @@ export function goBack(router: Router, fallback: RouteLocationRaw = { name: "hom
  */
 const DETAIL_ROUTES = new Set(["product-id", "vitrina"]);
 
+/** E'lon/vitrina sahifasimi: ular ro'yxat ustida ochiladi, ro'yxat ostida saqlanib turadi (App.vue) */
+export function isDetailRoute(name: unknown): boolean {
+   return DETAIL_ROUTES.has(String(name));
+}
+
 export function flattenDetailHistory(router: Router) {
    router.beforeEach((to, from) => {
-      if (!DETAIL_ROUTES.has(String(to.name)) || !DETAIL_ROUTES.has(String(from.name))) return;
+      if (!isDetailRoute(to.name) || !isDetailRoute(from.name)) return;
       // Vitrina ichida ?item= o'zgarishi — o'sha sahifa, tegmaymiz
       if (to.path === from.path) return;
       // Orqaga/oldinga (popstate): brauzer allaqachon manzil yozuviga o'tgan — qayta yo'naltirmaymiz
@@ -117,23 +122,49 @@ export async function leaveCreateFlow(router: Router, target: RouteLocationRaw) 
 }
 
 /**
- * Ochiq oynalar (rasm preview, modal) uchun "orqaga" ushlagichlari.
+ * Ochiq oynalar (rasm preview, modal, qidiruv rejimi) uchun "orqaga" ushlagichlari.
  * Telegram'ning orqaga tugmasi avval eng oxirgi ochilgan oynani yopadi, sahifani emas.
+ * isActive — ushlagich hozir ekranda bormi: e'lon ostida yashirin turgan ro'yxatning qidiruvi yopilib ketmasin.
  */
-const backHandlers: (() => void)[] = [];
+interface BackHandler {
+   run: () => void;
+   isActive: () => boolean;
+}
 
-export function pushBackHandler(handler: () => void): () => void {
+const backHandlers: BackHandler[] = [];
+let isRootPage = true;
+
+const activeBackHandler = () => backHandlers.filter((handler) => handler.isActive()).at(-1);
+
+/** Telegram "orqaga" tugmasi bosh sahifada yashirin — agar yopiladigan narsa ochiq bo'lmasa */
+function syncBackButton() {
+   if (isTMA()) postEvent("web_app_setup_back_button", { is_visible: !isRootPage || Boolean(activeBackHandler()) });
+}
+
+export function trackBackButton(router: Router) {
+   router.afterEach((to) => {
+      isRootPage = to.name === "home";
+      syncBackButton();
+   });
+}
+
+export function pushBackHandler(run: () => void, isActive: () => boolean = () => true): () => void {
+   const handler = { run, isActive };
    backHandlers.push(handler);
+   syncBackButton();
+
    return () => {
-      const index = backHandlers.lastIndexOf(handler);
-      if (index >= 0) backHandlers.splice(index, 1);
+      const index = backHandlers.indexOf(handler);
+      if (index < 0) return;
+      backHandlers.splice(index, 1);
+      syncBackButton();
    };
 }
 
 /** Ushlagich bo'lsa uni bajaradi va true qaytaradi */
 export function runBackHandler(): boolean {
-   const handler = backHandlers[backHandlers.length - 1];
+   const handler = activeBackHandler();
    if (!handler) return false;
-   handler();
+   handler.run();
    return true;
 }

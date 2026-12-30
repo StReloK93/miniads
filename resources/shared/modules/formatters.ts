@@ -7,6 +7,8 @@ export interface FormatPriceOptions {
 
 // Intl uchun: o'zbekcha sana "8-okt", ruscha "8 окт.", inglizcha "8 Oct"
 const INTL_LOCALES = { uz: "uz-UZ", ru: "ru-RU", en: "en-GB" } as const;
+// Chrome va Android WebView o'zbekcha oy nomlarini bilmaydi: Intl "8-okt" o'rniga "M10 8" qaytaradi
+const UZ_MONTHS = ["yan", "fev", "mar", "apr", "may", "iyn", "iyl", "avg", "sen", "okt", "noy", "dek"];
 
 /**
  * Narxni formatlash funksiyasi (masalan: 1 000 000 yoki 1 000 000 so'm).
@@ -86,10 +88,15 @@ export function formatDate(
  */
 export function formatDateTime(value: string | Date | null | undefined): string {
    if (!value) return "—";
+   const date = new Date(value);
+   if (currentLocale() === "uz") {
+      const time = [date.getHours(), date.getMinutes()].map((part) => String(part).padStart(2, "0")).join(":");
+      return `${date.getDate()}-${UZ_MONTHS[date.getMonth()]}, ${time}`;
+   }
    return new Intl.DateTimeFormat(INTL_LOCALES[currentLocale()], {
       month: "short",
       day: "numeric",
       hour: "2-digit",
       minute: "2-digit",
-   }).format(new Date(value));
+   }).format(date);
 }

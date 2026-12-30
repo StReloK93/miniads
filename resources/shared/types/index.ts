@@ -88,6 +88,10 @@ export interface IProduct {
    phone: string | "" | null;
    category_id: number;
    views_count: number;
+   /** E'lonlarimda: Telegram kanaldagi postlarining ko'rishlari; null — kanalga chiqmagan */
+   channel_views?: number | null;
+   /** E'lonlarimda: qo'ng'iroq yoki Telegram tugmasini bosgan odamlar */
+   contacts_count?: number;
    category: ICategory;
    parameter_values: IParameterValue[];
    images: {
@@ -135,6 +139,15 @@ export interface IProduct {
    vitrina?: IVitrinaBrief | null;
    /** E'lon sahifasida: sotuvchining tasdiqlangan vitrinalari */
    seller_vitrinas?: (IVitrinaBrief & { items_count?: number })[];
+}
+
+/** GET products/{id} 404 javobi: e'lon tugagan, sotilgan yoki o'chirilgan */
+export interface IProductUnavailable {
+   message: string;
+   /** false — bunday e'lon umuman bo'lmagan */
+   is_expired: boolean;
+   category: ICategory | null;
+   similar_products: IProduct[];
 }
 
 /** Kartalar va havolalar uchun vitrinaning qisqa ko'rinishi */

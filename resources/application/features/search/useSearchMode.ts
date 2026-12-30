@@ -1,6 +1,5 @@
 import { computed, nextTick, onBeforeUnmount, reactive, ref, type Ref } from "vue";
 import { useRoute } from "vue-router";
-import { isTMA, postEvent } from "@tma.js/bridge";
 import { useProductSearch } from "@/features/search/useProductSearch";
 import { pushBackHandler } from "@/modules/navigation";
 
@@ -13,6 +12,7 @@ type SearchBarRef = Ref<{ focus: () => void; blur: () => void } | null>;
  */
 export function useSearchMode(anchor: Ref<HTMLElement | null>, searchBar: SearchBarRef) {
    const route = useRoute();
+   const pageName = route.name;
    const search = reactive(useProductSearch());
    const searching = ref(false);
    const isFilterOpen = ref(false);
@@ -24,10 +24,6 @@ export function useSearchMode(anchor: Ref<HTMLElement | null>, searchBar: Search
 
    const scrollContainer = () => anchor.value?.closest<HTMLElement>("aside") ?? null;
 
-   function setTelegramBackButton(visible: boolean) {
-      if (isTMA()) postEvent("web_app_setup_back_button", { is_visible: visible });
-   }
-
    function enterSearch() {
       if (searching.value) return;
       const container = scrollContainer();
@@ -35,8 +31,8 @@ export function useSearchMode(anchor: Ref<HTMLElement | null>, searchBar: Search
       searching.value = true;
       if (container) container.scrollTop = 0;
 
-      removeBackHandler = pushBackHandler(exitSearch);
-      setTelegramBackButton(true);
+      // Natijadan e'lon ochilganda qidiruv ostida saqlanadi — u yerdagi "orqaga" uni yopmaydi, unga qaytaradi
+      removeBackHandler = pushBackHandler(exitSearch, () => route.name === pageName);
    }
 
    function exitSearch() {
@@ -48,7 +44,6 @@ export function useSearchMode(anchor: Ref<HTMLElement | null>, searchBar: Search
 
       removeBackHandler?.();
       removeBackHandler = null;
-      setTelegramBackButton(route.name !== "home");
 
       // Lenta qaytgach — avvalgi joyiga
       nextTick(() => {

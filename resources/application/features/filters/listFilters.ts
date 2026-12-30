@@ -13,6 +13,8 @@ export interface ListFilters {
    sort?: SortKey | null;
    city_id?: number | null;
    root_category_id?: number | null;
+   /** Aniq bo'lim — faqat kuzatuvda (bo'lim sahifasida u manzildan ma'lum) */
+   category_id?: number | null;
    price_from?: number | null;
    price_to?: number | null;
    with_image?: boolean;

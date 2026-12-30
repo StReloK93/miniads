@@ -110,6 +110,54 @@ class TelegramChannelScraperService
     }
 
     /**
+     * Kanal postlarining ko'rishlari: eng yangisidan $minMessageId gacha sahifalab o'qiydi.
+     *
+     * @return array<int, int>  message_id => ko'rishlar
+     */
+    public function fetchViews(string $channel, int $minMessageId, int $maxPages = 40): array
+    {
+        $views = [];
+        $before = null;
+
+        for ($page = 0; $page < $maxPages; $page++) {
+            $html = $this->fetchUrl("https://t.me/s/{$channel}" . ($before ? "?before={$before}" : ''));
+            $pageViews = $html ? self::parseViews($html) : [];
+            // "+" — bir xil kalitda avval olingani (yangirog'i) qoladi
+            $views += $pageViews;
+
+            $oldest = $pageViews ? min(array_keys($pageViews)) : 0;
+            if ($oldest <= max(1, $minMessageId) || ($before && $oldest >= $before)) {
+                break;
+            }
+            $before = $oldest;
+            // Telegram'ni tez-tez so'rov bilan bezovta qilmaymiz
+            usleep(300_000);
+        }
+
+        return $views;
+    }
+
+    /** @return array<int, int>  sahifadagi postlar: message_id => ko'rishlar */
+    public static function parseViews(string $html): array
+    {
+        $views = [];
+        $blocks = preg_split('/(?=data-post="[^"\/]+\/\d+")/', $html);
+        foreach ($blocks as $block) {
+            if (preg_match('/^data-post="[^"\/]+\/(\d+)"/', $block, $id)
+                && preg_match('/tgme_widget_message_views">\s*([\d.,]+)\s*([KM]?)/', $block, $count)) {
+                $number = (float) str_replace(',', '.', $count[1]);
+                $views[(int) $id[1]] = (int) round($number * match ($count[2]) {
+                    'K' => 1_000,
+                    'M' => 1_000_000,
+                    default => 1,
+                });
+            }
+        }
+
+        return $views;
+    }
+
+    /**
      * Fetch HTML with timeout, headers and proxy if configured.
      */
     protected function fetchUrl(string $url): ?string

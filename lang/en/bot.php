@@ -7,6 +7,10 @@ return [
     'expiring_one' => '⏳ <b>Your ad is about to expire:</b>',
     'expiring_many' => '⏳ <b>:count of your ads are about to expire:</b>',
     'expiring_hint' => 'Extend it to move the ad back to the top of the feed.',
+    // E'lon natijasi: ilovada va Telegram kanalda ko'rishlar, bog'langan odamlar
+    'result_app' => "App views: :count",
+    'result_channel' => "Channel views: :count",
+    'result_contacts' => "Contacted you: :count",
     'extend' => 'Extend',
     'welcome' => "<b>Welcome!</b>\n\nFind and post classified ads across Navoi region with ease.\n\n• Post ads yourself — no admin needed\n• Posting is <b>free</b>\n• Everything stays inside Telegram\n• Contact sellers directly\n\n📢 Your ads are also posted to the <a href=\":channel_url\">:channel</a> channel.\n\n<b>👇 Open the app or post an ad right away.</b>",
     'open_app' => '🚀 Open the ads app',

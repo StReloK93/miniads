@@ -1,7 +1,8 @@
 <template>
    <!--
       Qidiruvni kuzatish: mos yangi e'lon chiqsa bot xabar yuboradi.
-      compact — natijalar ustidagi kichik tugma; cta — "topilmadi" holatida asosiy taklif.
+      compact — natijalar ustidagi kichik tugma; bar — filtrlar qatorida; cta — "topilmadi" holatida asosiy taklif.
+      So'z shart emas: query bo'sh bo'lsa filters.category_id bo'limi kuzatiladi, subject — uning nomi.
    -->
    <div :class="variant === 'cta' ? 'flex flex-col items-center gap-2' : 'contents'">
       <BaseButton
@@ -20,7 +21,7 @@
          v-else
          type="button"
          class="watch-pill"
-         :class="{ 'is-on': saved }"
+         :class="{ 'is-on': saved, 'is-bar': variant === 'bar' }"
          :disabled="busy"
          @mousedown.prevent
          @click="toggle"
@@ -29,7 +30,7 @@
          {{ saved ? $t("watch.on") : $t("watch.button") }}
       </button>
 
-      <p v-if="hint" class="text-xs text-(--z-muted-text)" :class="variant === 'cta' ? 'text-center max-w-64' : 'basis-full'">
+      <p v-if="hint" class="text-xs text-(--z-muted-text)" :class="variant === 'cta' ? 'text-center max-w-64' : 'order-last basis-full'">
          {{ hint }}
          <a v-if="botLink" :href="botLink" target="_blank" rel="noopener" class="font-semibold text-(--z-foreground) underline">{{ $t("watch.openBot") }}</a>
       </p>
@@ -48,9 +49,10 @@ import { useBotAccess } from "@/features/notifications/useBotAccess";
 import { useSavedSearches } from "@/features/notifications/useSavedSearches";
 import type { ListFilters } from "@/features/filters/listFilters";
 
-const props = withDefaults(defineProps<{ query: string; filters: ListFilters; variant?: "compact" | "cta" }>(), {
-   variant: "compact",
-});
+const props = withDefaults(
+   defineProps<{ query?: string; filters: ListFilters; subject?: string; variant?: "compact" | "bar" | "cta" }>(),
+   { query: "", subject: "", variant: "compact" },
+);
 
 const { t } = useI18n();
 const authStore = useAuth();
@@ -83,7 +85,7 @@ async function toggle() {
          return;
       }
 
-      await savedSearches.add(props.query, props.filters);
+      await savedSearches.add(props.query, props.filters, props.subject);
       hint.value = t("watch.saved");
       if (!allowed) {
          // Brauzerda: ruxsatni faqat botning o'zida /start bilan berish mumkin
@@ -121,6 +123,13 @@ onMounted(() => {
 
    &:active {
       transform: scale(0.95);
+   }
+
+   /* "Filtrlar" tugmasi bilan bir qatorda — bo'yi teng */
+   &.is-bar {
+      height: 2.25rem;
+      padding: 0 0.875rem;
+      font-size: 0.8125rem;
    }
 
    &.is-on {

@@ -364,6 +364,28 @@ test('the owner gets a bot message when the vitrina is approved or rejected', fu
         && str_contains($request->data()['text'] ?? '', 'Logo kerak'));
 });
 
+test('every admin personally hears about a vitrina waiting for approval, and the home page shows it', function () {
+    config(['telegraph.bots' => []]);
+    \Illuminate\Support\Facades\Http::fake(['api.telegram.org/*' => \Illuminate\Support\Facades\Http::response(['ok' => true, 'result' => ['message_id' => 1]])]);
+    $this->admin->forceFill(['telegram_user_id' => 555])->save();
+    $alerts = fn () => \Illuminate\Support\Facades\Http::recorded(fn ($request) => (string) $request->data()['chat_id'] === '555')->count();
+
+    $vitrina = createVitrina($this);
+    expect($alerts())->toBe(1);
+    $this->actingAs($this->admin)->getJson('/api/admin/day')->assertJsonPath('attention.pending_vitrinas', 1);
+
+    // Tasdiq kutayotganini yana tahrirlash qayta xabar yubormaydi, rad etilganini tuzatish esa yuboradi
+    $data = ['name' => 'Mebel Lux', 'type' => 'shop'];
+    $this->actingAs($this->owner)->postJson(mine($vitrina), $data)->assertOk();
+    expect($alerts())->toBe(1);
+    $this->actingAs($this->admin)->patchJson("/api/admin/vitrinas/{$vitrina->id}", ['status' => 'rejected'])->assertOk();
+    $this->actingAs($this->owner)->postJson(mine($vitrina), $data)->assertOk();
+    expect($alerts())->toBe(2);
+
+    $this->actingAs($this->admin)->patchJson("/api/admin/vitrinas/{$vitrina->id}", ['status' => 'approved'])->assertOk();
+    $this->getJson('/api/admin/day')->assertJsonPath('attention.pending_vitrinas', 0);
+});
+
 test('the home strip shows at most 12, verified first, in a stable daily order', function () {
     foreach (range(1, 15) as $i) {
         $user = User::create(['name' => "U{$i}", 'role' => 'user']);

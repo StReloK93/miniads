@@ -7,7 +7,8 @@ use App\Models\SavedSearch;
 use Illuminate\Http\Request;
 
 /**
- * Qidiruvni kuzatish: foydalanuvchi so'rov + filtrlarni saqlaydi, mos yangi e'lon chiqsa bot xabar beradi
+ * Qidiruvni kuzatish: foydalanuvchi so'rov + filtrlarni saqlaydi, mos yangi e'lon chiqsa bot xabar beradi.
+ * So'z shart emas: bo'lim (params.category_id) va uning filtrlarini ham kuzatsa bo'ladi
  * (App\Console\Commands\NotifySavedSearches).
  */
 class SavedSearchController extends Controller
@@ -25,11 +26,16 @@ class SavedSearchController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'query' => ['required', 'string', 'min:2', 'max:120'],
+            // So'z ham, bo'lim ham bo'lmasa — har qanday e'lon mos kelardi
+            'query' => ['nullable', 'required_without:params.category_id', 'string', 'min:2', 'max:120'],
             'label' => ['required', 'string', 'max:200'],
             'filters' => ['nullable', 'array'],
             'params' => ['nullable', 'array'],
+            'params.category_id' => ['nullable', 'integer', 'exists:categories,id'],
         ]);
+        $validated['query'] ??= '';
+        // Tasdiqlangan ichki maydon params'ning qolgan filtrlarini tushirib qoldirmasin
+        $validated['params'] = $request->input('params');
 
         $user = $request->user();
         abort_if(

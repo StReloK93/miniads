@@ -1,20 +1,13 @@
 <template>
    <Teleport to="body">
       <Transition name="adm-sheet">
-         <div v-if="open" class="adm-sheet-layer adm-shell" @keydown.esc.stop="close">
+         <div v-if="open" class="adm-sheet-layer" @keydown.esc.stop="close">
             <div class="adm-sheet-backdrop z-overlay" aria-hidden="true" @click="close" />
-            <section
-               ref="panel"
-               class="adm-sheet adm-detail z-glass-strong"
-               role="dialog"
-               aria-modal="true"
-               :aria-label="title"
-               tabindex="-1"
-            >
+            <section ref="panel" class="adm-sheet" role="dialog" aria-modal="true" :aria-label="title" tabindex="-1">
                <!-- Sarlavha va yopish doim ko'rinib turadi -->
-               <header class="adm-detail-head">
+               <header>
                   <div class="adm-sheet-grip" aria-hidden="true" />
-                  <div class="adm-detail-title">
+                  <div class="adm-sheet-title">
                      <div class="min-w-0 flex-1">
                         <h2>{{ title }}</h2>
                         <p v-if="subtitle">{{ subtitle }}</p>
@@ -25,14 +18,10 @@
                   </div>
                </header>
 
-               <div class="adm-detail-body">
-                  <slot />
-               </div>
+               <div class="adm-sheet-body"><slot /></div>
 
                <!-- Amallar pastda qotirilgan: ro'yxatni oxirigacha aylantirish shart emas -->
-               <footer v-if="$slots.actions" class="adm-detail-actions">
-                  <slot name="actions" />
-               </footer>
+               <footer v-if="$slots.actions" class="adm-sheet-actions"><slot name="actions" /></footer>
             </section>
          </div>
       </Transition>
@@ -60,7 +49,7 @@ function close() {
 }
 
 // Telefonda pastga surib yopish; ichi aylantirilgan bo'lsa — avval aylanadi
-useSwipeToClose(panel, close, () => panel.value?.querySelector<HTMLElement>(".adm-detail-body") ?? null);
+useSwipeToClose(panel, close, () => panel.value?.querySelector<HTMLElement>(".adm-sheet-body") ?? null);
 
 /** Esc: ustida boshqa oyna (tasdiqlash, xabar yozish) ochiq bo'lsa — avval o'sha yopiladi */
 function onKeydown(event: KeyboardEvent) {

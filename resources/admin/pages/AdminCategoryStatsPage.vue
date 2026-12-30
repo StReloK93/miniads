@@ -1,175 +1,111 @@
 <template>
-   <section class="admin-page">
-      <header class="admin-page-heading">
-         <div>
-            <h1>Kategoriyalar tahlili</h1>
-            <p class="admin-muted">Qaysi kategoriyaga ko'p kirishadi va unga kim e'lon qo'yyapti: odamlar yoki AI.</p>
-         </div>
-      </header>
-
-      <div class="flex flex-wrap items-center justify-between gap-2">
-         <div class="adm-segment" role="group" aria-label="Davr">
-            <button
-               v-for="option in SCOPES"
-               :key="option.value"
-               type="button"
-               :class="{ 'is-active': scope === option.value }"
-               :aria-pressed="scope === option.value"
-               @click="scope = option.value"
-            >
-               {{ option.label }}
-            </button>
-         </div>
-         <span v-if="loading && stats" class="text-xs text-(--admin-muted)">yuklanmoqda…</span>
+   <AdminPage :error="error" :retry="load">
+      <div class="adm-toolbar">
+         <AdminTabs :model-value="filters.scope" :tabs="SCOPES" @update:model-value="(scope) => set({ scope })" />
+         <p class="adm-note">{{ scopeHint }}</p>
       </div>
-      <p class="admin-field-hint -mt-1">{{ scopeHint }}</p>
 
-      <p v-if="error" class="admin-alert admin-alert-error">
-         {{ error }}
-         <button type="button" class="admin-text-link ml-2" @click="load">Qayta urinish</button>
-      </p>
-      <div v-if="loading && !stats" class="admin-panel admin-loading">Yuklanmoqda…</div>
+      <AdminSkeleton v-if="loading && !stats" />
+      <template v-else-if="stats">
+         <!-- Bosilgan son bo'yicha ro'yxat saralanadi -->
+         <AdminStats
+            :model-value="filters.sort"
+            :loading="loading"
+            :items="METRICS.map((metric) => ({ ...metric, value: stats!.totals[metric.key] }))"
+            @update:model-value="(sort) => set({ sort })"
+         />
 
-      <template v-if="stats">
-         <!-- Uchta asosiy son; bosilsa ro'yxat shu bo'yicha saralanadi -->
-         <div class="admin-stats-grid">
-            <button
-               v-for="metric in METRICS"
-               :key="metric.key"
-               type="button"
-               class="admin-stat-card"
-               :class="{ 'is-active': sort === metric.key }"
-               :aria-pressed="sort === metric.key"
-               @click="sort = metric.key"
-            >
-               <span class="admin-stat-label">{{ metric.label }}</span>
-               <strong>{{ num(stats.totals[metric.key]) }}</strong>
-               <span class="admin-stat-detail">{{ totalDetail(metric.key) }}</span>
-            </button>
-         </div>
-
-         <section class="adm-card">
-            <header class="adm-card-head">
-               <h2>{{ activeMetric.title }}</h2>
-               <span class="adm-card-meta">bosing — batafsil</span>
-            </header>
-
-            <ul v-if="roots.length" class="cat-list">
-               <li v-for="node in roots" :key="node.id">
-                  <button
-                     type="button"
-                     class="cat-row"
-                     :aria-expanded="openId === node.id"
-                     @click="openId = openId === node.id ? null : node.id"
-                  >
-                     <span class="cat-name">
-                        {{ node.name }}
-                        <small v-if="node.deleted">o'chirilgan</small>
-                     </span>
-                     <span class="cat-value">{{ num(node[sort]) }} <small>{{ UNITS[sort] }}</small></span>
-                     <span class="cat-track">
-                        <span :class="`is-${sort}`" :style="{ width: barWidth(node[sort], rootMax) }" />
-                     </span>
-                     <span class="cat-meta">{{ meta(node) }}</span>
-                  </button>
-
-                  <div v-if="openId === node.id" class="cat-children">
-                     <ul v-if="node.children.length" class="cat-list">
-                        <li v-for="child in node.children" :key="child.id" class="cat-child">
-                           <span class="cat-name">
-                              {{ child.path }}
-                              <small v-if="child.deleted">o'chirilgan</small>
-                           </span>
-                           <span class="cat-value">{{ num(child[sort]) }} <small>{{ UNITS[sort] }}</small></span>
-                           <span class="cat-track">
-                              <span :class="`is-${sort}`" :style="{ width: barWidth(child[sort], node[sort]) }" />
-                           </span>
-                           <span class="cat-meta">{{ meta(child) }}</span>
-                        </li>
-                     </ul>
-
-                     <div class="cat-links">
-                        <RouterLink
-                           v-if="node.people"
-                           class="adm-link"
-                           :to="{ name: 'admin-products', query: productsQuery(node.id, 'user') }"
-                        >
-                           Odamlar e'lonlari
-                        </RouterLink>
-                        <RouterLink v-if="node.ai" class="adm-link" :to="{ name: 'admin-products', query: productsQuery(node.id, 'bot') }">
-                           AI e'lonlari
-                        </RouterLink>
-                     </div>
-                  </div>
-               </li>
-            </ul>
-            <p v-else class="adm-empty">Bu davrda ma'lumot yo'q.</p>
-         </section>
-
-         <p class="admin-field-hint px-1">
-            Ko'rish — e'lon sahifasi ochilgani (bir odam bir necha marta ochsa, har biri sanaladi).
-            Ochildi — kategoriya ro'yxati ochilgani. AI — Telegram kanallardan avtomatik olingan e'lonlar.
-         </p>
+         <ul v-if="roots.length" class="adm-ranks" :class="{ 'is-loading': loading }">
+            <li v-for="node in roots" :key="node.id">
+               <button type="button" class="adm-rank w-full text-left" @click="openId = node.id">
+                  <span class="adm-rank-name">{{ node.name }}<span v-if="node.deleted" class="adm-mark"> o'chirilgan</span></span>
+                  <span class="adm-rank-value">{{ num(node[sort]) }} {{ UNITS[sort] }}</span>
+                  <span class="adm-track"><i :style="{ width: barWidth(node[sort]), background: sort === 'ai' ? 'var(--chart-b)' : undefined }" /></span>
+               </button>
+            </li>
+         </ul>
+         <p v-else class="adm-empty">Bu davrda ma'lumot yo'q.</p>
       </template>
-   </section>
+
+      <AdminSheet :open="openNode !== null" :title="openNode?.name ?? ''" @close="openId = null">
+         <template v-if="openNode">
+            <dl class="adm-facts">
+               <div><dt>E'lonlari ko'rildi</dt><dd>{{ num(openNode.views) }} marta</dd></div>
+               <div><dt>Bo'lim ochildi</dt><dd>{{ num(openNode.opens) }} marta</dd></div>
+               <div><dt>Odamlar qo'ygan e'lon</dt><dd>{{ num(openNode.people) }} ta</dd></div>
+               <div><dt>AI qo'ygan e'lon</dt><dd>{{ num(openNode.ai) }} ta</dd></div>
+            </dl>
+
+            <section v-if="openNode.children.length" class="adm-section">
+               <header class="adm-section-head"><h2>Ichki bo'limlar</h2></header>
+               <ul class="adm-list">
+                  <li v-for="child in openNode.children" :key="child.id" class="adm-row">
+                     <span class="adm-row-main">
+                        <span class="adm-row-title is-wrap">{{ child.path }}</span>
+                        <span class="adm-row-meta">{{ num(child.people) }} ta odamlardan, {{ num(child.ai) }} ta AI'dan</span>
+                     </span>
+                     <span class="adm-row-end">{{ num(child.views) }} ko'rildi</span>
+                  </li>
+               </ul>
+            </section>
+         </template>
+         <template v-if="openNode && (openNode.people || openNode.ai)" #actions>
+            <BaseButton v-if="openNode.people" severity="secondary" @click="openProducts(openNode.id, 'user')">Odamlar e'lonlari</BaseButton>
+            <BaseButton v-if="openNode.ai" severity="secondary" @click="openProducts(openNode.id, 'bot')">AI e'lonlari</BaseButton>
+         </template>
+      </AdminSheet>
+   </AdminPage>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
-import { RouterLink, useRoute, useRouter } from "vue-router";
+import { useRouter } from "vue-router";
+import AdminPage from "@admin/components/AdminPage.vue";
+import AdminSheet from "@admin/components/AdminSheet.vue";
+import AdminSkeleton from "@admin/components/AdminSkeleton.vue";
+import AdminStats from "@admin/components/AdminStats.vue";
+import AdminTabs from "@admin/components/AdminTabs.vue";
 import AdminRepo, { type CategoryStatRow, type CategoryStats, type CategoryStatsScope } from "@admin/entities/AdminRepo";
+import { num } from "@admin/modules/format";
+import { useUrlFilters } from "@admin/modules/useUrlFilters";
+import BaseButton from "@shared/ui/BaseButton.vue";
 
 type Metric = "views" | "people" | "ai";
 type Node = CategoryStatRow & { path: string };
 type RootNode = CategoryStatRow & { children: Node[] };
 
 const SCOPES: { value: CategoryStatsScope; label: string }[] = [
-   { value: "active", label: "Faol" },
+   { value: "active", label: "Hozir" },
    { value: "7", label: "7 kun" },
    { value: "30", label: "30 kun" },
    { value: "all", label: "Hammasi" },
 ];
-const METRICS: { key: Metric; label: string; title: string }[] = [
-   { key: "views", label: "Kirishlar", title: "Qaysi kategoriyaga ko'p kirishadi" },
-   { key: "people", label: "Odamlar e'lonlari", title: "Odamlar qayerga e'lon qo'yyapti" },
-   { key: "ai", label: "AI e'lonlari", title: "AI qayerga e'lon qo'yyapti" },
+const METRICS: { key: Metric; label: string; note: string }[] = [
+   { key: "views", label: "Ko'rildi", note: "marta" },
+   { key: "people", label: "Odamlardan", note: "e'lon" },
+   { key: "ai", label: "AI'dan", note: "e'lon" },
 ];
+const UNITS: Record<Metric, string> = { views: "marta", people: "e'lon", ai: "e'lon" };
 
-const UNITS: Record<Metric, string> = { views: "ko'rish", people: "odam", ai: "AI" };
-
-const route = useRoute();
-const router = useRouter();
-
-// Tanlov URL'da: sahifa yangilansa yoki orqaga qaytilsa ham o'sha ko'rinish
-const scope = ref<CategoryStatsScope>(SCOPES.some((item) => item.value === route.query.scope) ? (route.query.scope as CategoryStatsScope) : "active");
-const sort = ref<Metric>(METRICS.some((item) => item.key === route.query.sort) ? (route.query.sort as Metric) : "views");
-const openId = ref<number | null>(null);
+const { filters, set } = useUrlFilters(
+   { scope: "active", sort: "views" },
+   {
+      scope: (value) => SCOPES.some((item) => item.value === value),
+      sort: (value) => METRICS.some((item) => item.key === value),
+   },
+);
+const scope = computed(() => filters.value.scope as CategoryStatsScope);
+const sort = computed(() => filters.value.sort as Metric);
 
 const stats = ref<CategoryStats | null>(null);
 const loading = ref(true);
 const error = ref("");
 
-const num = (value: number) => Number(value ?? 0).toLocaleString("ru-RU");
-const activeMetric = computed(() => METRICS.find((metric) => metric.key === sort.value)!);
-
 const scopeHint = computed(() => {
-   switch (scope.value) {
-      case "active":
-         return "E'lonlar — hozir saytda turganlari. Kirishlar — oxirgi 30 kun.";
-      case "all":
-         return "Boshidan beri qo'yilgan barcha e'lonlar (muddati tugagan va o'chirilganlari ham) va barcha kirishlar.";
-      default:
-         return `Oxirgi ${scope.value} kunda qo'yilgan e'lonlar (keyin o'chganlari ham) va shu kunlardagi kirishlar.`;
-   }
+   if (scope.value === "active") return "Hozir ilovada turgan e'lonlar va oxirgi 30 kundagi ko'rishlar.";
+   if (scope.value === "all") return "Boshidan beri qo'yilgan barcha e'lonlar va barcha ko'rishlar.";
+   return `Oxirgi ${scope.value} kunda qo'yilgan e'lonlar va shu kunlardagi ko'rishlar.`;
 });
-
-function totalDetail(key: Metric) {
-   const totals = stats.value!.totals;
-   if (key === "views") return `e'lon ko'rildi · ${num(totals.opens)} marta kategoriya ochildi`;
-   const all = totals.people + totals.ai;
-   const share = all ? Math.round((totals[key] / all) * 100) : 0;
-   return `${share}% · ${scope.value === "active" ? "hozir faol" : "qo'yilgan"}`;
-}
 
 /** Kategoriya daraxti: har bo'lim o'z ichki bo'limlari yig'indisi bilan */
 const roots = computed<RootNode[]>(() => {
@@ -222,41 +158,25 @@ const roots = computed<RootNode[]>(() => {
       .sort(byMetric);
 });
 
-const rootMax = computed(() => Math.max(1, ...roots.value.map((node) => node[sort.value])));
+const max = computed(() => Math.max(1, ...roots.value.map((node) => node[sort.value])));
+const barWidth = (value: number) => (value ? `${Math.max(2, Math.round((value / max.value) * 100))}%` : "0%");
 
-function barWidth(value: number, max: number) {
-   if (!value || !max) return "0%";
-   return `${Math.max(2, Math.round((value / max) * 100))}%`;
-}
+const openId = ref<number | null>(null);
+const openNode = computed(() => roots.value.find((node) => node.id === openId.value) ?? null);
 
-/** Qolgan sonlar (saralangani o'ngda katta turadi — takrorlanmaydi) */
-function meta(row: CategoryStatRow) {
-   const parts: [keyof CategoryStatRow, string][] = [
-      ["views", "ko'rish"],
-      ["opens", "ochildi"],
-      ["people", "odam"],
-      ["ai", "AI"],
-   ];
-   return parts
-      .filter(([key]) => key !== sort.value)
-      .map(([key, label]) => `${num(row[key] as number)} ${label}`)
-      .join(" · ");
-}
-
-function productsQuery(categoryId: number, source: "user" | "bot") {
-   return {
-      category_id: String(categoryId),
-      is_bot: source,
-      status: scope.value === "active" ? "active" : "all",
-   };
+const router = useRouter();
+function openProducts(categoryId: number, source: "user" | "bot") {
+   router.push({
+      name: "admin-products",
+      query: { category_id: String(categoryId), is_bot: source, status: scope.value === "active" ? "active" : undefined },
+   });
 }
 
 async function load() {
    loading.value = true;
    error.value = "";
    try {
-      const { data } = await AdminRepo.categoryStats(scope.value);
-      stats.value = data;
+      stats.value = (await AdminRepo.categoryStats(scope.value)).data;
    } catch (exception) {
       console.error("Kategoriyalar tahlili yuklanmadi.", exception);
       error.value = "Ma'lumotni yuklab bo'lmadi.";
@@ -264,135 +184,6 @@ async function load() {
       loading.value = false;
    }
 }
-
-watch(scope, () => {
-   openId.value = null;
-   load();
-});
-watch([scope, sort], () => {
-   router.replace({
-      query: {
-         ...route.query,
-         scope: scope.value === "active" ? undefined : scope.value,
-         sort: sort.value === "views" ? undefined : sort.value,
-      },
-   });
-});
+watch(scope, load);
 onMounted(load);
 </script>
-
-<style scoped>
-.cat-list {
-   display: grid;
-   gap: 2px;
-   margin: 0 -6px;
-   padding: 0;
-   list-style: none;
-}
-
-.cat-row,
-.cat-child {
-   display: grid;
-   width: 100%;
-   grid-template-columns: minmax(0, 1fr) auto;
-   gap: 4px 10px;
-   border: 0;
-   border-radius: var(--r-sm);
-   background: transparent;
-   padding: 8px 6px;
-   color: inherit;
-   font: inherit;
-   text-align: left;
-}
-
-.cat-row {
-   cursor: pointer;
-}
-
-.cat-row:hover,
-.cat-row[aria-expanded="true"] {
-   background: var(--z-muted);
-}
-
-.cat-name {
-   overflow: hidden;
-   font-size: 14px;
-   font-weight: 600;
-   text-overflow: ellipsis;
-   white-space: nowrap;
-}
-
-.cat-child .cat-name {
-   font-size: 13px;
-   font-weight: 550;
-}
-
-.cat-name small {
-   margin-left: 4px;
-   color: var(--admin-muted);
-   font-size: 11.5px;
-   font-weight: 500;
-}
-
-.cat-value {
-   font-size: 14px;
-   font-weight: 700;
-   font-variant-numeric: tabular-nums;
-}
-
-.cat-value small {
-   color: var(--admin-muted);
-   font-size: 11.5px;
-   font-weight: 500;
-}
-
-.cat-track {
-   grid-column: 1 / -1;
-   height: 6px;
-   overflow: hidden;
-   border-radius: 999px;
-   background: var(--chart-track);
-}
-
-.cat-child .cat-track {
-   height: 4px;
-}
-
-.cat-track span {
-   display: block;
-   height: 100%;
-   border-radius: 999px;
-}
-
-.cat-track .is-views {
-   background: color-mix(in srgb, var(--z-foreground) 40%, transparent);
-}
-
-.cat-track .is-people {
-   background: var(--chart-a);
-}
-
-.cat-track .is-ai {
-   background: var(--chart-b);
-}
-
-.cat-meta {
-   grid-column: 1 / -1;
-   color: var(--admin-muted);
-   font-size: 12px;
-   font-variant-numeric: tabular-nums;
-}
-
-.cat-children {
-   margin: 4px 0 10px 12px;
-   border-left: 2px solid var(--chart-track);
-   padding-left: 10px;
-}
-
-.cat-links {
-   display: flex;
-   flex-wrap: wrap;
-   gap: 6px;
-   margin-top: 8px;
-}
-</style>

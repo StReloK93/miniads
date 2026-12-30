@@ -116,6 +116,7 @@ import { useSearchMode } from "@/features/search/useSearchMode";
 import { useProductFeed } from "@/features/product/useProductFeed";
 import { useCityPicker } from "@/features/district/useCityPicker";
 import { emptyFilters } from "@/features/filters/listFilters";
+import { savedSearchRoute } from "@/features/notifications/useSavedSearches";
 import ProductRepo, { type ITripsSummary } from "@shared/entities/Product/ProductRepo";
 import ProfileRepo from "@shared/entities/Profile/ProfileRepo";
 import VitrinaRepo from "@shared/entities/Vitrina/VitrinaRepo";
@@ -201,6 +202,11 @@ watch(() => authStore.user?.active_district_id, loadAll);
 async function openSavedSearch(id: string) {
    try {
       const { data } = await ProfileRepo.savedSearch(id);
+      // So'zsiz kuzatuv — bo'lim sahifasida, o'z filtrlari bilan
+      if (!data.query) {
+         router.replace(savedSearchRoute(data));
+         return;
+      }
       enterSearch();
       search.filters = { ...emptyFilters(), ...(data.filters ?? {}) };
       search.pick(data.query);
@@ -209,8 +215,9 @@ async function openSavedSearch(id: string) {
    }
 }
 
-onMounted(() => {
-   loadAll();
+/** ?saved=ID va ?search=1: sahifa e'lon ostida saqlanib turganda ham kelishi mumkin — faqat ochilishda emas */
+function handleQuery() {
+   if (route.name !== "home") return;
    if (route.query.saved) {
       const id = String(route.query.saved);
       router.replace({ name: "home" });
@@ -220,6 +227,12 @@ onMounted(() => {
       router.replace({ name: "home" });
       nextTick(() => searchBar.value?.focus());
    }
+}
+
+watch(() => route.fullPath, handleQuery);
+onMounted(() => {
+   loadAll();
+   handleQuery();
 });
 </script>
 

@@ -98,7 +98,7 @@ class StoryPublisher
         try {
             $mediaId = $this->client->publishStory(Storage::disk('public')->url($path));
         } catch (InstagramApiException $e) {
-            $story->update(['status' => InstagramStory::FAILED, 'error' => mb_substr($e->getMessage(), 0, 1000)]);
+            $story->update(['status' => InstagramStory::FAILED, 'error' => mb_substr("{$e->reason()} ({$e->getMessage()})", 0, 1000)]);
 
             return $this->apiFail($e, 'Story chiqmadi', ["E'lon" => "#{$product->id}"]);
         }

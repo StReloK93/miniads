@@ -3,13 +3,19 @@
       :product="product"
       :show-favorite="false"
       :show-category="false"
-      show-views
       :inactive="!isActive"
       time-field="published_at"
    >
       <!-- Qolgan kunlar va amallar -->
       <template #footer>
          <div class="mt-3 pt-3 border-t border-(--z-border) flex flex-col gap-2.5" @click.stop>
+            <!-- Natija: ko'pchilik e'lonni kanalda ko'radi — ikkala son alohida turadi -->
+            <dl class="flex justify-between gap-2 text-center">
+               <div v-for="item in results" :key="item.label" class="flex min-w-0 grow basis-0 flex-col-reverse">
+                  <dt class="text-[11px] leading-tight text-(--z-muted-text)">{{ $t(item.label) }}</dt>
+                  <dd class="text-[15px] leading-tight font-bold tabular-nums">{{ item.value.toLocaleString("ru-RU") }}</dd>
+               </div>
+            </dl>
             <div class="flex items-center justify-between gap-3">
                <!-- Egasi "Sotildi" deb to'xtatgan (qayta faollashtirsa yo'qoladi) -->
                <p v-if="product.sold_at && !isActive" class="inline-flex items-center gap-1 text-[12px] font-medium text-[#15803D]">
@@ -83,6 +89,16 @@ const isActive = computed(() => Boolean(props.product.days?.permanent) || (props
 const canExtend = computed(
    () => isActive.value && !props.product.days?.permanent && (props.product.days?.current ?? 0) <= EXTEND_DAYS,
 );
+
+const results = computed(() => {
+   const { views_count, channel_views, contacts_count } = props.product;
+   return [
+      { label: "myAds.resultApp", value: views_count ?? 0 },
+      // Kanalga chiqmagan e'londa ko'rsatilmaydi
+      ...(channel_views != null ? [{ label: "myAds.resultChannel", value: channel_views }] : []),
+      { label: "myAds.resultContacts", value: contacts_count ?? 0 },
+   ];
+});
 
 // Uzaytirish to'liq muddatga: "7 kunga uzaytirish"
 const mainLabel = computed(() => {

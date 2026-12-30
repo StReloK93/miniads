@@ -105,12 +105,29 @@ Route::middleware(['auth:sanctum', 'admin'])->group(function () {
         Route::post('bot-settings/run-now', 'runBotImport');
         Route::post('bot-import-url', 'importBotPost');
         Route::post('bot-import-text', 'importBotText');
-        Route::get('channel-post', 'channelPostDefaults');
-        Route::post('channel-post', 'sendChannelPost');
-        Route::post('post-preview', 'postPreview');
-        Route::get('broadcasts', 'broadcasts');
-        Route::get('channel-live-post', 'channelLivePost');
-        Route::post('channel-live-post', 'updateChannelLivePost');
+        // Post: kanalga va/yoki bot obunachilariga, hozir yoki belgilangan vaqtda
+        Route::controller(App\Http\Controllers\AdminPostController::class)->group(function () {
+            Route::get('channel-post', 'defaults');
+            Route::post('channel-post', 'store');
+            Route::post('post-preview', 'preview');
+            Route::get('scheduled-posts', 'scheduled');
+            Route::delete('scheduled-posts/{id}', 'cancel');
+            Route::get('broadcasts', 'broadcasts');
+            Route::get('channel-live-post', 'live');
+            Route::post('channel-live-post', 'updateLive');
+        });
+        // Taqiqlangan raqam va @username'lar
+        Route::controller(App\Http\Controllers\AdminBlockedContactController::class)->prefix('blocked-contacts')->group(function () {
+            Route::get('/', 'index');
+            Route::post('/', 'store');
+            Route::delete('{id}', 'destroy');
+        });
+        // Instagram: sozlamalar va chiqqan storylar
+        Route::get('instagram', [App\Http\Controllers\AdminInstagramController::class, 'show']);
+        Route::post('instagram', [App\Http\Controllers\AdminInstagramController::class, 'update']);
+        // Tizim holati va baza nusxasi
+        Route::get('system', [App\Http\Controllers\AdminSystemController::class, 'show']);
+        Route::post('system/backup', [App\Http\Controllers\AdminSystemController::class, 'backup']);
         Route::get('vitrinas', [App\Http\Controllers\VitrinaController::class, 'adminIndex']);
         Route::patch('vitrinas/{id}', [App\Http\Controllers\VitrinaController::class, 'adminUpdate']);
         Route::delete('vitrinas/{id}', [App\Http\Controllers\VitrinaController::class, 'adminDestroy']);

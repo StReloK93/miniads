@@ -54,12 +54,12 @@
                   <button
                      type="button"
                      class="hero-button"
-                     :aria-label="product.is_favorite ? $t('product.unfavorite') : $t('product.favorite')"
-                     :aria-pressed="!!product.is_favorite"
+                     :aria-label="isFavorite ? $t('product.unfavorite') : $t('product.favorite')"
+                     :aria-pressed="isFavorite"
                      :disabled="isFavoriteButtonLoading"
                      @click="toggleFavorite"
                   >
-                     <Heart class="size-4.5" :class="product.is_favorite ? 'fill-red-500 text-red-500' : ''" />
+                     <Heart class="size-4.5" :class="isFavorite ? 'fill-red-500 text-red-500' : ''" />
                   </button>
                </div>
 
@@ -236,48 +236,8 @@
          </main>
       </aside>
 
-      <!-- Agar e'lon topilmasa yoki muddati tugagan bo'lsa -->
-      <aside v-else class="grow flex flex-col justify-between p-6">
-         <div class="flex items-center justify-between">
-            <button
-               v-if="showAppBackButton"
-               type="button"
-               @click="goBackOrHome"
-               class="p-2 -ml-2 rounded-full text-(--z-muted-text) hover:text-(--z-foreground) active:bg-(--z-card)"
-               :aria-label="$t('common.back')"
-            >
-               <ArrowLeft class="size-6" />
-            </button>
-            <span class="text-xs text-(--z-muted-text) font-medium">Mini Ads</span>
-         </div>
-
-         <div class="flex flex-col items-center text-center my-auto px-2">
-            <div
-               class="w-20 h-20 rounded-full bg-amber-500/10 text-amber-500 flex items-center justify-center mb-5 border border-amber-500/20 shadow-inner"
-            >
-               <AlertCircle class="size-10" />
-            </div>
-            <h2 class="text-xl font-bold mb-2">{{ $t("product.notFound") }}</h2>
-            <p class="text-sm text-(--z-muted-text) max-w-xs leading-relaxed mb-8">{{ $t("product.notFoundHint") }}</p>
-
-            <div class="w-full flex flex-col gap-3">
-               <BaseButton @click="router.push({ name: 'home' })" severity="primary" class="w-full py-3">
-                  <template #icon>
-                     <Home class="size-4" />
-                  </template>
-                  {{ $t("common.home") }}
-               </BaseButton>
-               <BaseButton @click="router.push({ name: 'search' })" severity="secondary" class="w-full py-3">
-                  <template #icon>
-                     <Search class="size-4" />
-                  </template>
-                  {{ $t("product.searchOther") }}
-               </BaseButton>
-            </div>
-         </div>
-
-         <div class="py-2"></div>
-      </aside>
+      <!-- E'lon topilmadi, tugagan yoki sotilgan: o'xshash e'lonlar va kuzatuv -->
+      <ProductUnavailable v-else :info="error?.response?.data" />
 
       <!-- Pastda doim: "Yozish" (kulrang) + "Qo'ng'iroq qilish" (qora, kengroq) -->
       <aside v-if="product && (chatUsername || phoneNumber)" class="px-4 pt-3 border-t border-(--z-border) bg-(--z-card) flex gap-2.5">
@@ -328,7 +288,7 @@ import { useRoute, useRouter } from "vue-router";
 import { useFetchDecorator } from "@shared/composables/useFetch";
 import { computed, onMounted, ref, shallowRef } from "vue";
 import { IProduct } from "@shared/types";
-import { buildBreadcrumb, preloadImages } from "@shared/modules/helpers";
+import { categoryPathLabel, preloadImages } from "@shared/modules/helpers";
 import ReportDrawer from "@/features/product/ReportDrawer.vue";
 import VitrinaAvatar from "@/features/vitrina/VitrinaAvatar.vue";
 import VitrinaVerified from "@/features/vitrina/VitrinaVerified.vue";
@@ -336,7 +296,6 @@ import { useAuth } from "@shared/store/useAuth";
 import { displayUnit } from "@shared/modules/productSpecs";
 import { t } from "@shared/i18n";
 import {
-   AlertCircle,
    ArrowLeft,
    Check,
    ChevronRight,
@@ -346,14 +305,13 @@ import {
    Flag,
    Heart,
    Share2,
-   Home,
    MapPin,
    MessageCircle,
    Phone,
-   Search,
    Infinity as InfinityIcon,
 } from "lucide-vue-next";
-import FavoriteRepo from "@shared/entities/Favorite/FavoriteRepo";
+import { useFavorite } from "@/features/product/useFavorite";
+import ProductUnavailable from "@/features/product/ProductUnavailable.vue";
 import { requireAuth } from "@/features/auth/requireAuth";
 import { goBack, showAppBackButton } from "@/modules/navigation";
 import { track } from "@/modules/activity";
@@ -363,7 +321,7 @@ const route = useRoute();
 const router = useRouter();
 const scrollContainer = ref<HTMLElement | null>(null);
 
-const { data: product, execute: executeProduct, isFirstLoading } = useFetchDecorator<IProduct>(ProductRepo.show);
+const { data: product, execute: executeProduct, isFirstLoading, error } = useFetchDecorator<IProduct>(ProductRepo.show);
 // "Hammasi" — e'lon bog'langan vitrina, bo'lmasa sotuvchining birinchi vitrinasi
 const sellerVitrinaSlug = computed(() => product.value?.vitrina?.slug ?? product.value?.seller_vitrinas?.[0]?.slug ?? null);
 
@@ -371,12 +329,7 @@ const sellerVitrinaSlug = computed(() => product.value?.vitrina?.slug ?? product
 const categoryTheme = useCategoryTheme();
 const categoryVisual = computed(() => categoryTheme(product.value?.category));
 // "Avto · Yengil avtomobillar"
-const categoryPath = computed(() =>
-   buildBreadcrumb(product.value?.category)
-      .slice(-2)
-      .map((item) => item.name)
-      .join(" · ") || t("product.noPhoto"),
-);
+const categoryPath = computed(() => categoryPathLabel(product.value?.category) || t("product.noPhoto"));
 
 function goBackOrHome() {
    goBack(router);
@@ -527,23 +480,7 @@ function openReport() {
    isReportOpen.value = true;
 }
 
-const isFavoriteButtonLoading = ref(false);
-
-async function toggleFavorite() {
-   if (!product.value || !requireAuth()) return;
-   isFavoriteButtonLoading.value = true;
-
-   if (product.value.is_favorite) {
-      await FavoriteRepo.delete(product.value.id).finally(() => {
-         isFavoriteButtonLoading.value = false;
-      });
-   } else {
-      await FavoriteRepo.store(product.value.id).finally(() => {
-         isFavoriteButtonLoading.value = false;
-      });
-   }
-   product.value.is_favorite = !product.value.is_favorite;
-}
+const { isFavorite, isBusy: isFavoriteButtonLoading, toggle: toggleFavorite } = useFavorite(() => product.value);
 
 async function loadProduct(id: string | number | string[]) {
    try {

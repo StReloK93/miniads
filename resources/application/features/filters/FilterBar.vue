@@ -1,10 +1,12 @@
 <template>
-   <div class="flex items-center gap-2">
+   <div class="flex flex-wrap items-center gap-2">
       <button type="button" class="filter-pill" :class="{ 'is-active': activeCount > 0 }" @click="emit('open')">
          <SlidersHorizontal class="size-4" />
          {{ $t("common.filters") }}
          <span v-if="activeCount" class="filter-pill-count">{{ activeCount }}</span>
       </button>
+
+      <slot />
 
       <span v-if="total !== undefined" class="ml-auto text-xs text-(--z-muted-text) whitespace-nowrap tabular-nums">
          {{ $t("common.adsCount", total) }}

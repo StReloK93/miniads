@@ -35,7 +35,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import BaseForm from "@shared/ui/BaseForm.vue";
-import { buildBreadcrumb } from "@shared/modules/helpers";
+import { categoryPathLabel } from "@shared/modules/helpers";
 import { useFocusedInput } from "@shared/composables/useFocusInput";
 import { ICategory, InputConfig } from "@shared/types";
 import ProductFormSkeleton from "@/features/product/ProductFormSkeleton.vue";
@@ -59,10 +59,5 @@ const emit = defineEmits<{ (e: "submitted"): void }>();
 const authStore = useAuth();
 const { hasFocusedInput } = useFocusedInput();
 // Oxirgi ikki daraja: "Avto · Yengil avtomobillar"
-const title = computed(() =>
-   buildBreadcrumb(props.category)
-      .slice(-2)
-      .map((item) => item.name)
-      .join(" · "),
-);
+const title = computed(() => categoryPathLabel(props.category));
 </script>

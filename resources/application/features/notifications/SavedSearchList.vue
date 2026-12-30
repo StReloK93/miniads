@@ -58,14 +58,14 @@ import { useRouter } from "vue-router";
 import { BellOff, BellRing, X } from "lucide-vue-next";
 import { timeAgo } from "@shared/modules/formatters";
 import { ISavedSearch } from "@shared/types";
-import { useSavedSearches } from "@/features/notifications/useSavedSearches";
+import { savedSearchRoute, useSavedSearches } from "@/features/notifications/useSavedSearches";
 
 const router = useRouter();
 const { items, remove, setPaused } = useSavedSearches();
 const busyId = ref<number | null>(null);
 
 function open(item: ISavedSearch) {
-   router.push({ name: "home", query: { saved: item.id } });
+   router.push(savedSearchRoute(item));
 }
 
 async function run(item: ISavedSearch, action: () => Promise<void>) {

@@ -21,17 +21,8 @@ export type JourneyResponse = {
    events: JourneyEvent[];
 };
 
-/** Bot obunachilariga yuborilgan post va uning hisobi */
-export type BroadcastItem = {
-   id: number;
-   text: string;
-   total: number;
-   sent: number;
-   failed: number;
-   author: string | null;
-   created_at: string;
-   finished_at: string | null;
-};
+/** Taqiqlangan raqam yoki @username */
+export type BlockedContact = { id: number; contact: string; reason: string | null; author: string | null; created_at: string };
 
 /** Kim (foydalanuvchi bo'lsa); mehmon — null */
 export type InsightUser = { id: number; name: string; username: string | null } | null;
@@ -126,6 +117,31 @@ export type AudienceStats = {
    }[];
 };
 
+/** Kirganlar: tanlangan kun yoki davr bo'yicha */
+export type ActivityGroup = { ref: string | null; hits: number; users: number; label?: string };
+/** E'lon qo'ya olmagan / xatoga uchragan foydalanuvchi (bir kunda) */
+export type Struggle = {
+   user_id: number;
+   name: string;
+   username: string | null;
+   date: string;
+   started: boolean;
+   created: number;
+   failed: string[];
+   errors: string[];
+   last_at: string | null;
+};
+export type ActivityStats = {
+   summary: Record<"visitors" | "avg_daily" | "product_views" | "contact_people" | "favorites", number>;
+   contacts: { phone: number; telegram: number };
+   pages: ActivityGroup[];
+   products: ActivityGroup[];
+   sources: ActivityGroup[];
+   clients: ActivityGroup[];
+   locales: ActivityGroup[];
+   struggles: Struggle[];
+};
+
 export default {
    sendMessage(payload: { product_id?: number; user_id?: number; type: "warning" | "info"; body: string }) {
       return api.post<{ message: string; item: AdminMessageItem }>("admin/messages", payload);
@@ -195,13 +211,22 @@ export default {
       return api.get<CategoryStats>("admin/category-stats", { params: { scope } });
    },
    activity(params: { date?: string; days?: number }) {
-      return api.get("admin/activity", { params });
+      return api.get<ActivityStats>("admin/activity", { params });
    },
    moderation() {
       return api.get<{ banned_words: string }>("admin/moderation");
    },
    updateModeration(bannedWords: string) {
       return api.post<{ message: string; count: number }>("admin/moderation", { banned_words: bannedWords });
+   },
+   blockedContacts() {
+      return api.get<BlockedContact[]>("admin/blocked-contacts");
+   },
+   blockContact(payload: { contact: string; reason: string; archive_products: boolean }) {
+      return api.post<{ message: string }>("admin/blocked-contacts", payload);
+   },
+   unblockContact(id: number) {
+      return api.delete<{ message: string }>(`admin/blocked-contacts/${id}`);
    },
    users(params?: Record<string, any>) {
       return api.get("admin/users", { params });
@@ -220,41 +245,6 @@ export default {
    },
    unblockUser(id: number) {
       return api.post<{ message: string }>(`admin/users/${id}/unblock`);
-   },
-   channelPostDefaults() {
-      return api.get<{ channels: string[]; button_text: string; button_url: string; bot_audience: number }>(
-         "admin/channel-post",
-      );
-   },
-   /** Kanal(lar)ga va/yoki bot obunachilariga; test=1 — faqat adminning o'ziga */
-   sendChannelPost(payload: {
-      text: string;
-      photo: File | null;
-      button_text: string | null;
-      button_url: string | null;
-      targets: ("channel" | "bot")[];
-      test?: boolean;
-   }) {
-      // FormData'da true "true" bo'lib ketadi — Laravel boolean qoidasi uni qabul qilmaydi
-      return api.post<{ message: string }>("admin/channel-post", { ...payload, test: payload.test ? 1 : 0 }, {
-         headers: { "Content-Type": "multipart/form-data" },
-      });
-   },
-   /** Yuborishdagi o'sha Telegram HTML (oldindan ko'rish uchun) */
-   postPreview(text: string) {
-      return api.post<{ html: string; length: number }>("admin/post-preview", { text });
-   },
-   broadcasts() {
-      return api.get<BroadcastItem[]>("admin/broadcasts");
-   },
-   /** Kanaldagi qadalgan "jonli" post (tezkor bo'limlardagi faol e'lonlar soni) */
-   channelLivePost() {
-      return api.get<{ enabled: boolean; posted: boolean; channels: string[]; preview: string; buttons: string[] }>(
-         "admin/channel-live-post",
-      );
-   },
-   updateChannelLivePost(enabled: boolean) {
-      return api.post<{ message: string }>("admin/channel-live-post", { enabled });
    },
    reference(kind: "districts" | "price-types") {
       return api.get(kind);

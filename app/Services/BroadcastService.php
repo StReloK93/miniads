@@ -21,24 +21,31 @@ class BroadcastService
     {
     }
 
-    /** Bot xabar yubora oladigan, bloklanmagan foydalanuvchilar */
-    public static function audience(): Builder
+    /**
+     * Bot xabar yubora oladigan, bloklanmagan foydalanuvchilar.
+     *
+     * @param  string  $segment  UserSegments::audiences kaliti
+     */
+    public static function audience(string $segment = UserSegments::EVERYONE): Builder
     {
-        return User::query()
+        $query = User::query()
             ->whereNotNull('telegram_user_id')
             ->where('bot_can_message', true)
             ->whereNull('blocked_at');
+
+        return UserSegments::audiences()[$segment][1]($query);
     }
 
     /**
      * @param  string|null  $photoPath  tayyorlangan JPEG (ChannelPostService::preparePhoto); yuborish tugagach o'chiriladi
      */
-    public function start(User $author, string $text, string $html, ?string $photoPath, ?string $buttonText, ?string $buttonUrl): Broadcast
+    public function start(?User $author, string $text, string $html, ?string $photoPath, ?string $buttonText, ?string $buttonUrl, string $audience = UserSegments::EVERYONE): Broadcast
     {
-        $ids = self::audience()->orderBy('id')->pluck('id');
+        $ids = self::audience($audience)->orderBy('id')->pluck('id');
 
         $broadcast = Broadcast::create([
-            'created_by' => $author->id,
+            'created_by' => $author?->id,
+            'audience' => $audience,
             'text' => $text,
             'html' => $html,
             'photo_path' => $photoPath,

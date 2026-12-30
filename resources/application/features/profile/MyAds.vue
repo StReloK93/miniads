@@ -10,8 +10,8 @@
                </div>
                <!-- Yuklanguncha "0 marta" deb yolg'on raqam ko'rsatmaymiz -->
                <p class="mt-0.5 inline-flex items-center gap-1 text-xs text-(--z-muted-text) tabular-nums">
-                  <Eye class="size-3.5" />
-                  <template v-if="products">{{ $t("myAds.viewed", { n: totalViews }, totalViewsCount) }}</template>
+                  <Eye class="size-3.5 shrink-0" />
+                  <template v-if="products">{{ viewedText }}</template>
                   <span v-else class="h-3 w-24 rounded-full bg-(--z-muted) animate-pulse" />
                </p>
             </div>
@@ -241,8 +241,18 @@ const tabs = computed(() => [
    { label: "myAds.inactive", count: expiredProducts.value.length },
 ]);
 
-const totalViewsCount = computed(() => (products.value ?? []).reduce((sum, p) => sum + (p.views_count ?? 0), 0));
-const totalViews = computed(() => totalViewsCount.value.toLocaleString("ru-RU"));
+// Sarlavha ostida: "Ilovada 120, kanalda 2 450 marta ko'rilgan"
+const viewedText = computed(() => {
+   const sum = (pick: (product: IProduct) => number) => (products.value ?? []).reduce((total, product) => total + pick(product), 0);
+   const app = sum((product) => product.views_count ?? 0);
+   const channel = sum((product) => product.channel_views ?? 0);
+   const format = (value: number) => value.toLocaleString("ru-RU");
+
+   return channel
+      ? t("myAds.viewedBoth", { app: format(app), channel: format(channel) })
+      : t("myAds.viewed", { n: format(app) }, app);
+});
+const allViews = (product: IProduct) => (product.views_count ?? 0) + (product.channel_views ?? 0);
 
 const sortOptions = computed(() => [
    { id: "new" as const, label: "sort.new" },
@@ -267,7 +277,7 @@ watch(activeTab, (tab) => {
 const visibleList = computed(() => {
    const list = currentList.value.filter((p) => matchesUzbek(searchText.value, p.title));
 
-   if (sort.value === "views") return [...list].sort((a, b) => (b.views_count ?? 0) - (a.views_count ?? 0));
+   if (sort.value === "views") return [...list].sort((a, b) => allViews(b) - allViews(a));
    if (sort.value === "expiring") return [...list].sort((a, b) => daysLeft(a) - daysLeft(b));
    return list;
 });

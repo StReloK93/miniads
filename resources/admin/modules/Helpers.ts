@@ -34,11 +34,9 @@ export function formatCategories(categories: any[]): TreeNodeData[] {
       const node: TreeNodeData = {
          key: item.id, // Key doim String bo'lishi kerak
          label: item.name, // Sizdagi 'name' yoki 'title'
-         parent_id: item.parent_id, // Ob'ektning hamma ma'lumotini saqlab qo'yish foydali
          image: item.image, // Ob'ektning hamma ma'lumotini saqlab qo'yish foydali
          is_page: item.is_page, // Ob'ektning hamma ma'lumotini saqlab qo'yish foydali
          children: [], // Bolalar uchun bo'sh massiv
-         droppable: !item.is_page, // Bolalar uchun bo'sh massiv
          listing_duration_days: item.listing_duration_days, // Ob'ektning hamma ma'lumotini saqlab qo'yish foydali
          is_permanent: item.is_permanent,
          is_featured: item.is_featured,

@@ -14,6 +14,12 @@ class ErrorAlert
 {
     private const WINDOW_MINUTES = 10;
 
+    /** Telegram so'rov manzilida bot tokeni bo'ladi (…/bot123:ABC/sendMessage) — chatga ham, admin panelga ham chiqmasin */
+    public static function maskSecrets(string $text): string
+    {
+        return preg_replace(['/bot\d+:[\w-]+/', '/(access_token=)[^&\s"]+/'], ['bot***', '$1***'], $text) ?? '';
+    }
+
     public static function send(string $signature, string $title, array $details = []): void
     {
         Log::warning("[ErrorAlert] {$title}", $details);
@@ -42,9 +48,7 @@ class ErrorAlert
                 continue;
             }
             $value = is_scalar($value) ? (string) $value : json_encode($value, JSON_UNESCAPED_UNICODE);
-            // Telegram so'rov manzilida bot tokeni bo'ladi (…/bot123:ABC/sendMessage) — chatga chiqmasin
-            $value = preg_replace('/bot\d+:[\w-]+/', 'bot***', $value);
-            $lines[] = "<b>" . e($name) . ":</b> " . e(mb_strimwidth($value, 0, 600, '…'));
+            $lines[] = "<b>" . e($name) . ":</b> " . e(mb_strimwidth(self::maskSecrets($value), 0, 600, '…'));
         }
         $lines[] = "🕒 " . now()->format('d.m.Y H:i:s');
         $html = implode("\n", $lines);

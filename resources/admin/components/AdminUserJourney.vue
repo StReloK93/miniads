@@ -1,29 +1,25 @@
 <template>
    <!-- Foydalanuvchining ilovadagi yo'li: qaysi sahifaga kirdi, nimani ko'rdi, qayerda to'xtab qoldi -->
-   <BaseDrawer :open="userId !== null" title="Ilovadagi yo'li" :description="description" @close="emit('close')">
-      <div v-if="loading && !data" class="admin-loading">Yuklanmoqda…</div>
-      <p v-else-if="error" class="admin-alert admin-alert-error">{{ error }}</p>
+   <BaseDrawer :open="userId !== null" title="Ilovada nima qilgani" :description="description" @close="emit('close')">
+      <AdminSkeleton v-if="loading && !data" />
+      <p v-else-if="error" class="adm-alert">{{ error }}</p>
 
       <template v-else-if="data">
          <!-- Kirgan kunlari (xom yozuvlar oxirgi N kun saqlanadi) -->
-         <nav v-if="dayOptions.length > 1" class="admin-filter-chips -mx-4 px-4 mb-3" aria-label="Kunlar">
+         <nav v-if="dayOptions.length > 1" class="adm-options mb-5!" aria-label="Kunlar">
             <button
                v-for="day in dayOptions"
                :key="day"
                type="button"
-               class="admin-filter-chip pr-3!"
+               class="adm-option"
                :class="{ 'is-active': data.date === day }"
                @click="load(day)"
             >
-               {{ dayLabel(day) }}
+               {{ relativeLabel(day) }}
             </button>
          </nav>
 
-         <div v-if="summary.length" class="journey-summary">
-            <span v-for="item in summary" :key="item.label" :class="`is-${item.tone}`">
-               <b>{{ item.value }}</b> {{ item.label }}
-            </span>
-         </div>
+         <p v-if="summary" class="adm-note mb-6!">{{ summary }}</p>
 
          <ol v-if="data.events.length" class="journey-list transition-opacity" :class="{ 'opacity-60': loading }">
             <li v-for="(event, index) in rows" :key="index" :class="`is-${event.tone}`">
@@ -41,7 +37,7 @@
                </div>
             </li>
          </ol>
-         <p v-else class="admin-muted text-sm py-6 text-center">
+         <p v-else class="adm-empty">
             Bu kunda yozuv yo'q. Yo'l oxirgi {{ data.raw_days }} kun saqlanadi.
          </p>
       </template>
@@ -50,9 +46,11 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
+import AdminSkeleton from "@admin/components/AdminSkeleton.vue";
 import BaseDrawer from "@shared/ui/BaseDrawer.vue";
 import AdminRepo, { type JourneyResponse } from "@admin/entities/AdminRepo";
 import { describeEvent, type JourneyTone } from "@admin/modules/activityLabels";
+import { relativeLabel } from "@admin/modules/dates";
 
 const props = defineProps<{ userId: number | null; date?: string | null }>();
 const emit = defineEmits<{ (e: "close"): void }>();
@@ -64,7 +62,7 @@ const error = ref("");
 const description = computed(() => {
    const user = data.value?.user;
    if (!user) return "";
-   return [user.name, user.username ? `@${user.username}` : "", user.district ?? "shahar tanlanmagan"].filter(Boolean).join(" · ");
+   return [user.name, user.username ? `@${user.username}` : "", user.district ?? "shahar tanlanmagan"].filter(Boolean).join(", ");
 });
 
 /** Bugun ham doim tanlanadigan bo'lsin (hali yig'ilmagan bo'lsa ham) */
@@ -90,7 +88,7 @@ const rows = computed<Row[]>(() => {
       }
       const isProduct = ["product_view", "ad_edited", "ad_activated", "ad_deactivated", "report", "contact_phone", "contact_telegram"].includes(event.e);
       result.push({
-         time: event.t ? timeFormat.format(new Date(event.t)) : "—",
+         time: event.t ? timeFormat.format(new Date(event.t)) : "",
          title,
          detail,
          tone,
@@ -104,21 +102,18 @@ const rows = computed<Row[]>(() => {
 const summary = computed(() => {
    const events = data.value?.events ?? [];
    const count = (...names: string[]) => events.filter((event) => names.includes(event.e)).length;
-   const items: { label: string; value: number; tone: JourneyTone }[] = [
-      { label: "ochdi", value: count("app_open"), tone: "muted" },
-      { label: "e'lon ko'rdi", value: count("product_view"), tone: "default" },
-      { label: "murojaat", value: count("contact_phone", "contact_telegram"), tone: "success" },
-      { label: "joyladi", value: count("ad_created"), tone: "success" },
-      { label: "xato", value: count("ad_failed", "ai_draft_failed", "client_error"), tone: "danger" },
+   const parts: [number, string][] = [
+      [count("app_open"), "marta ochdi"],
+      [count("product_view"), "ta e'lon ko'rdi"],
+      [count("contact_phone", "contact_telegram"), "marta sotuvchiga murojaat qildi"],
+      [count("ad_created"), "ta e'lon joyladi"],
+      [count("ad_failed", "ai_draft_failed", "client_error"), "marta xatoga uchradi"],
    ];
-   return items.filter((item) => item.value > 0);
+   return parts
+      .filter(([value]) => value > 0)
+      .map(([value, label]) => `${value} ${label}`)
+      .join(", ");
 });
-
-function dayLabel(date: string) {
-   const today = new Date().toISOString().slice(0, 10);
-   if (date === today) return "Bugun";
-   return new Date(date).toLocaleDateString("ru-RU", { day: "2-digit", month: "2-digit" });
-}
 
 async function load(date?: string | null) {
    if (props.userId === null) return;
@@ -145,30 +140,6 @@ watch(
 </script>
 
 <style scoped>
-.journey-summary {
-   display: flex;
-   flex-wrap: wrap;
-   gap: 0.375rem;
-   margin-bottom: 1rem;
-   font-size: 0.75rem;
-   color: var(--z-muted-text);
-
-   span {
-      border: 1px solid var(--z-border);
-      border-radius: 999px;
-      padding: 0.2rem 0.6rem;
-   }
-
-   b {
-      color: var(--z-foreground);
-      font-variant-numeric: tabular-nums;
-   }
-
-   .is-danger b {
-      color: var(--z-danger);
-   }
-}
-
 .journey-list {
    display: grid;
    gap: 0;
@@ -211,18 +182,18 @@ watch(
    opacity: 0.5;
 
    .is-success & {
-      background: rgb(16 185 129);
-      opacity: 0.8;
+      background: var(--adm-success);
+      opacity: 1;
    }
 
    .is-danger & {
-      background: var(--z-danger);
+      background: var(--adm-danger);
       opacity: 0.9;
    }
 }
 
 .journey-title {
-   font-size: 0.8125rem;
+   font-size: 0.875rem;
    font-weight: 500;
    line-height: 1.3;
 
@@ -232,20 +203,20 @@ watch(
    }
 
    .is-danger & {
-      color: var(--z-danger);
+      color: var(--adm-danger);
    }
 }
 
 .journey-repeat {
    margin-left: 0.25rem;
-   font-size: 0.6875rem;
+   font-size: 0.75rem;
    font-weight: 600;
    color: var(--z-muted-text);
 }
 
 .journey-detail {
    margin-top: 0.125rem;
-   font-size: 0.75rem;
+   font-size: 0.8125rem;
    color: var(--z-muted-text);
    overflow-wrap: anywhere;
 

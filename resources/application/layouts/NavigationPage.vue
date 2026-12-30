@@ -2,7 +2,8 @@
    <main class="h-full">
       <router-view v-slot="{ Component, route }">
          <transition name="page-fade" mode="out-in">
-            <component :is="Component" :key="route.name" />
+            <!-- Manzil bo'yicha: e'londan boshqa bo'limga o'tilganda ("Hammasi") o'sha bo'lim yuklanadi -->
+            <component :is="Component" :key="route.path" />
          </transition>
       </router-view>
       <BottomNavigator

@@ -1,87 +1,60 @@
 <template>
-   <section class="admin-page">
+   <AdminPage :error="error">
+      <template #actions><BaseButton @click="openCreateForm()">Qo'shish</BaseButton></template>
+
+      <AdminSkeleton v-if="loading && !convertTreeNode.length" />
+      <BaseTree v-else :nodes="convertTreeNode" @open="menuNode = $event" @move="onNodeDrop" />
+
+      <!-- Bitta kategoriya bilan ishlash -->
+      <AdminSheet :open="menuNode !== null" :title="menuNode?.label ?? ''" @close="menuNode = null">
+         <ul v-if="menuNode" class="adm-actions">
+            <li><button type="button" @click="run(openEditForm)"><Pencil class="size-4.5" />Tahrirlash</button></li>
+            <li v-if="menuNode.is_page">
+               <button type="button" @click="run((node) => (pageData.selectedCategory = node))"><ListFilter class="size-4.5" />E'lon formasidagi maydonlar</button>
+            </li>
+            <li v-else>
+               <button type="button" @click="run(openCreateForm)"><Plus class="size-4.5" />Ichiga kategoriya qo'shish</button>
+            </li>
+            <li><button type="button" @click="run(askDelete)"><Trash2 class="size-4.5" />O'chirish</button></li>
+         </ul>
+      </AdminSheet>
+
       <BaseDrawer
          :open="pageData.drawerToggle"
          :title="pageData.title"
+         :description="pageData.selectedParent ? `${pageData.selectedParent.label} ichida` : ''"
          @close="pageData.drawerToggle = false"
       >
-         <BaseForm
-            :key="formKey"
-            :submit="submit"
-            :input-configs="inputConfigs"
-            @close="pageData.drawerToggle = false"
-         >
-            <template #inputs>
-               <div v-if="pageData.selectedParent" class="admin-parent-hint">
-                  <Folder class="size-4" />
-                  <span>Ichki kategoriya: <strong>{{ pageData.selectedParent.label }}</strong></span>
-               </div>
-            </template>
-         </BaseForm>
+         <BaseForm :key="formKey" :submit="submit" :input-configs="inputConfigs" @close="pageData.drawerToggle = false" />
       </BaseDrawer>
 
-      <BaseModal
+      <BaseDrawer
          :open="pageData.selectedCategory !== null"
-         :title="`${pageData.selectedCategory?.label || 'Kategoriya'} parametrlari`"
-         description="E'lon formasida ishlatiladigan parametrlarni tanlang va tartiblang."
-         :show-buttons="false"
+         :title="pageData.selectedCategory?.label ?? ''"
+         description="E'lon formasida so'raladigan maydonlar"
          @close="pageData.selectedCategory = null"
       >
-         <template #icon><ListFilter class="size-5" /></template>
          <CategoryParameterDialog
             v-if="pageData.selectedCategory"
             :key="String(pageData.selectedCategory.key)"
             :category="pageData.selectedCategory"
             @close="pageData.selectedCategory = null"
          />
-      </BaseModal>
+      </BaseDrawer>
 
-      <BaseModal
-         :open="categoryToDelete !== null"
-         title="Kategoriyani o'chirish"
-         description="Ushbu kategoriya katalogdan olib tashlanadi."
-         confirm-text="O'chirish"
-         danger
-         @close="categoryToDelete = null"
-         @confirm="deleteCategory"
-      >
-         <template #icon><TriangleAlert class="size-5 text-(--z-danger)" /></template>
-         <p class="admin-confirm-copy">“{{ categoryToDelete?.label }}” kategoriyasini o'chirmoqchimisiz?</p>
-      </BaseModal>
-
-      <header class="admin-page-heading">
-         <div>
-            <h1>Kategoriyalar</h1>
-            <p class="admin-muted">Ichki bo'limlar, e'lon sahifalari va ularning parametrlarini boshqaring.</p>
-         </div>
-         <BaseButton @click="openCreateForm()" size="sm">
-            <template #icon><Plus class="size-4" /></template>
-            Kategoriya qo'shish
-         </BaseButton>
-      </header>
-
-      <p v-if="error" class="admin-alert admin-alert-error">{{ error }}</p>
-      <p v-if="loading" class="admin-panel admin-loading">Kategoriyalar yuklanmoqda…</p>
-      <BaseTree
-         v-else
-         :nodes="convertTreeNode"
-         :selected-key="pageData.selectedForUpdate"
-         :selected-parent-key="pageData.selectedParent?.key"
-         @create="openCreateForm"
-         @parameters="openParameterModal"
-         @edit="openEditForm"
-         @delete="categoryToDelete = $event"
-         @move="onNodeDrop"
-      />
-   </section>
+      <AdminConfirm v-model="confirm" />
+   </AdminPage>
 </template>
 
 <script setup lang="ts">
 import { onMounted, reactive, ref, shallowRef, watch } from "vue";
-import { Folder, ListFilter, Plus, TriangleAlert } from "lucide-vue-next";
+import { ListFilter, Pencil, Plus, Trash2 } from "lucide-vue-next";
+import AdminConfirm, { type ConfirmState } from "@admin/components/AdminConfirm.vue";
+import AdminPage from "@admin/components/AdminPage.vue";
+import AdminSheet from "@admin/components/AdminSheet.vue";
+import AdminSkeleton from "@admin/components/AdminSkeleton.vue";
 import BaseButton from "@shared/ui/BaseButton.vue";
 import BaseDrawer from "@shared/ui/BaseDrawer.vue";
-import BaseModal from "@shared/ui/BaseModal.vue";
 import BaseTree from "@shared/ui/BaseTree.vue";
 import type { TreeNodeData } from "@shared/ui/BaseTree.vue";
 import BaseForm from "@admin/components/BaseForm.vue";
@@ -93,7 +66,16 @@ import { useFetchDecorator } from "@shared/composables/useFetch";
 
 const { data: parentCategories, execute: fetchCategories, isLoading: loading } = useFetchDecorator<any[]>(CategoryRepo.parents);
 const error = ref("");
-const categoryToDelete = ref<TreeNodeData | null>(null);
+const confirm = ref<ConfirmState | null>(null);
+// Amallari ochilgan kategoriya
+const menuNode = ref<TreeNodeData | null>(null);
+/** Avval amallar oynasi yopiladi, keyin tanlangan amal ochiladi */
+function run(action: (node: TreeNodeData) => unknown) {
+   const node = menuNode.value;
+   menuNode.value = null;
+   if (node) action(node);
+}
+
 const formKey = ref(0);
 const convertTreeNode = ref<TreeNodeData[]>([]);
 watch(
@@ -106,13 +88,11 @@ watch(
 const pageData = reactive<{
    drawerToggle: boolean;
    title: string;
-   selectedForUpdate: string | number | null;
    selectedParent: TreeNodeData | null;
    selectedCategory: TreeNodeData | null;
 }>({
    drawerToggle: false,
    title: "",
-   selectedForUpdate: null,
    selectedParent: null,
    selectedCategory: null,
 });
@@ -132,9 +112,8 @@ function resetInputs() {
 
 async function openCreateForm(parent: TreeNodeData | null = null) {
    error.value = "";
-   pageData.title = parent ? "Ichki kategoriya qo'shish" : "Yangi kategoriya qo'shish";
+   pageData.title = "Yangi kategoriya";
    pageData.selectedParent = parent;
-   pageData.selectedForUpdate = null;
    resetInputs();
    submit.value = async (values) => {
       await CategoryRepo.store(parent?.key ?? null, values as { name: string; image?: File | string });
@@ -145,9 +124,8 @@ async function openCreateForm(parent: TreeNodeData | null = null) {
 
 async function openEditForm(node: TreeNodeData) {
    error.value = "";
-   pageData.selectedForUpdate = node.key;
    pageData.selectedParent = null;
-   pageData.title = "Kategoriyani tahrirlash";
+   pageData.title = node.label;
    try {
       const { data: category } = await CategoryRepo.show(node.key);
       inputConfigs.value.forEach((input) => {
@@ -191,10 +169,18 @@ function containsCategory(node: TreeNodeData, targetKey: string | number): boole
    return node.key === targetKey || Boolean(node.children?.some((child) => containsCategory(child, targetKey)));
 }
 
-async function deleteCategory() {
-   if (!categoryToDelete.value) return;
-   const id = categoryToDelete.value.key;
-   categoryToDelete.value = null;
+function askDelete(node: TreeNodeData) {
+   confirm.value = {
+      title: "Kategoriyani o'chirish",
+      description: node.label,
+      note: "Kategoriya katalogdan olib tashlanadi.",
+      confirmText: "O'chirish",
+      danger: true,
+      run: () => deleteCategory(node.key),
+   };
+}
+
+async function deleteCategory(id: string | number) {
    try {
       await CategoryRepo.delete(id);
       await fetchCategories();
@@ -202,10 +188,6 @@ async function deleteCategory() {
       console.error("Kategoriyani o'chirib bo'lmadi.", exception);
       error.value = "Kategoriyani o'chirib bo'lmadi.";
    }
-}
-
-function openParameterModal(node: TreeNodeData) {
-   pageData.selectedCategory = node;
 }
 
 onMounted(async () => {

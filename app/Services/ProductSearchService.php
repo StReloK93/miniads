@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\District;
 use App\Models\Product;
 use App\Support\UzbekText;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -58,7 +59,26 @@ class ProductSearchService
      */
     public function matchingIds(Request $request, ?\Closure $scope = null): array
     {
+        // So'zsiz kuzatuv (bo'lim va filtrlar): matn bo'yicha moslik yo'q, filtrga tushgani — mos
+        if (blank($request->input('search'))) {
+            return $this->filtered($request)
+                ->when($scope, fn ($q) => $scope($q))
+                ->latest('published_at')
+                ->latest('id')
+                ->pluck('id')
+                ->all();
+        }
+
         return $this->score($request, $scope)['strict'];
+    }
+
+    /** Qidiruv so'zisiz: bo'lim (category_id) va filtrlarga tushgan faol e'lonlar */
+    public function filtered(Request $request): Builder
+    {
+        $query = Product::query()->setEagerLoads([])->active()
+            ->when($request->integer('category_id'), fn ($q, int $id) => $q->where('products.category_id', $id));
+
+        return ProductFilters::apply($query, $request);
     }
 
     /** To'liq ma'lumot (rasmlar, parametrlar...) faqat ko'rsatiladiganlar uchun */

@@ -23,6 +23,8 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\SetLocale::class,
             // Faollik statistikasi: ma'noli so'rovlar javobdan keyin faylga yoziladi
             \App\Http\Middleware\TrackActivity::class,
+            // Scheduler to'xtab qolsa adminga xabar (5 daqiqada bir tekshiradi)
+            \App\Http\Middleware\WatchScheduler::class,
         ]);
         $middleware->validateCsrfTokens(except: [
             'api/telegraph/*',

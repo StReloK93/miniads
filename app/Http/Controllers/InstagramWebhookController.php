@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\Instagram\DirectBot;
+use App\Services\Instagram\InstagramSettings;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 
@@ -36,7 +37,7 @@ class InstagramWebhookController extends Controller
 
         $payload = $request->json()->all();
         // O'chirilgan: Meta'ga "qabul qilindi" qaytadi (qayta yubormasin), bot javob bermaydi
-        if (! config('instagram.enabled') || ($payload['object'] ?? null) !== 'instagram') {
+        if (! InstagramSettings::botEnabled() || ($payload['object'] ?? null) !== 'instagram') {
             return response('EVENT_RECEIVED', 200);
         }
 

@@ -9,7 +9,10 @@ use App\Models\Setting;
 use App\Models\User;
 use App\Services\ActivityLog;
 use App\Services\ChannelMembershipService;
+use App\Services\ModerationService;
 use App\Services\ProductService;
+use App\Services\UserSegments;
+use App\Support\Phone;
 use App\Jobs\SyncProductToTelegram;
 use App\Services\TelegramProductService;
 use Illuminate\Http\Request;
@@ -170,8 +173,8 @@ class AdminController extends Controller
                 'reported_products' => Product::whereHas('openReports')->count(),
                 'blocked_users' => User::whereNotNull('blocked_at')->count(),
                 // Bot orqali kirgan / botni ishga tushirgan: bot ularga xabar yubora oladi
-                'bot_reachable' => self::userSegments()['bot'](User::query())->count(),
-                'bot_reachable_active' => self::userSegments()['bot'](User::query())->whereNull('blocked_at')->count(),
+                'bot_reachable' => UserSegments::all()['bot'](User::query())->count(),
+                'bot_reachable_active' => UserSegments::all()['bot'](User::query())->whereNull('blocked_at')->count(),
             ],
             'districts_breakdown' => $districtsBreakdown,
             'categories_breakdown' => $categoriesBreakdown,
@@ -207,7 +210,7 @@ class AdminController extends Controller
         $status = $filters['status'] ?? 'all';
         $day = filled($filters['date'] ?? null) ? Carbon::parse($filters['date']) : null;
         $duplicates = (bool) ($filters['duplicates'] ?? false);
-        $phoneKey = self::PHONE_KEY_SQL;
+        $phoneKey = Phone::KEY_SQL;
         $sort = $filters['sort'] ?? ($status === 'reported' ? 'reports' : 'new');
         $categoryIds = filled($filters['category_id'] ?? null) ? Category::subtreeIds((int) $filters['category_id']) : null;
         $district = $filters['district_id'] ?? null;
@@ -224,6 +227,13 @@ class AdminController extends Controller
             ->when($district !== null && $district !== 'none', fn ($query) => $query->where('district_id', (int) $district))
             ->when($duplicates, fn ($query) => $query->whereIn(DB::raw($phoneKey), $this->duplicatePhoneKeys()))
             ->when(filled($filters['search'] ?? null), function ($query) use ($filters, $phoneKey): void {
+                // "#123" — aynan shu raqamli e'lon: telefon va nomdagi raqamlar aralashmaydi
+                if (preg_match('/^#(\d{1,9})$/', trim($filters['search']), $id)) {
+                    $query->where('products.id', (int) $id[1]);
+
+                    return;
+                }
+
                 $search = ltrim(trim($filters['search']), '#@');
                 $phone = self::phoneSearchKey($search);
                 $query->where(function ($query) use ($search, $phone, $phoneKey): void {
@@ -235,10 +245,10 @@ class AdminController extends Controller
                     // Telefon har qanday ko'rinishda: +998 93 123 45 67, 931234567, 93-123-45-67 — bitta raqam
                     if ($phone !== null) {
                         $query->orWhereRaw("{$phoneKey} LIKE ?", ["%{$phone}%"])
-                            ->orWhereHas('user', fn ($userQuery) => $userQuery->whereRaw(self::PHONE_KEY_SQL . ' LIKE ?', ["%{$phone}%"]));
+                            ->orWhereHas('user', fn ($userQuery) => $userQuery->whereRaw(Phone::KEY_SQL . ' LIKE ?', ["%{$phone}%"]));
                         // Bot e'lonlarida raqam tavsif ichida (93-123-45-67 ko'rinishiga keltirilgan)
                         if (strlen($phone) === 9) {
-                            $query->orWhere('description', 'like', '%' . \App\Support\Phone::format($phone) . '%');
+                            $query->orWhere('description', 'like', '%' . Phone::format($phone) . '%');
                         }
                     }
                     if (ctype_digit($search) && strlen($search) <= 9) {
@@ -292,7 +302,7 @@ class AdminController extends Controller
                 'expires_at' => $product->expires_at ? Carbon::parse($product->expires_at)->toISOString() : null,
                 'is_active' => $this->isActive($product),
                 // Shu raqam bilan yana nechta e'lon bor (o'zidan tashqari, arxivsiz)
-                'same_phone_count' => max(0, ($samePhone[self::phoneKey($product->phone)] ?? 0) - ($product->trashed() ? 0 : 1)),
+                'same_phone_count' => max(0, ($samePhone[Phone::key($product->phone)] ?? 0) - ($product->trashed() ? 0 : 1)),
                 // Sotuvchiga murojaat: "Qo'ng'iroq" va "Telegram" tugmasini necha marta bosishgan (butun davr)
                 'phone_clicks' => (int) ($contacts[$product->id]['contact_phone'] ?? 0),
                 'telegram_clicks' => (int) ($contacts[$product->id]['contact_telegram'] ?? 0),
@@ -326,17 +336,6 @@ class AdminController extends Controller
         return $result;
     }
 
-    /** Telefonning oxirgi 9 raqami (SQL): "+998 93 123-45-67", "93-123-45-67" va "931234567" bir xil kalit */
-    // SUBSTR(x, -9): MySQL va SQLite (testlar) ikkalasida ham ishlaydi (RIGHT() SQLite'da yo'q)
-    private const PHONE_KEY_SQL = "SUBSTR(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(phone, ''), '-', ''), ' ', ''), '+', ''), '(', ''), ')', ''), -9)";
-
-    private static function phoneKey(?string $phone): ?string
-    {
-        $digits = preg_replace('/\D/', '', (string) $phone);
-
-        return strlen($digits) >= 9 ? substr($digits, -9) : null;
-    }
-
     /** Qidiruv telefon raqamiga o'xshasa (kamida 5 raqam; faqat raqam, +, -, bo'sh joy, qavs) — taqqoslanadigan raqamlar */
     private static function phoneSearchKey(string $search): ?string
     {
@@ -356,9 +355,9 @@ class AdminController extends Controller
     {
         return DB::query()->fromSub(
             Product::query()
-                ->selectRaw(self::PHONE_KEY_SQL . ' as phone_key')
-                ->whereRaw('LENGTH(' . self::PHONE_KEY_SQL . ') = 9')
-                ->groupByRaw(self::PHONE_KEY_SQL)
+                ->selectRaw(Phone::KEY_SQL . ' as phone_key')
+                ->whereRaw('LENGTH(' . Phone::KEY_SQL . ') = 9')
+                ->groupByRaw(Phone::KEY_SQL)
                 ->havingRaw('COUNT(*) > 1'),
             'dup',
         )->select('phone_key');
@@ -367,16 +366,16 @@ class AdminController extends Controller
     /** @return array<string, int> telefon kaliti => arxivlanmagan e'lonlar soni */
     private function samePhoneCounts($products): array
     {
-        $keys = $products->map(fn (Product $product) => self::phoneKey($product->phone))->filter()->unique()->values();
+        $keys = $products->map(fn (Product $product) => Phone::key($product->phone))->filter()->unique()->values();
         if ($keys->isEmpty()) {
             return [];
         }
 
         return Product::query()
             ->setEagerLoads([])
-            ->selectRaw(self::PHONE_KEY_SQL . ' as phone_key, COUNT(*) as total')
-            ->whereIn(DB::raw(self::PHONE_KEY_SQL), $keys)
-            ->groupByRaw(self::PHONE_KEY_SQL)
+            ->selectRaw(Phone::KEY_SQL . ' as phone_key, COUNT(*) as total')
+            ->whereIn(DB::raw(Phone::KEY_SQL), $keys)
+            ->groupByRaw(Phone::KEY_SQL)
             ->pluck('total', 'phone_key')
             ->map(fn ($total) => (int) $total)
             ->all();
@@ -695,9 +694,9 @@ class AdminController extends Controller
             'visits' => ['nullable', Rule::in(['once', 'returning'])],
             'sort' => ['nullable', Rule::in(['new', 'visits', 'active'])],
             // Bugun kirgan / e'lon qo'ygan / faqat shahar tanlagan / hech narsa qilmagan
-            'segment' => ['nullable', Rule::in(array_keys(self::userSegments()))],
+            'segment' => ['nullable', Rule::in(array_keys(UserSegments::all()))],
             // Kanal va bot: ikkalasida / faqat kanalda / faqat botda / hech birida / hali tekshirilmagan
-            'subscription' => ['nullable', Rule::in(array_keys(self::subscriptionFilters()))],
+            'subscription' => ['nullable', Rule::in(array_keys(UserSegments::subscriptions()))],
             // Shu kuni ro'yxatdan o'tganlar
             'date' => ['nullable', 'date_format:Y-m-d'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
@@ -718,7 +717,7 @@ class AdminController extends Controller
                 'activeDistrict:id,name',
                 'channelMemberships' => fn ($query) => $query->select(['id', 'user_id', 'chat_id', 'is_member']),
             ])
-            ->when($subscription !== null, fn ($query) => self::subscriptionFilters()[$subscription]($query))
+            ->when($subscription !== null, fn ($query) => UserSegments::subscriptions()[$subscription]($query))
             ->when($joinedOn !== null, fn ($query) => $query->whereBetween('users.created_at', [$joinedOn->copy()->startOfDay(), $joinedOn->copy()->endOfDay()]))
             ->withCount(['products', 'products as active_products_count' => fn ($query) => $query->active()])
             ->addSelect([
@@ -735,7 +734,7 @@ class AdminController extends Controller
             ->when(($filters['visits'] ?? null) === 'returning', fn ($query) => $query->where($visitDays, '>=', 2))
             ->when(($filters['role'] ?? null) === 'blocked', fn ($query) => $query->whereNotNull('blocked_at'))
             ->when(in_array($filters['role'] ?? null, ['user', 'admin'], true), fn ($query) => $query->where('role', $filters['role']))
-            ->when($segment !== null, fn ($query) => self::userSegments()[$segment]($query))
+            ->when($segment !== null, fn ($query) => UserSegments::all()[$segment]($query))
             ->when(filled($filters['search'] ?? null), function ($query) use ($filters): void {
                 $search = ltrim(trim($filters['search']), '@');
                 $phone = self::phoneSearchKey($search);
@@ -745,9 +744,9 @@ class AdminController extends Controller
                         ->orWhere('telegram_user_id', 'like', "%{$search}%");
                     // Profildagi yoki e'lonlaridagi telefon raqami
                     if ($phone !== null) {
-                        $query->orWhereRaw(str_replace('phone', 'users.phone', self::PHONE_KEY_SQL) . ' LIKE ?', ["%{$phone}%"])
+                        $query->orWhereRaw(str_replace('phone', 'users.phone', Phone::KEY_SQL) . ' LIKE ?', ["%{$phone}%"])
                             ->orWhereHas('products', fn ($productQuery) => $productQuery->withTrashed()
-                                ->whereRaw(str_replace('phone', 'products.phone', self::PHONE_KEY_SQL) . ' LIKE ?', ["%{$phone}%"]));
+                                ->whereRaw(str_replace('phone', 'products.phone', Phone::KEY_SQL) . ' LIKE ?', ["%{$phone}%"]));
                     }
                 });
             })
@@ -767,68 +766,13 @@ class AdminController extends Controller
         return response()->json([
             ...$page->toArray(),
             'channels' => app(ChannelMembershipService::class)->channels(),
-            'subscription_counts' => collect(self::subscriptionFilters())
+            'subscription_counts' => collect(UserSegments::subscriptions())
                 ->map(fn (\Closure $apply) => $apply(User::query()->whereNotNull('telegram_user_id'))->count()),
             'visit_summary' => $this->visitSummary(),
-            'segment_counts' => collect(self::userSegments())
+            'segment_counts' => collect(UserSegments::all())
                 ->map(fn (\Closure $apply) => $apply(User::query())->count())
                 ->put('all', User::count()),
         ]);
-    }
-
-    /**
-     * Foydalanuvchilar bo'limlari. "posters" / "city_only" / "idle" bir-birini kesmaydi:
-     * e'lon qo'ygan (arxivdagisi ham), faqat shahar tanlagan (e'lonsiz), hech narsa qilmagan.
-     *
-     * @return array<string, \Closure>
-     */
-    private static function userSegments(): array
-    {
-        $withArchived = fn ($query) => $query->withTrashed();
-
-        return [
-            'today' => fn ($query) => $query->where(fn ($query) => $query
-                ->whereExists(fn ($sub) => $sub->from('user_visits')
-                    ->whereColumn('user_visits.user_id', 'users.id')
-                    ->where('user_visits.date', now()->toDateString()))
-                ->orWhereExists(fn ($sub) => $sub->from('personal_access_tokens')
-                    ->where('tokenable_type', User::class)
-                    ->whereColumn('tokenable_id', 'users.id')
-                    ->where('last_used_at', '>=', now()->startOfDay()))),
-            // Sodiq: 2 kundan ko'p kirgan va bugun yoki kecha kirgan
-            'loyal' => fn ($query) => $query
-                ->whereRaw('(SELECT COUNT(*) FROM user_visits WHERE user_visits.user_id = users.id) >= 3')
-                ->whereExists(fn ($sub) => $sub->from('user_visits')
-                    ->whereColumn('user_visits.user_id', 'users.id')
-                    ->where('user_visits.date', '>=', now()->subDay()->toDateString())),
-            'posters' => fn ($query) => $query->whereHas('products', $withArchived),
-            'city_only' => fn ($query) => $query->whereNotNull('active_district_id')->whereDoesntHave('products', $withArchived),
-            'idle' => fn ($query) => $query->whereNull('active_district_id')->whereDoesntHave('products', $withArchived),
-            // Bot xabar yubora oladi (botga /start bosgan yoki mini app'da yozishga ruxsat bergan)
-            'bot' => fn ($query) => $query->where('bot_can_message', true),
-        ];
-    }
-
-    /**
-     * Kanal + bot obunasi bo'yicha bo'limlar (bir-birini kesmaydi). "Kanalda" — sozlangan kanallardan
-     * kamida bittasiga a'zo. "Tekshirilmagan" — kanal a'zoligi hali so'ralmagan (users:check-channels).
-     *
-     * @return array<string, \Closure>
-     */
-    private static function subscriptionFilters(): array
-    {
-        $inChannel = fn ($query) => $query->whereHas('channelMemberships', fn ($sub) => $sub->where('is_member', true));
-        $notInChannel = fn ($query) => $query->whereNotNull('channels_checked_at')
-            ->whereDoesntHave('channelMemberships', fn ($sub) => $sub->where('is_member', true));
-
-        return [
-            'both' => fn ($query) => $inChannel($query)->where('bot_can_message', true),
-            'channel_only' => fn ($query) => $inChannel($query)->where('bot_can_message', false),
-            'bot_only' => fn ($query) => $notInChannel($query)->where('bot_can_message', true),
-            'none' => fn ($query) => $notInChannel($query)->where('bot_can_message', false),
-            'unchecked' => fn ($query) => $query->whereNull('channels_checked_at')
-                ->whereDoesntHave('channelMemberships', fn ($sub) => $sub->where('is_member', true)),
-        ];
     }
 
     /** Ro'yxat qatori uchun: qaysi kanallarga a'zo va qachon tekshirilgan */
@@ -968,7 +912,7 @@ class AdminController extends Controller
      * Bloklangan foydalanuvchi ilovadan foydalanaveradi (ko'rish, qidirish), lekin e'lon joylay olmaydi.
      * Ixtiyoriy: hozirgi e'lonlari ham arxivga ko'chadi (keyin tiklash mumkin).
      */
-    public function blockUser(Request $request, int $id)
+    public function blockUser(Request $request, int $id, ModerationService $moderation)
     {
         $validated = $request->validate([
             'archive_products' => ['nullable', 'boolean'],
@@ -979,12 +923,11 @@ class AdminController extends Controller
         abort_if($user->role === 'admin', 422, "Adminni bloklab bo'lmaydi — avval huquqini oling.");
 
         $archived = 0;
-        DB::transaction(function () use ($user, $validated, &$archived): void {
+        DB::transaction(function () use ($user, $validated, $moderation, &$archived): void {
             $user->forceFill(['blocked_at' => now()])->save();
 
             if ($validated['archive_products'] ?? false) {
-                $archived = $user->products()->count();
-                $user->products()->each(fn (Product $product) => $product->delete());
+                $archived = $user->products()->get()->each($moderation->archive(...))->count();
             }
         });
 
@@ -1173,166 +1116,6 @@ class AdminController extends Controller
             'message' => $result['message'] ?? 'Import bajarildi.',
             'result' => $result,
         ]);
-    }
-
-    /**
-     * Kanal posti formasi uchun standart qiymatlar.
-     */
-    public function channelPostDefaults()
-    {
-        return response()->json([
-            'channels' => \App\Services\TelegramProductService::channels(),
-            'button_text' => "E'lon joylash",
-            'button_url' => rtrim(config('services.telegram.mini_app_url'), '/') . '?startapp=create',
-            // Bot xabar yubora oladigan (bloklanmagan) foydalanuvchilar — "Bot obunachilari" tanlovida
-            'bot_audience' => \App\Services\BroadcastService::audience()->count(),
-        ]);
-    }
-
-    /** Kanaldagi qadalgan "jonli" post: holati va oldindan ko'rish */
-    public function channelLivePost(\App\Services\ChannelLivePostService $service)
-    {
-        $content = $service->content();
-
-        return response()->json([
-            'enabled' => \App\Services\ChannelLivePostService::enabled(),
-            'posted' => \App\Services\ChannelLivePostService::isPosted(),
-            'channels' => \App\Services\TelegramProductService::channels(),
-            'preview' => $content['body'],
-            'buttons' => array_map(fn (array $button) => $button[0], $content['buttons']),
-        ]);
-    }
-
-    /**
-     * Yoqish: post darhol yoziladi/yangilanadi va qadaladi. O'chirish: post kanaldan olib tashlanadi.
-     * refresh=1 — yoqilgan holatda hozir yangilash.
-     */
-    public function updateChannelLivePost(Request $request, \App\Services\ChannelLivePostService $service)
-    {
-        $validated = $request->validate(['enabled' => ['required', 'boolean']]);
-
-        if (empty(\App\Services\TelegramProductService::channels())) {
-            return response()->json(['message' => "Kanal sozlanmagan: .env faylida TELEGRAM_CHANNELS bo'sh."], 422);
-        }
-
-        \App\Services\ChannelLivePostService::setEnabled($validated['enabled']);
-
-        if (! $validated['enabled']) {
-            $service->remove();
-            return response()->json(['message' => "Jonli post o'chirildi va kanaldan olib tashlandi."]);
-        }
-
-        $results = $service->sync(force: true);
-        if (in_array('failed', $results, true)) {
-            return response()->json([
-                'message' => "Kanalga yozib bo'lmadi. Bot kanalda admin ekanini (xabar yozish, tahrirlash va qadash huquqi) tekshiring.",
-            ], 422);
-        }
-
-        return response()->json(['message' => "Jonli post kanalda turibdi va har 15 daqiqada yangilanadi."]);
-    }
-
-    /**
-     * Post: kanal(lar)ga va/yoki bot obunachilariga (bot xabar yubora oladiganlarga).
-     * Matn Telegram uslubidagi belgilar bilan (**qalin**, __qiya__, ||spoiler||, [havola](url), "> " iqtibos) —
-     * TelegramMarkdown uni Telegram HTML'ga aylantiradi. test=1 — faqat adminning o'ziga sinov uchun.
-     */
-    public function sendChannelPost(Request $request, \App\Services\ChannelPostService $service, \App\Services\BroadcastService $broadcasts)
-    {
-        $validated = $request->validate([
-            'text' => ['required', 'string', 'max:8000'],
-            // Sinovda (faqat o'ziga) qayerga tanlash shart emas
-            'targets' => [Rule::requiredIf(fn () => ! $request->boolean('test')), 'array'],
-            'targets.*' => [Rule::in(['channel', 'bot'])],
-            'test' => ['nullable', 'boolean'],
-            'photo' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:20480'],
-            'button_text' => ['nullable', 'required_with:button_url', 'string', 'max:64'],
-            'button_url' => ['nullable', 'required_with:button_text', 'string', 'max:512', 'regex:/^(https?:\/\/|tg:\/\/)\S+$/i'],
-        ], [
-            'button_url.regex' => "Havola https://, http:// yoki tg:// bilan boshlanishi kerak.",
-            'targets.required' => "Qayerga yuborishni tanlang: kanal yoki bot obunachilari.",
-        ]);
-
-        $html = \App\Support\TelegramMarkdown::toHtml($validated['text']);
-        // Telegram cheklovi ko'rinadigan matnga: rasm izohi 1024, oddiy xabar 4096 belgi
-        $limit = $request->hasFile('photo') ? 1024 : 4096;
-        if (\App\Support\TelegramMarkdown::visibleLength($html) > $limit) {
-            return response()->json([
-                'message' => "Matn juda uzun: Telegram {$limit} belgidan ko'pini qabul qilmaydi.",
-                'errors' => ['text' => ["Matn {$limit} belgidan oshmasin."]],
-            ], 422);
-        }
-
-        $buttonText = $validated['button_text'] ?? null;
-        $buttonUrl = $validated['button_url'] ?? null;
-        $targets = $validated['targets'] ?? [];
-        $photoPath = $request->hasFile('photo') ? $service->preparePhoto($request->file('photo')) : null;
-
-        try {
-            if ($request->boolean('test')) {
-                $ok = $broadcasts->sendTest($request->user(), $html, $photoPath, $buttonText, $buttonUrl);
-
-                return $ok
-                    ? response()->json(['message' => "Sinov posti sizga botda yuborildi — Telegram'da tekshiring."])
-                    : response()->json(['message' => "Sizga yuborib bo'lmadi: botni ishga tushirganingizni (/start) tekshiring yoki matndagi formatlashni ko'ring."], 422);
-            }
-
-            $messages = [];
-            $sent = [];
-            if (in_array('channel', $targets, true)) {
-                try {
-                    $sent = $service->send($html, $photoPath, $buttonText, $buttonUrl);
-                } catch (\Throwable $e) {
-                    return response()->json(['message' => "Telegram postni qabul qilmadi: {$e->getMessage()}"], 422);
-                }
-                $messages[] = count($sent) > 1 ? count($sent) . ' ta kanalga yuborildi' : 'Kanalga yuborildi';
-            }
-
-            if (in_array('bot', $targets, true)) {
-                // Rasm butun yuborish davomida kerak — vaqtinchalik papkadan alohida joyga (tugagach o'chiriladi)
-                $keptPhoto = null;
-                if ($photoPath) {
-                    $keptPhoto = storage_path('app/broadcasts/' . basename($photoPath));
-                    \Illuminate\Support\Facades\File::ensureDirectoryExists(dirname($keptPhoto));
-                    \Illuminate\Support\Facades\File::copy($photoPath, $keptPhoto);
-                }
-                $broadcast = $broadcasts->start($request->user(), $validated['text'], $html, $keptPhoto, $buttonText, $buttonUrl);
-                $messages[] = $broadcast->total
-                    ? "bot orqali {$broadcast->total} kishiga yuborilmoqda (bir necha daqiqa)"
-                    : "bot obunachilari hozircha yo'q";
-            }
-
-            return response()->json(['message' => ucfirst(implode('; ', $messages)) . '.', 'sent' => $sent]);
-        } finally {
-            if ($photoPath) {
-                \Illuminate\Support\Facades\File::delete($photoPath);
-            }
-        }
-    }
-
-    /** Oldindan ko'rish: yuborishda ishlatiladigan o'sha HTML (ko'rinish va natija bir xil bo'lsin) */
-    public function postPreview(Request $request)
-    {
-        $text = (string) $request->validate(['text' => ['nullable', 'string', 'max:8000']])['text'];
-        $html = \App\Support\TelegramMarkdown::toHtml($text);
-
-        return response()->json(['html' => $html, 'length' => \App\Support\TelegramMarkdown::visibleLength($html)]);
-    }
-
-    /** Bot obunachilariga yuborilgan oxirgi postlar va ularning hisobi */
-    public function broadcasts()
-    {
-        return \App\Models\Broadcast::with('author:id,name')->latest('id')->take(10)->get()
-            ->map(fn (\App\Models\Broadcast $broadcast) => [
-                'id' => $broadcast->id,
-                'text' => \Illuminate\Support\Str::limit($broadcast->text, 140),
-                'total' => $broadcast->total,
-                'sent' => $broadcast->sent,
-                'failed' => $broadcast->failed,
-                'author' => $broadcast->author?->name,
-                'created_at' => $broadcast->created_at?->toISOString(),
-                'finished_at' => $broadcast->finished_at?->toISOString(),
-            ]);
     }
 
     /**

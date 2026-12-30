@@ -37,6 +37,21 @@ test('admin finds ads by phone in any format and sees duplicates', function () {
     expect($row['same_phone_count'])->toBe(0);
 });
 
+test('admin search by #id returns only that ad', function () {
+    Sanctum::actingAs($admin = User::create(['name' => 'Administrator', 'role' => 'admin']));
+    $category = Category::create(['name' => 'Uylar']);
+    $make = fn (string $title, string $phone) => Product::create([
+        'title' => $title, 'phone' => $phone, 'category_id' => $category->id,
+        'user_id' => $admin->id, 'expires_at' => now()->addDays(5),
+    ]);
+    $wanted = $make('Kvartira', '90-000-00-00');
+    // Sarlavhasida ham, raqamida ham o'sha son bor — baribir chiqmasligi kerak
+    $make("{$wanted->id} xonali uy", "9{$wanted->id}-111-22-33");
+
+    expect(collect($this->getJson('/api/admin/products?search=' . urlencode("#{$wanted->id}"))->assertOk()->json('data'))->pluck('id')->all())
+        ->toBe([$wanted->id]);
+});
+
 test('admin users are split into posters, city-only and idle segments', function () {
     Sanctum::actingAs($admin = User::create(['name' => 'Administrator', 'role' => 'admin']));
     $city = District::create(['name' => 'Zarafshon']);

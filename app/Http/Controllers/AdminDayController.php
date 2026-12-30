@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Product;
 use App\Models\User;
+use App\Models\Vitrina;
 use App\Services\ActivityLog;
+use App\Services\SystemStatus;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -17,7 +19,7 @@ class AdminDayController extends Controller
 {
     private const TREND_DAYS = 14;
 
-    public function __invoke(Request $request)
+    public function __invoke(Request $request, SystemStatus $system)
     {
         $validated = $request->validate([
             'date' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
@@ -46,6 +48,8 @@ class AdminDayController extends Controller
                 // Hozirgi holat (kunga bog'liq emas): ko'rilmagan shikoyatlar
                 'open_reports' => Product::whereHas('openReports')->count(),
                 'struggles' => count(ActivityLog::struggles(1, $date)),
+                'pending_vitrinas' => Vitrina::where('status', Vitrina::PENDING)->count(),
+                'system' => $system->problems(),
             ],
             'totals' => [
                 'active_products' => Product::active()->count(),

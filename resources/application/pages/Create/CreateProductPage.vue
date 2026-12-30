@@ -54,8 +54,10 @@ import { Info, Sparkles, Store } from "lucide-vue-next";
 import { useAuth } from "@shared/store/useAuth";
 import { leaveCreateFlow } from "@/modules/navigation";
 import { useProfileSummary } from "@/features/profile/useProfileSummary";
+import { useBotAccess } from "@/features/notifications/useBotAccess";
 
 const authStore = useAuth();
+const { suggestWriteAccess } = useBotAccess();
 const route = useRoute();
 const router = useRouter();
 
@@ -101,6 +103,8 @@ async function submitForm(values: Record<string, any>) {
 function viewCreatedProduct() {
    // Profil plitkalari va menyudagi sonlar yangilansin
    useProfileSummary().load();
+   // Muddat tugashi va narx haqidagi eslatmalar bot orqali boradi — ruxsatni e'lon joylagach so'raymiz
+   suggestWriteAccess();
    if (createdProduct.value?.id) {
       leaveCreateFlow(router, { name: "product-id", params: { id: String(createdProduct.value.id) } });
    } else {

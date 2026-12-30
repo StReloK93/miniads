@@ -176,6 +176,25 @@
    transform: scale(0.985);
 }
 
+/* Ikki qatlam (App.vue): ro'yxat ostida, e'lon va boshqa sahifalar ustida */
+.list-layer {
+   position: absolute;
+   inset: 0;
+   isolation: isolate;
+
+   /* display:none emas — aks holda skroll joyi yo'qoladi */
+   &.is-covered {
+      visibility: hidden;
+      opacity: 0;
+      transition:
+         opacity 0.16s ease-in,
+         visibility 0s 0.16s;
+   }
+}
+.page-layer {
+   position: relative;
+}
+
 /* Harakatni kamaytirish so'ralgan qurilmalarda — faqat shaffoflik */
 @media (prefers-reduced-motion: reduce) {
    .page-fade-enter-from,

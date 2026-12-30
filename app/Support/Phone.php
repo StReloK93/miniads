@@ -14,6 +14,17 @@ class Phone
      */
     private const IN_TEXT = '/(?<![\d+])(?:(?:\+\s?)?998[\s.\-]*)?\(?([2-9]\d)\)?[\s.\-]?(\d{3})[\s.\-]?(\d{2})[\s.\-]?(\d{2})(?!\d)(?!\s*(?:\$|usd|dollar|so[\'’`ʻ]?m|sum|сум|сўм|ming|минг|mln|млн|y\.?e\b|у\.?е))/ui';
 
+    /** Bazadagi "phone" ustunining solishtirish kaliti: oxirgi 9 raqam (har qanday yozilishda bir xil) */
+    public const KEY_SQL = "SUBSTR(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(phone, ''), '-', ''), ' ', ''), '+', ''), '(', ''), ')', ''), -9)";
+
+    /** KEY_SQL bilan bir xil kalit, PHP'da: 9 raqamdan kam bo'lsa — null */
+    public static function key(?string $phone): ?string
+    {
+        $digits = preg_replace('/\D/', '', (string) $phone);
+
+        return strlen($digits) >= 9 ? substr($digits, -9) : null;
+    }
+
     /** Bitta qiymatni formatlaydi. "@nick" o'zgarmaydi; tanilmagan qiymat o'zicha qoladi. */
     public static function format(?string $value): ?string
     {
@@ -49,6 +60,18 @@ class Phone
     public static function replaceInText(string $text, callable $replace): string
     {
         return preg_replace_callback(self::IN_TEXT, fn (array $m) => $replace("{$m[1]}-{$m[2]}-{$m[3]}-{$m[4]}"), $text) ?? $text;
+    }
+
+    /**
+     * Matndagi barcha raqamlar, 93-123-45-67 ko'rinishida.
+     *
+     * @return string[]
+     */
+    public static function allInText(string $text): array
+    {
+        preg_match_all(self::IN_TEXT, $text, $matches, PREG_SET_ORDER);
+
+        return array_map(fn (array $m) => "{$m[1]}-{$m[2]}-{$m[3]}-{$m[4]}", $matches);
     }
 
     /** Raqam matnda bormi — har qanday ko'rinishda (+998 93 123 45 67, 931234567, 93-123-45-67) */

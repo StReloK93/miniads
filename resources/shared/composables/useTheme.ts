@@ -8,6 +8,10 @@ const THEME_KEY = "theme-mode";
 export const currentTheme = ref<ThemeMode>("light");
 export const isDark = ref<boolean>(false);
 
+/** Telegram sarlavhasi sahifa foni bilan bir xil turishi uchun (shared/css/ui.scss: --z-background) */
+export type SurfaceColors = Record<"light" | "dark", `#${string}`>;
+let surface: SurfaceColors = { light: "#f3f5f9", dark: "#0b0f19" };
+
 function resolveSystemDark(): boolean {
    return typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: dark)").matches;
 }
@@ -25,8 +29,7 @@ function updateDOM(dark: boolean): void {
    // Telegram Mini App header va fon rangini sinxronlash
    if (isTMA()) {
       try {
-         // Fon rangi bilan bir xil (shared/css/ui.scss: --z-background)
-         const color = dark ? "#0b0f19" : "#f3f5f9";
+         const color = dark ? surface.dark : surface.light;
          postEvent("web_app_set_header_color", { color });
          postEvent("web_app_set_background_color", { color });
       } catch (e) {
@@ -64,7 +67,8 @@ export function toggleTheme(): void {
 
 let systemListenerAttached = false;
 
-export function initTheme(): ThemeMode {
+export function initTheme(colors: SurfaceColors = surface): ThemeMode {
+   surface = colors;
    let saved: ThemeMode = "light";
    try {
       const stored = localStorage.getItem(THEME_KEY) as ThemeMode | null;

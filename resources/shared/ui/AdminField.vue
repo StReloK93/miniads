@@ -1,68 +1,50 @@
 <template>
-   <div class="grid gap-1.75">
-      <label v-if="label" class="text-xs font-medium text-(--z-muted-text)" :for="id">{{ label }}</label>
+   <!-- Yoqish/o'chirish: butun qator bosiladi -->
+   <BaseSwitch v-if="kind === 'toggle'" :model-value="Boolean(modelValue)" class="min-h-11" @update:model-value="emit('update:modelValue', $event)">
+      <span class="block text-sm font-medium">{{ label }}</span>
+      <span v-if="hint" class="block text-[13px] text-(--z-muted-text)">{{ hint }}</span>
+   </BaseSwitch>
 
-      <template v-if="kind === 'toggle'">
-         <button
-            :id="id"
-            type="button"
-            class="inline-flex min-h-9.5 items-center gap-2.5 bg-transparent p-0 text-sm text-(--z-foreground) cursor-pointer select-none"
-            role="switch"
-            :aria-checked="Boolean(modelValue)"
-            @click="emit('update:modelValue', !modelValue)"
-         >
-            <span
-               class="flex h-5.5 w-9.5 items-center rounded-full p-0.5 transition-colors duration-150"
-               :class="modelValue ? 'bg-emerald-600' : 'bg-slate-300 dark:bg-slate-700'"
-            >
-               <span
-                  class="size-4 rounded-full bg-white shadow-xs transition-transform duration-150"
-                  :class="modelValue ? 'translate-x-4' : 'translate-x-0'"
-               />
-            </span>
-            <span class="text-xs font-medium">{{ modelValue ? onLabel : offLabel }}</span>
-         </button>
-      </template>
+   <div v-else class="grid gap-1.5">
+      <label v-if="label" class="text-sm font-medium" :for="id">{{ label }}</label>
 
-      <template v-else-if="kind === 'file'">
-         <div v-if="typeof modelValue === 'string' && modelValue" class="flex items-center gap-2.5 text-xs text-(--z-muted-text)">
-            <img :src="modelValue" alt="Amaldagi fayl" class="size-9.5 object-contain rounded-md bg-(--z-muted) p-1" />
-            <span>Joriy rasm</span>
+      <template v-if="kind === 'file'">
+         <div v-if="typeof modelValue === 'string' && modelValue" class="flex items-center gap-2.5 text-[13px] text-(--z-muted-text)">
+            <img :src="modelValue" alt="" class="size-10 rounded-lg bg-(--z-muted) object-contain p-1" />
+            Hozirgi rasm
          </div>
          <input
             :id="id"
-            class="w-full min-h-10.5 rounded-xl border border-(--z-border) bg-(--z-field-background) px-3 py-2 text-xs text-(--z-foreground) placeholder:text-(--z-muted-text)/60 outline-none transition focus:border-(--z-primary) focus:ring-2 focus:ring-(--z-primary)/20 file:mr-3 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:bg-(--z-muted) file:text-xs file:font-semibold file:text-(--z-foreground) cursor-pointer"
+            :class="INPUT"
+            class="cursor-pointer file:mr-3 file:rounded-md file:border-0 file:bg-(--z-muted) file:px-2.5 file:py-1 file:text-[13px] file:text-(--z-foreground)"
             type="file"
             accept=".svg,image/svg+xml"
             @change="onFileChange"
          />
       </template>
 
-      <template v-else-if="kind === 'select'">
-         <FieldSelect
-            :model-value="modelValue"
-            :options="options"
-            placeholder="Tanlang"
-            @update:model-value="emit('update:modelValue', $event)"
-         />
-      </template>
+      <FieldSelect
+         v-else-if="kind === 'select'"
+         :model-value="modelValue"
+         :options="options"
+         placeholder="Tanlang"
+         @update:model-value="emit('update:modelValue', $event)"
+      />
 
-      <template v-else-if="kind === 'tags'">
-         <input
-            :id="id"
-            class="w-full min-h-10.5 rounded-xl border border-(--z-border) bg-(--z-field-background) px-3 py-2 text-xs text-(--z-foreground) placeholder:text-(--z-muted-text)/60 outline-none transition focus:border-(--z-primary) focus:ring-2 focus:ring-(--z-primary)/20"
-            type="text"
-            :value="Array.isArray(modelValue) ? modelValue.join(', ') : ''"
-            :placeholder="placeholder || 'Variantlarni vergul bilan ajrating'"
-            @input="onTagsInput"
-         />
-         <p class="-mt-0.5 text-[10px] text-(--z-muted-text)">Variantlarni vergul bilan ajrating.</p>
-      </template>
+      <input
+         v-else-if="kind === 'tags'"
+         :id="id"
+         :class="INPUT"
+         type="text"
+         :value="Array.isArray(modelValue) ? modelValue.join(', ') : ''"
+         :placeholder="placeholder"
+         @input="onTagsInput"
+      />
 
       <input
          v-else
          :id="id"
-         class="w-full min-h-10.5 rounded-xl border border-(--z-border) bg-(--z-field-background) px-3 py-2 text-xs text-(--z-foreground) placeholder:text-(--z-muted-text)/60 outline-none transition focus:border-(--z-primary) focus:ring-2 focus:ring-(--z-primary)/20"
+         :class="INPUT"
          :type="kind"
          :value="modelValue ?? ''"
          :placeholder="placeholder"
@@ -71,12 +53,22 @@
          @input="onValueInput"
       />
 
-      <p v-if="error" class="m-0 text-xs text-(--z-danger)">{{ error }}</p>
+      <p v-if="error" class="text-[13px] text-(--z-danger)">{{ error }}</p>
+      <p v-else-if="hint" class="text-[13px] text-(--z-muted-text)">{{ hint }}</p>
    </div>
 </template>
 
+<script lang="ts">
+export type AdminFieldOption = string | number | { value: string; label: string };
+</script>
+
 <script setup lang="ts">
+import BaseSwitch from "@shared/ui/BaseSwitch.vue";
 import FieldSelect from "@shared/ui/FieldSelect.vue";
+
+// Telefonda 16px: undan kichik bo'lsa, iOS maydonga bosilganda sahifani kattalashtirib yuboradi
+const INPUT =
+   "w-full min-h-11 rounded-xl border border-(--z-border) bg-(--z-field-background) px-3.5 py-2 text-base sm:text-sm text-(--z-foreground) placeholder:text-(--z-muted-text) outline-none transition-colors focus:border-(--z-foreground)";
 
 withDefaults(
    defineProps<{
@@ -85,18 +77,16 @@ withDefaults(
       kind?: "text" | "number" | "select" | "toggle" | "tags" | "file";
       modelValue?: unknown;
       placeholder?: string;
-      options?: (string | number)[];
+      options?: AdminFieldOption[];
       min?: number;
       max?: number;
-      onLabel?: string;
-      offLabel?: string;
+      /** Maydon ostidagi kichik izoh */
+      hint?: string;
       error?: string;
    }>(),
    {
       kind: "text",
       options: () => [],
-      onLabel: "Yoqilgan",
-      offLabel: "O'chirilgan",
    },
 );
 const emit = defineEmits<{ (event: "update:modelValue", value: unknown): void }>();

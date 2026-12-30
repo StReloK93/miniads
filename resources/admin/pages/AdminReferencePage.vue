@@ -1,201 +1,100 @@
 <template>
-   <section class="admin-page">
-      <!-- Create / Edit Drawer -->
-      <BaseDrawer
-         :open="drawerOpen"
-         :title="editingId ? `${itemLabel}ni tahrirlash` : `Yangi ${itemLabel.toLowerCase()} qo'shish`"
-         :description="drawerDescription"
-         @close="closeDrawer"
-      >
-         <form class="flex flex-col h-full gap-4" @submit.prevent="save">
-            <p v-if="drawerError" class="admin-alert admin-alert-error mb-2">{{ drawerError }}</p>
+   <AdminPage :error="error" :retry="load">
+      <template #actions><BaseButton @click="openForm(null)">Qo'shish</BaseButton></template>
 
-            <div class="flex-1 flex flex-col gap-4 overflow-y-auto">
-               <AdminField
-                  id="ref-name"
-                  :label="kind === 'districts' ? 'Shahar nomi' : 'Narx turi nomi'"
-                  placeholder="Nomini kiriting"
-                  :model-value="form.name"
-                  @update:model-value="form.name = String($event)"
-               />
-
-               <template v-if="kind === 'price-types'">
-                  <AdminField
-                     id="ref-type"
-                     label="Qisqa ko'rinishi"
-                     placeholder="Masalan, so'm/oy yoki $"
-                     :model-value="form.type"
-                     @update:model-value="form.type = String($event)"
-                  />
-
-                  <div class="admin-field">
-                     <label class="admin-field-label" for="ref-pos">Narx yonidagi joylashuvi</label>
-                     <FieldSelect
-                        id="ref-pos"
-                        v-model="form.position"
-                        :options="positionOptions"
-                     />
-                  </div>
-               </template>
-               <!-- Tarjimalar: ilova shu tilda ochilganda ko'rinadi; bo'sh qolsa — o'zbekchasi -->
-               <div class="grid grid-cols-2 gap-3">
-                  <AdminField
-                     id="ref-ru"
-                     :label="`${translatedLabel} (ru)`"
-                     placeholder="Русский"
-                     :model-value="form.ru"
-                     @update:model-value="form.ru = String($event ?? '')"
-                  />
-                  <AdminField
-                     id="ref-en"
-                     :label="`${translatedLabel} (en)`"
-                     placeholder="English"
-                     :model-value="form.en"
-                     @update:model-value="form.en = String($event ?? '')"
-                  />
-               </div>
-            </div>
-
-            <footer class="mt-auto pt-4 border-t border-(--z-border) flex items-center justify-end gap-3">
-               <BaseButton
-                  type="button"
-                  severity="secondary"
-                  variant="text"
-                  size="sm"
-                  :disabled="saving"
-                  @click="closeDrawer"
-               >
-                  Bekor qilish
-               </BaseButton>
-               <BaseButton
-                  type="submit"
-                  severity="primary"
-                  size="sm"
-                  :loading="saving"
-                  :disabled="!form.name.trim()"
-               >
-                  <template #icon><Check class="size-4" /></template>
-                  {{ editingId ? "Saqlash" : "Qo'shish" }}
-               </BaseButton>
-            </footer>
-         </form>
-      </BaseDrawer>
-
-      <!-- Delete Confirmation Modal -->
-      <BaseModal
-         :open="itemToDelete !== null"
-         title="O'chirishni tasdiqlang"
-         :description="`“${itemToDelete?.name}” yozuvini o'chirib tashlamoqchimisiz?`"
-         confirm-text="O'chirish"
-         cancel-text="Bekor qilish"
-         danger
-         @close="itemToDelete = null"
-         @confirm="confirmDelete"
-      >
-         <template #icon>
-            <TriangleAlert class="size-5 text-(--z-danger)" />
-         </template>
-         <p class="text-sm text-(--z-muted-text)">
-            Ushbu amalni ortga qaytarib bo'lmaydi. Unga bog'langan e'lonlar bo'lishi mumkin.
-         </p>
-      </BaseModal>
-
-      <!-- Page Header -->
-      <header class="admin-page-heading">
-         <div>
-            <h1>{{ title }}</h1>
-            <p class="admin-muted">{{ description }}</p>
-         </div>
-         <BaseButton size="sm" @click="openCreateDrawer">
-            <template #icon><Plus class="size-4" /></template>
-            {{ addButtonLabel }}
-         </BaseButton>
-      </header>
-
-      <p v-if="error" class="admin-alert admin-alert-error">{{ error }}</p>
-
-      <!-- Ro'yxat: telefonda ham bitta qatorda nom, tarjimalar va amallar -->
-      <section class="admin-chart-card py-1!">
-         <div v-if="loading" class="admin-loading">Ro'yxat yuklanmoqda…</div>
-         <div v-else class="admin-list">
-            <div v-for="item in items" :key="item.id" class="admin-list-row">
-               <span class="admin-list-main">
-                  <span class="admin-list-title">
-                     {{ item.name }}
-                     <span v-if="kind === 'price-types'" class="admin-badge admin-badge-info ml-1">{{ item.type || "—" }}</span>
-                  </span>
-                  <span class="admin-list-meta">
-                     <template v-if="kind === 'price-types'">{{ item.position === "left" ? "Narxdan oldin" : "Narxdan keyin" }} · </template>
-                     ru: {{ item[`${translatedField}_ru`] || "—" }} · en: {{ item[`${translatedField}_en`] || "—" }}
-                  </span>
+      <AdminSkeleton v-if="loading && !items.length" />
+      <p v-else-if="!items.length" class="adm-empty">Ro'yxat bo'sh.</p>
+      <ul v-else class="adm-list">
+         <li v-for="item in items" :key="item.id">
+            <button type="button" class="adm-row" @click="openForm(item)">
+               <span class="adm-row-main">
+                  <span class="adm-row-title">{{ item.name }}</span>
+                  <span class="adm-row-meta">{{ details(item) }}</span>
                </span>
-               <BaseButton size="xs" severity="secondary" icon-only title="Tahrirlash" @click="edit(item)">
-                  <template #icon><Pencil class="size-3.5" /></template>
-               </BaseButton>
-               <BaseButton size="xs" severity="danger" icon-only title="O'chirish" @click="itemToDelete = item">
-                  <template #icon><Trash2 class="size-3.5" /></template>
-               </BaseButton>
+            </button>
+         </li>
+      </ul>
+
+      <AdminSheet :open="formOpen" :title="editing ? editing.name : isCity ? 'Yangi shahar' : 'Yangi narx turi'" @close="formOpen = false">
+         <form :id="FORM_ID" class="adm-section gap-4!" @submit.prevent="save">
+            <p v-if="formError" class="adm-alert" role="alert">{{ formError }}</p>
+            <label class="adm-field">
+               <span>{{ isCity ? "Shahar nomi" : "Nomi" }}</span>
+               <input v-model="form.name" class="adm-input" required />
+            </label>
+            <template v-if="!isCity">
+               <label class="adm-field">
+                  <span>Narx yonidagi yozuv</span>
+                  <input v-model="form.type" class="adm-input" placeholder="so'm/oy yoki $" />
+               </label>
+               <AdminOptions
+                  label="Qayerda turadi"
+                  :model-value="form.position"
+                  :options="POSITIONS"
+                  @update:model-value="(position) => (form.position = position as Position)"
+               />
+            </template>
+            <!-- Tarjimalar: ilova shu tilda ochilganda ko'rinadi; bo'sh qolsa — o'zbekchasi -->
+            <div class="grid grid-cols-2 gap-3">
+               <label class="adm-field"><span>Ruscha</span><input v-model="form.ru" class="adm-input" lang="ru" /></label>
+               <label class="adm-field"><span>Inglizcha</span><input v-model="form.en" class="adm-input" lang="en" /></label>
             </div>
-            <p v-if="!items.length" class="admin-muted py-3">
-               Hozircha hech qanday {{ itemLabel.toLowerCase() }} qo'shilmagan.
-            </p>
-         </div>
-      </section>
-   </section>
+            <button v-if="editing" type="button" class="adm-link" @click="askDelete(editing)">
+               {{ isCity ? "Shaharni o'chirish" : "Narx turini o'chirish" }}
+            </button>
+         </form>
+         <template #actions>
+            <BaseButton severity="secondary" :disabled="saving" @click="formOpen = false">Bekor qilish</BaseButton>
+            <BaseButton type="submit" :form="FORM_ID" :loading="saving" :disabled="!form.name.trim()">Saqlash</BaseButton>
+         </template>
+      </AdminSheet>
+      <AdminConfirm v-model="confirm" />
+   </AdminPage>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from "vue";
-import { Check, Pencil, Plus, Trash2, TriangleAlert } from "lucide-vue-next";
+import AdminConfirm, { type ConfirmState } from "@admin/components/AdminConfirm.vue";
+import AdminOptions from "@admin/components/AdminOptions.vue";
+import AdminPage from "@admin/components/AdminPage.vue";
+import AdminSheet from "@admin/components/AdminSheet.vue";
+import AdminSkeleton from "@admin/components/AdminSkeleton.vue";
 import AdminRepo from "@admin/entities/AdminRepo";
+import { errorMessage } from "@admin/modules/errors";
+import { joinParts } from "@admin/modules/format";
 import BaseButton from "@shared/ui/BaseButton.vue";
-import BaseDrawer from "@shared/ui/BaseDrawer.vue";
-import BaseModal from "@shared/ui/BaseModal.vue";
-import AdminField from "@shared/ui/AdminField.vue";
-import FieldSelect from "@shared/ui/FieldSelect.vue";
 
-type ReferenceKind = "districts" | "price-types";
-type ReferenceItem = { id: number; name: string; type?: string; position?: "left" | "right" } & Record<string, any>;
+type Position = "left" | "right";
+type ReferenceItem = { id: number; name: string; type?: string; position?: Position } & Partial<
+   Record<"name_ru" | "name_en" | "type_ru" | "type_en", string | null>
+>;
 
-const props = defineProps<{ kind: ReferenceKind }>();
+const props = defineProps<{ kind: "districts" | "price-types" }>();
+const isCity = computed(() => props.kind === "districts");
 
-const title = computed(() => (props.kind === "districts" ? "Shaharlar" : "Narx turlari"));
-const itemLabel = computed(() => (props.kind === "districts" ? "Shahar" : "Narx turi"));
-const description = computed(() =>
-   props.kind === "districts"
-      ? "E'lonlarda va hudud filtrlashida ishlatiladigan shaharlar."
-      : "E'lon narxida ko'rsatiladigan birlik va joylashuv sozlamalari.",
-);
-
-const drawerDescription = computed(() =>
-   editingId.value
-      ? "Mavjud ma'lumotlarni o'zgartiring va saqlang."
-      : "Katalog uchun yangi yozuv kiriting."
-);
-
-const addButtonLabel = computed(() =>
-   props.kind === "districts" ? "Shahar qo'shish" : "Narx turi qo'shish"
-);
-
-const positionOptions = [
-   { label: "O'ng tomon (100 so'm)", value: "right" },
-   { label: "Chap tomon ($ 100)", value: "left" },
+const FORM_ID = "reference-form";
+const POSITIONS: { value: Position; label: string }[] = [
+   { value: "right", label: "Narxdan keyin: 100 so'm" },
+   { value: "left", label: "Narxdan oldin: $ 100" },
 ];
 
 const items = ref<ReferenceItem[]>([]);
 const loading = ref(true);
 const saving = ref(false);
-const editingId = ref<number | null>(null);
-const drawerOpen = ref(false);
+const editing = ref<ReferenceItem | null>(null);
+const formOpen = ref(false);
 const error = ref("");
-const drawerError = ref("");
-const itemToDelete = ref<ReferenceItem | null>(null);
+const formError = ref("");
+const confirm = ref<ConfirmState | null>(null);
+const form = reactive({ name: "", type: "", position: "right" as Position, ru: "", en: "" });
 
-const form = reactive({ name: "", type: "", position: "right" as "left" | "right", ru: "", en: "" });
+// Tarjima qilinadigan maydon: shaharda — nomi, narx turida — yozuvi ("so'm" → "сум")
+const translated = computed(() => (isCity.value ? "name" : "type"));
 
-// Tarjima qilinadigan maydon: shaharda — nomi, narx turida — qisqa ko'rinishi ("so'm" → "сум")
-const translatedField = computed(() => (props.kind === "districts" ? "name" : "type"));
-const translatedLabel = computed(() => (props.kind === "districts" ? "Nomi" : "Qisqa ko'rinishi"));
+function details(item: ReferenceItem) {
+   const translations = joinParts(item[`${translated.value}_ru`], item[`${translated.value}_en`]) || "tarjimasi yo'q";
+   return isCity.value ? translations : joinParts(item.type, translations);
+}
 
 async function load() {
    loading.value = true;
@@ -204,97 +103,75 @@ async function load() {
       const { data } = await AdminRepo.reference(props.kind);
       items.value = data.filter((item: ReferenceItem) => item.id !== 0);
    } catch (exception) {
-      console.error(`${title.value} ro'yxati yuklanmadi.`, exception);
-      error.value = `${title.value} ro'yxatini yuklab bo'lmadi.`;
+      console.error("Ro'yxat yuklanmadi.", exception);
+      error.value = "Ro'yxatni yuklab bo'lmadi.";
    } finally {
       loading.value = false;
    }
 }
 
-function openCreateDrawer() {
-   editingId.value = null;
-   form.name = "";
-   form.type = "";
-   form.position = "right";
-   form.ru = "";
-   form.en = "";
-   drawerError.value = "";
-   drawerOpen.value = true;
-}
-
-function edit(item: ReferenceItem) {
-   editingId.value = item.id;
-   form.name = item.name;
-   form.type = item.type || "";
-   form.position = item.position || "right";
-   form.ru = item[`${translatedField.value}_ru`] ?? "";
-   form.en = item[`${translatedField.value}_en`] ?? "";
-   drawerError.value = "";
-   drawerOpen.value = true;
-}
-
-function closeDrawer() {
-   drawerOpen.value = false;
-   editingId.value = null;
-   form.name = "";
-   form.type = "";
-   form.position = "right";
-   form.ru = "";
-   form.en = "";
-   drawerError.value = "";
+function openForm(item: ReferenceItem | null) {
+   editing.value = item;
+   form.name = item?.name ?? "";
+   form.type = item?.type ?? "";
+   form.position = item?.position ?? "right";
+   form.ru = item?.[`${translated.value}_ru`] ?? "";
+   form.en = item?.[`${translated.value}_en`] ?? "";
+   formError.value = "";
+   formOpen.value = true;
 }
 
 async function save() {
-   if (!form.name.trim()) return;
-
    saving.value = true;
-   drawerError.value = "";
-   const payload: Record<string, any> =
-      props.kind === "districts"
-         ? { name: form.name.trim() }
-         : { name: form.name.trim(), type: form.type.trim(), position: form.position };
-   payload[`${translatedField.value}_ru`] = form.ru.trim();
-   payload[`${translatedField.value}_en`] = form.en.trim();
-
+   formError.value = "";
+   const payload = {
+      name: form.name.trim(),
+      ...(isCity.value ? {} : { type: form.type.trim(), position: form.position }),
+      [`${translated.value}_ru`]: form.ru.trim(),
+      [`${translated.value}_en`]: form.en.trim(),
+   };
    try {
-      if (editingId.value) {
-         await AdminRepo.updateReference(props.kind, editingId.value, payload);
-      } else {
-         await AdminRepo.storeReference(props.kind, payload);
-      }
-      closeDrawer();
+      if (editing.value) await AdminRepo.updateReference(props.kind, editing.value.id, payload);
+      else await AdminRepo.storeReference(props.kind, payload);
+      formOpen.value = false;
       await load();
-   } catch (exception: any) {
-      console.error(`${title.value} ma'lumotini saqlab bo'lmadi.`, exception);
-      drawerError.value = exception.response?.data?.message || "Ma'lumotni saqlab bo'lmadi.";
+   } catch (exception) {
+      console.error("Saqlab bo'lmadi.", exception);
+      formError.value = errorMessage(exception, "Saqlab bo'lmadi.");
    } finally {
       saving.value = false;
    }
 }
 
-async function confirmDelete() {
-   if (!itemToDelete.value) return;
+function askDelete(item: ReferenceItem) {
+   formOpen.value = false;
+   confirm.value = {
+      title: isCity.value ? "Shaharni o'chirish" : "Narx turini o'chirish",
+      description: item.name,
+      note: "Ortga qaytarib bo'lmaydi. Unga bog'langan e'lonlar bo'lishi mumkin.",
+      confirmText: "O'chirish",
+      danger: true,
+      run: () => remove(item.id),
+   };
+}
 
-   const target = itemToDelete.value;
-   itemToDelete.value = null;
+async function remove(id: number) {
    error.value = "";
-
    try {
-      await AdminRepo.deleteReference(props.kind, target.id);
-      if (editingId.value === target.id) closeDrawer();
+      await AdminRepo.deleteReference(props.kind, id);
       await load();
-   } catch (exception: any) {
-      console.error(`${title.value} yozuvini o'chirib bo'lmadi.`, exception);
-      error.value = exception.response?.data?.message || "Yozuvni o'chirib bo'lmadi.";
+   } catch (exception) {
+      console.error("O'chirib bo'lmadi.", exception);
+      error.value = errorMessage(exception, "O'chirib bo'lmadi.");
    }
 }
 
-onMounted(() => load());
-
+onMounted(load);
 watch(
    () => props.kind,
    () => {
-      closeDrawer();
+      formOpen.value = false;
+      items.value = [];
       load();
    },
 );

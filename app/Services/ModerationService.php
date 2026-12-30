@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Jobs\SyncProductToTelegram;
 use App\Models\Product;
 use App\Models\ProductReport;
 use App\Models\Setting;
@@ -19,6 +20,17 @@ class ModerationService
 
     public function __construct(private TelegramNotifier $notifier)
     {
+    }
+
+    /**
+     * Admin qarori bilan arxivlash: shikoyatlar yopiladi, kanaldagi post o'chadi (o'lik havola qolmasin).
+     * Kanal posti fonda o'chadi — birdaniga ko'p e'lon arxivlansa ham admin kutib qolmaydi.
+     */
+    public function archive(Product $product): void
+    {
+        $product->delete();
+        $product->openReports()->update(['resolved_at' => now()]);
+        SyncProductToTelegram::dispatch($product->id, SyncProductToTelegram::DELETE);
     }
 
     /** E'lon matnida taqiqlangan so'z bo'lsa — tizim nomidan shikoyat */

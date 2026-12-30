@@ -1,4 +1,5 @@
 import { ref } from "vue";
+import type { RouteLocationRaw } from "vue-router";
 import ProfileRepo from "@shared/entities/Profile/ProfileRepo";
 import { useCity } from "@shared/entities/District/useCity";
 import { useCategory } from "@shared/entities/Category/useCategory";
@@ -28,6 +29,14 @@ function signature(query: string, params: Record<string, unknown> | null | undef
    return `${query.trim().toLowerCase()}|${stable(rest)}`;
 }
 
+/** Kuzatuv ochiladigan sahifa: bo'lim kuzatuvi — bo'lim sahifasi, so'zli kuzatuv — bosh sahifadagi qidiruv */
+export function savedSearchRoute(item: ISavedSearch): RouteLocationRaw {
+   const categoryId = item.params?.category_id;
+   return !item.query && categoryId
+      ? { name: "category", params: { id: String(categoryId) }, query: { saved: item.id } }
+      : { name: "home", query: { saved: item.id } };
+}
+
 export function useSavedSearches() {
    const cityStore = useCity();
    const categoryStore = useCategory();
@@ -47,9 +56,9 @@ export function useSavedSearches() {
       return items.value?.find((item) => signature(item.query, item.params) === key) ?? null;
    }
 
-   /** "Cobalt · 100 mln gacha · Zarafshon" — bot xabari va profil ro'yxati uchun */
-   function describe(query: string, filters: ListFilters) {
-      const parts = [query.trim()];
+   /** "Cobalt · 100 mln gacha · Zarafshon" — bot xabari va profil ro'yxati uchun. subject — so'z yo'q bo'lsa, bo'lim nomi */
+   function describe(query: string, filters: ListFilters, subject = "") {
+      const parts = [query.trim() || subject];
       const { price_from: from, price_to: to } = filters;
       if (from && to) parts.push(`${formatPrice(from)}–${formatPrice(to)}`);
       else if (to) parts.push(t("watch.priceTo", { price: formatPrice(to) }));
@@ -71,10 +80,10 @@ export function useSavedSearches() {
       return parts.join(" · ").slice(0, 200);
    }
 
-   async function add(query: string, filters: ListFilters) {
+   async function add(query: string, filters: ListFilters, subject?: string) {
       const payload = {
          query: query.trim(),
-         label: describe(query, filters),
+         label: describe(query, filters, subject),
          filters: { ...filters, sort: null },
          params: countActiveFilters(filters) ? toQueryParams({ ...filters, sort: null }) : null,
       };

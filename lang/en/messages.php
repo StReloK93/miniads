@@ -9,6 +9,7 @@ return [
     'ad_deleted' => 'Ad deleted.',
     'ad_not_found' => 'This ad does not exist or has expired.',
     'blocked' => 'Your account has been blocked by an administrator. Posting and editing ads is unavailable.',
+    'contact_blocked' => 'You can’t post with this number or username. If this is a mistake, contact the administrator.',
     'image_invalid' => 'Unsupported image format (JPG, PNG or WEBP).',
     'vitrina_not_found' => 'Showcase not found.',
     'vitrina_too_many_images' => 'At most :max photos per item.',

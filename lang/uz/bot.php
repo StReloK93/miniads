@@ -8,6 +8,10 @@ return [
     'expiring_one' => "⏳ <b>E'loningiz muddati tugayapti:</b>",
     'expiring_many' => "⏳ <b>:count ta e'loningiz muddati tugayapti:</b>",
     'expiring_hint' => "Uzaytirsangiz, e'lon yana lenta boshiga chiqadi.",
+    // E'lon natijasi: ilovada va Telegram kanalda ko'rishlar, bog'langan odamlar
+    'result_app' => "Ilovada ko'rildi: :count",
+    'result_channel' => "Kanalda ko'rildi: :count",
+    'result_contacts' => "Bog'landi: :count",
     'extend' => 'Uzaytirish',
     'welcome' => "<b>Xush kelibsiz!</b>\n\nNavoiy viloyati bo'yicha e'lonlarni qulay tarzda qidiring va joylashtiring.\n\n• E'lonni admin bilan bog'lanmasdan o'zingiz joylashtiring\n• E'lon joylashtirish — <b>bepul</b>\n• Telegramdan chiqmasdan foydalaning\n• Sotuvchi bilan bevosita bog'laning\n\n📢 Qo'ygan e'lonlaringiz <a href=\":channel_url\">:channel</a> kanaliga ham chiqadi.\n\n<b>👇 Ilovani oching yoki darhol e'lon qo'ying.</b>",
     'open_app' => "🚀 E'lonlar ilovasini ochish",

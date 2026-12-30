@@ -57,9 +57,34 @@ export const routes: RouteRecordRaw[] = [
             name: "admin-moderation",
          },
          {
+            path: "blocked-contacts",
+            component: () => import("@admin/pages/AdminBlockedContactsPage.vue"),
+            name: "admin-blocked-contacts",
+         },
+         {
+            path: "instagram",
+            component: () => import("@admin/pages/AdminInstagramPage.vue"),
+            name: "admin-instagram",
+         },
+         {
+            path: "system",
+            component: () => import("@admin/pages/AdminSystemPage.vue"),
+            name: "admin-system",
+         },
+         {
             path: "bot",
             component: () => import("@admin/pages/AdminBotPage.vue"),
             name: "admin-bot",
+         },
+         {
+            path: "import",
+            component: () => import("@admin/pages/AdminImportPage.vue"),
+            name: "admin-import",
+         },
+         {
+            path: "settings",
+            component: () => import("@admin/pages/AdminSettingsPage.vue"),
+            name: "admin-settings",
          },
          {
             path: "channel-post",
@@ -83,6 +108,8 @@ export const routes: RouteRecordRaw[] = [
             props: { kind: "price-types" },
             name: "admin-price-types",
          },
+         // Eskirgan yoki xato havola bo'sh sahifa ko'rsatmasin
+         { path: ":rest(.*)*", redirect: { name: "admin-home" } },
       ],
    },
 ];

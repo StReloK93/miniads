@@ -2,6 +2,7 @@
 
 namespace App\Services\Bot;
 
+use App\Models\BlockedContact;
 use App\Models\BotSeenPost;
 use App\Models\BotSetting;
 use App\Models\Category;
@@ -220,6 +221,9 @@ class BotAdImportService
         if (!$phone && !$telegramUsername) {
             return ['filtered', 'kontakt yo\'q', null];
         }
+        if (BlockedContact::firstIn($contactText)) {
+            return ['filtered', 'taqiqlangan raqam', null];
+        }
 
         // 4. FILTER: Yangilik, tabrik va taklifsiz uzun matnlar — AI'ga yuborilmaydi
         if ($reason = $this->prefilter->rejectReason($text)) {
@@ -245,6 +249,11 @@ class BotAdImportService
 
         if (!empty($parsed['phone'])) {
             $phone = $parsed['phone'];
+        }
+
+        // AI raqamni boshqa yozuvdan (so'z bilan, bo'lib yozilgan) tiklagan bo'lishi mumkin
+        if (BlockedContact::firstIn($phone)) {
+            return ['filtered', 'taqiqlangan raqam', null];
         }
 
         // Agar telefon raqam topilmagan bo'lsa, username ni kontakt sifatida saqlaymiz
@@ -294,9 +303,8 @@ class BotAdImportService
             return ['status' => 'not_found', 'message' => "Post topilmadi yoki matni yo'q (kanal yopiq yoki post o'chirilgan)."];
         }
 
-        // Telefon yoki @nick bo'lmasa xaridor muallifga yeta olmaydi — e'lon joylanmaydi (AI'ga ham yuborilmaydi)
-        if (!$this->hasContact($text, $channel)) {
-            return ['status' => 'invalid', 'message' => self::NO_CONTACT_MESSAGE];
+        if ($problem = $this->contactProblem($text, $channel)) {
+            return ['status' => 'invalid', 'message' => $problem];
         }
 
         $result = $this->storeChosen($post, $channel, $post['images'] ?? [], $publish);
@@ -325,20 +333,30 @@ class BotAdImportService
             return ['status' => 'exists', 'message' => "Bu matn allaqachon qo'shilgan (#{$existing->id}).", 'product' => $existing];
         }
 
-        // Telefon yoki @nick bo'lmasa xaridor muallifga yeta olmaydi — e'lon joylanmaydi (AI'ga ham yuborilmaydi)
-        if (!$this->hasContact($text, null)) {
-            return ['status' => 'invalid', 'message' => self::NO_CONTACT_MESSAGE];
+        if ($problem = $this->contactProblem($text, null)) {
+            return ['status' => 'invalid', 'message' => $problem];
         }
 
         return $this->storeChosen(['text' => $text, 'message_id' => null], null, $images, $publish, $expiry);
     }
 
-    /** Matnda telefon yoki @username bormi (kanalning o'z imzosi — @KanalNomi, t.me/... — hisoblanmaydi) */
-    protected function hasContact(string $text, ?string $channel): bool
+    /**
+     * Admin tanlagan matnni joylab bo'lmaslik sababi (AI'ga yuborilishidan oldin), hammasi joyida bo'lsa — null.
+     * Aloqa yo'q bo'lsa xaridor muallifga yeta olmaydi; taqiqlangan raqam esa admin o'zi taqiqdan chiqarmaguncha o'tmaydi.
+     */
+    protected function contactProblem(string $text, ?string $channel): ?string
     {
+        // Kanalning o'z imzosi (@KanalNomi, t.me/...) aloqa hisoblanmaydi
         $contactText = $this->prefilter->stripChannelNoise($text, $channel);
+        if ($this->extractPhone($contactText) === null && $this->extractTelegramUsername($contactText) === null) {
+            return self::NO_CONTACT_MESSAGE;
+        }
 
-        return $this->extractPhone($contactText) !== null || $this->extractTelegramUsername($contactText) !== null;
+        $blocked = BlockedContact::firstIn($contactText);
+
+        return $blocked
+            ? "{$blocked->contact} taqiqlangan" . ($blocked->reason ? " ({$blocked->reason})" : '') . '. Avval Sozlama, Taqiqlangan raqamlar ichida taqiqdan chiqaring.'
+            : null;
     }
 
     /**
